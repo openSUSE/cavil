@@ -1242,7 +1242,8 @@ export default {
   border-radius: 8px;
   margin-top: 1rem;
 }
-/* Raised like the glass badges: their gloss settling into the grey, a lit top edge and a faint shaded bottom one */
+/* Raised like the glass badges: their gloss settling into a faintly shaded bottom, a lit top edge and a shaded bottom
+   one. No hard horizon in the gradient, that is what makes glass look cheap. */
 .report-form-head {
   --risk-emphasis: var(--cavil-risk-unknown-bg);
   --risk-glyph: var(--cavil-on-accent);
@@ -1250,13 +1251,19 @@ export default {
   align-items: center;
   background:
     var(--risk-layer),
-    linear-gradient(180deg, var(--cavil-badge-gloss-top), var(--cavil-badge-gloss-bottom) 55%, transparent),
+    linear-gradient(
+      180deg,
+      var(--cavil-badge-gloss-top),
+      var(--cavil-badge-gloss-bottom) 45%,
+      transparent 65%,
+      rgba(var(--cavil-shadow-rgb), 0.04)
+    ),
     var(--cavil-canvas-subtle);
   border-bottom: 1px solid var(--cavil-border);
   border-radius: 7px 7px 0 0;
   box-shadow:
     inset 0 1px 0 var(--cavil-badge-rim),
-    inset 0 -1px 0 rgba(var(--cavil-shadow-rgb), 0.06);
+    inset 0 -1px 0 rgba(var(--cavil-shadow-rgb), 0.08);
   display: flex;
   gap: 1rem;
   padding: 1rem 1.25rem;
