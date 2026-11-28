@@ -18,7 +18,7 @@
         </div>
         <div v-if="pkgRisk !== null" id="report-risk" class="report-risk">
           <span class="report-risk-text">
-            <span class="report-risk-label">Risk <HelpButton label="Risk" @click="$refs.riskHelp.open()" /></span>
+            <span class="report-risk-label">Risk</span>
             <span class="report-risk-description">{{ riskDescription }}</span>
           </span>
           <span class="report-risk-grade">
@@ -179,21 +179,6 @@
         from it.
       </p>
       <p>Cavil does not check what is declared, so compare it with what the report below found.</p>
-    </HelpDialog>
-    <HelpDialog ref="riskHelp" title="Risk">
-      <p>
-        This is the highest risk of anything Cavil found in the source, so a single risky file raises the whole package.
-      </p>
-      <div class="help-example">
-        <div class="help-example-file">Risk levels</div>
-        <!-- prettier-ignore -->
-        <pre><component
-          :is="level.risk === pkgRisk ? 'strong' : 'span'"
-          v-for="level in RISK_SCALE"
-          :key="level.risk"
-        >{{ level.line }}</component></pre>
-      </div>
-      <p>It shows where to look closer, not whether the package is acceptable.</p>
     </HelpDialog>
     <HelpDialog ref="documentsHelp" title="Documents">
       <p>These files are made from the report on request. The first click builds one, the next one downloads it.</p>
@@ -600,7 +585,7 @@ import TemplatePicker from './TemplatePicker.vue';
 import ToastNotifier from './ToastNotifier.vue';
 import {displayName, fileViewUrl, productLink, setupPopoverDelayed} from '../helpers/links.js';
 import {findPlaceholders} from '../helpers/placeholders.js';
-import {RISK_LEVELS, riskBadgeClass, riskName} from '../helpers/riskLevels.js';
+import {riskBadgeClass, riskName} from '../helpers/riskLevels.js';
 import Refresh from '../mixins/refresh.js';
 import UserAgent from '@mojojs/user-agent';
 import moment from 'moment';
@@ -632,22 +617,6 @@ const DOCUMENT_EXAMPLES = [
 ];
 // Only these declaration formats can carry a Legal-Review-Notice comment
 const NOTICE_FORMATS = ['spec', 'dockerfile', 'helm'];
-const RISK_EXAMPLES = {
-  1: 'CC0-1.0, Unlicense',
-  2: 'MIT, BSD-3-Clause, Apache-2.0',
-  3: 'LGPL-2.1-or-later, MPL-2.0',
-  4: 'GPL-2.0-only, GPL-3.0-or-later',
-  5: 'AGPL-3.0-or-later, BSD-4-Clause',
-  6: 'SSPL-1.0',
-  7: 'CC-BY-NC-4.0, JSON',
-  8: 'a new license nobody has rated yet',
-  9: 'text Cavil could not match to a license'
-};
-// The unrated and unknown levels sit apart from the rated ones, as in the docs
-const RISK_SCALE = Object.entries(RISK_EXAMPLES).map(([risk, examples]) => ({
-  risk,
-  line: `${risk}  ${(RISK_LEVELS[risk] ?? 'Unknown').padEnd(25)}${examples}\n${risk === '7' ? '\n' : ''}`
-}));
 const FORMAT_ICONS = {
   spec: 'fa-brands fa-suse',
   debian: 'fa-brands fa-debian',
@@ -702,7 +671,6 @@ export default {
       fasttrackUrl: `/reviews/fasttrack_package/${this.pkgId}`,
       legalReviewNotices: [],
       DOCUMENT_EXAMPLES,
-      RISK_SCALE,
       NOTICE_PREVIEW_LINES: 4,
       noticesExpanded: new Set(),
       limitations: [],
@@ -1386,7 +1354,7 @@ export default {
     0 -1px 0 rgba(0, 0, 0, 0.25),
     0 1px 0 rgba(255, 255, 255, 0.2);
 }
-/* A field like the others, label and help above the value, mirroring the name and summary on the left */
+/* A field like the others, label above the value, mirroring the name and summary on the left */
 .report-risk-text {
   display: flex;
   flex-direction: column;
@@ -1407,8 +1375,7 @@ export default {
   line-height: 1.3;
   margin-bottom: 0.2rem;
 }
-.report-metadata-list dt .cavil-notice-help-button,
-.report-risk-label .cavil-notice-help-button {
+.report-metadata-list dt .cavil-notice-help-button {
   color: var(--cavil-fg-subtle);
   margin-left: 0.25rem;
 }
