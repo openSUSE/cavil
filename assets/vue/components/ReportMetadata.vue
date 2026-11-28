@@ -1379,13 +1379,16 @@ export default {
   color: var(--cavil-fg-subtle);
   margin-left: 0.25rem;
 }
-/* A soft shade falling from the top rule, like the compatibility matrix's explanation panel, setting the timeline
-   apart from the fields. Shorter and stronger than there, a grey surface swallows the matrix values. */
+/* Grey footer bars get a soft shade falling from their top rule, like the compatibility matrix's explanation panel.
+   Shorter and stronger than there, a grey surface swallows the matrix values. */
+.report-form-foot,
+.metadata-review-actions {
+  box-shadow: inset 0 7px 9px -7px rgba(var(--cavil-shadow-cool-rgb), 0.22);
+}
 .report-form-foot {
   background: var(--cavil-canvas-subtle);
   border-radius: 0 0 8px 8px;
   border-top: 1px solid var(--cavil-border);
-  box-shadow: inset 0 7px 9px -7px rgba(var(--cavil-shadow-cool-rgb), 0.22);
   padding: 1rem 1.25rem 0.85rem;
 }
 .report-metadata-summary {
