@@ -62,7 +62,7 @@ has sync => sub ($self) {
   return $sync;
 };
 
-our $VERSION = '2.011';
+our $VERSION = '2.012';
 
 sub startup ($self) {
 
