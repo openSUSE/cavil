@@ -1210,8 +1210,8 @@ export default {
   border-radius: 8px;
   margin-top: 1rem;
 }
-/* Raised like the glass badges: their gloss settling into a faintly shaded bottom, a lit top edge and a shaded bottom
-   one. No hard horizon in the gradient, that is what makes glass look cheap. */
+/* Raised like the glass badges: their gloss settling into a faintly shaded bottom, a lit top edge and a shaded
+   bottom one. No hard horizon in the gradient, that is what makes glass look cheap. */
 .report-form-head {
   --risk-emphasis: var(--cavil-risk-unknown-bg);
   --risk-glyph: var(--cavil-on-accent);
@@ -1272,38 +1272,38 @@ export default {
 }
 .report-form-head.is-unknown {
   --risk-rgb: var(--cavil-accent-rgb);
-  --risk-wash: 0.078;
+  --risk-wash: 0.05;
 }
 .report-form-head.is-success {
-  --risk-wash: 0.088;
+  --risk-wash: 0.057;
   --risk-rgb: var(--cavil-success-rgb);
   --risk-emphasis: var(--cavil-success-emphasis);
 }
 /* The priority badges' vivid amber, with a dark number like the old ribbon: Primer's attention emphasis
    comes out brown at this size */
 .report-form-head.is-warning {
-  --risk-wash: 0.07;
+  --risk-wash: 0.046;
   --risk-rgb: var(--cavil-attention-vivid-rgb);
   --risk-emphasis: rgb(var(--cavil-attention-vivid-rgb));
   --risk-glyph: var(--cavil-fg);
 }
 .report-form-head.is-danger {
-  --risk-wash: 0.08;
+  --risk-wash: 0.052;
   --risk-rgb: var(--cavil-danger-rgb);
   --risk-emphasis: var(--cavil-danger);
 }
 [data-bs-theme='dark'] .report-form-head.is-unknown {
-  --risk-wash: 0.08;
+  --risk-wash: 0.058;
 }
 [data-bs-theme='dark'] .report-form-head.is-success {
-  --risk-wash: 0.054;
+  --risk-wash: 0.035;
 }
 [data-bs-theme='dark'] .report-form-head.is-warning {
   --risk-glyph: var(--cavil-canvas);
-  --risk-wash: 0.065;
+  --risk-wash: 0.042;
 }
 [data-bs-theme='dark'] .report-form-head.is-danger {
-  --risk-wash: 0.072;
+  --risk-wash: 0.047;
 }
 .report-risk-grade {
   display: grid;
