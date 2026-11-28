@@ -1424,6 +1424,10 @@ export default {
   line-height: 1.5;
   margin: 0;
 }
+/* Every second row carries a whisper of the title bar's grey, so the eye keeps its row across four columns */
+.report-metadata-list:nth-of-type(even) {
+  background: color-mix(in srgb, var(--cavil-canvas-subtle) 50%, var(--cavil-canvas));
+}
 .report-metadata-list + .report-metadata-list {
   border-top: 1px solid var(--cavil-border-muted);
 }
