@@ -1437,7 +1437,7 @@ export default {
 .report-form-field {
   flex: 0 0 25%;
   min-width: 0;
-  padding: 0.75rem 1rem;
+  padding: 0.75rem 1.25rem;
 }
 /* Admin details, read rarely: last row, muted so it stays out of the reviewer's way */
 .report-metadata-list.is-secondary dd {
