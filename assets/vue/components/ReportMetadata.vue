@@ -1427,12 +1427,10 @@ export default {
   line-height: 1.5;
   margin: 0;
 }
-/* Every second row carries a whisper of the title bar's grey, so the eye keeps its row across four columns */
+/* Every second row carries a whisper of the title bar's grey, so the eye keeps its row across four columns. The
+   shading separates the rows and the shared grid the columns, so neither needs lines. */
 .report-metadata-list:nth-of-type(even) {
   background: color-mix(in srgb, var(--cavil-canvas-subtle) 50%, var(--cavil-canvas));
-}
-.report-metadata-list + .report-metadata-list {
-  border-top: 1px solid var(--cavil-border-muted);
 }
 /* Every row shares the 50% line: the left half holds one field, the right half one field or two quarters.
    The last field takes the rest. */
@@ -1440,9 +1438,6 @@ export default {
   flex: 0 0 25%;
   min-width: 0;
   padding: 0.75rem 1rem;
-}
-.report-form-field + .report-form-field {
-  border-left: 1px solid var(--cavil-border-muted);
 }
 /* Admin details, read rarely: last row, muted so it stays out of the reviewer's way */
 .report-metadata-list.is-secondary dd {
@@ -1615,7 +1610,6 @@ export default {
     flex-direction: column;
   }
   .report-form-field + .report-form-field {
-    border-left: 0;
     border-top: 1px solid var(--cavil-border-muted);
   }
 }
