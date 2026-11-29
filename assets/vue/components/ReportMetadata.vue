@@ -57,40 +57,11 @@
           </dd>
         </div>
       </dl>
-      <dl v-if="pkgUrl !== null || links.length > 0 || relatedReviews > 0" class="report-metadata-list">
+      <dl v-if="pkgUrl !== null || checkoutUrl !== null || pkgVersion !== null" class="report-metadata-list">
         <div v-if="pkgUrl !== null" class="report-form-field is-wide">
           <dt>URL</dt>
           <dd id="pkg-url">
             <a :href="pkgUrl" target="_blank">{{ pkgUrl }}</a>
-          </dd>
-        </div>
-        <div v-if="links.length > 0" class="report-form-field">
-          <dt>{{ links.length === 1 ? 'Link' : 'Links' }}</dt>
-          <dd id="pkg-link" class="report-metadata-links">
-            <span
-              v-for="(link, index) in links"
-              :key="index"
-              :class="['report-metadata-link', {'is-closed': !link.active}]"
-              :title="link.active ? null : 'Closed'"
-            >
-              <ExternalLink :link="link" />
-            </span>
-          </dd>
-        </div>
-        <div v-if="relatedReviews > 0" class="report-form-field">
-          <dt>Actions</dt>
-          <dd>
-            <a id="related-reviews" :href="`/search?q=${encodeURIComponent(externalLink)}`" target="_blank">
-              {{ relatedReviews === 1 ? '1 related review' : `${relatedReviews} related reviews` }}
-            </a>
-          </dd>
-        </div>
-      </dl>
-      <dl class="report-metadata-list">
-        <div id="report-documents-field" class="report-form-field is-wide">
-          <dt>Documents <HelpButton label="Documents" @click="$refs.documentsHelp.open()" /></dt>
-          <dd id="report-documents">
-            <report-documents :pkg-id="pkgId" :documents="derivedDocuments" @error="notifyError" />
           </dd>
         </div>
         <div v-if="checkoutUrl !== null" class="report-form-field">
@@ -102,6 +73,32 @@
         <div v-if="pkgVersion !== null" class="report-form-field">
           <dt>Version</dt>
           <dd id="pkg-version">{{ pkgVersion }}</dd>
+        </div>
+      </dl>
+      <dl class="report-metadata-list">
+        <div v-if="links.length > 0 || relatedReviews > 0" class="report-form-field is-wide">
+          <dt>{{ links.length === 1 ? 'Link' : 'Links' }}</dt>
+          <dd id="pkg-link" class="report-metadata-links">
+            <span
+              v-for="(link, index) in links"
+              :key="index"
+              :class="['report-metadata-link', {'is-closed': !link.active}]"
+              :title="link.active ? null : 'Closed'"
+            >
+              <ExternalLink :link="link" />
+            </span>
+          </dd>
+          <dd v-if="relatedReviews > 0" class="report-related">
+            <a id="related-reviews" :href="`/search?q=${encodeURIComponent(externalLink)}`" target="_blank">
+              {{ relatedReviews === 1 ? '1 related review' : `${relatedReviews} related reviews` }}
+            </a>
+          </dd>
+        </div>
+        <div id="report-documents-field" class="report-form-field">
+          <dt>Documents <HelpButton label="Documents" @click="$refs.documentsHelp.open()" /></dt>
+          <dd id="report-documents">
+            <report-documents :pkg-id="pkgId" :documents="derivedDocuments" @error="notifyError" />
+          </dd>
         </div>
       </dl>
       <dl class="report-metadata-list">
@@ -1753,6 +1750,9 @@ export default {
 }
 .report-metadata-list a.metadata-history-link {
   margin-left: 8px;
+}
+.report-related {
+  margin: 0.35rem 0 0;
 }
 .metadata-declaration-format {
   background: var(--cavil-canvas-subtle);
