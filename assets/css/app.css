@@ -1070,7 +1070,9 @@ table td.fit {
   padding: 0;
   text-align: inherit;
 }
-.license-link:hover {
+.license-link:hover,
+.license-link:focus-visible {
+  color: var(--cavil-accent);
   text-decoration: underline;
 }
 .license-nowrap {

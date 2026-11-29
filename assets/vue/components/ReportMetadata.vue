@@ -1734,13 +1734,13 @@ export default {
   color: var(--cavil-fg-muted);
   font-size: 13px;
 }
-.report-metadata-list a.metadata-declaration-file:hover,
-.report-metadata-list a.metadata-declaration-file:focus,
 #related-reviews,
 #pkg-products a,
 #checkout-url a {
   color: var(--cavil-fg);
 }
+.report-metadata-list a.metadata-declaration-file:hover,
+.report-metadata-list a.metadata-declaration-file:focus,
 .report-metadata-list a.metadata-history-link:hover,
 .report-metadata-list a.metadata-history-link:focus,
 #related-reviews:hover,
