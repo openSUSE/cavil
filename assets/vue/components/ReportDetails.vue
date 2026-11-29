@@ -150,12 +150,6 @@
             :pkg-id="pkgId"
           />
 
-          <p v-if="missedFiles.length > 0" id="incomplete-warning" class="risk-license-help-text">
-            Report is incomplete, reviewers need to create new license patterns for unmatched keywords or ignore false
-            positive matches. Estimated risks for each file are based on the highest risk snippet. The lower its
-            similarity to existing license patterns, the higher the risk will climb above the predicted license.
-          </p>
-
           <div v-if="missedFiles.length > 0" class="risk-license-section risk-license-section-unresolved">
             <h4 id="unmatched-files" class="risk-license-heading">
               <div class="badge cavil-risk-unknown-badge">Risk 9</div>
@@ -163,6 +157,15 @@
                 {{ unresolvedMatches }} unresolved {{ unresolvedMatches === 1 ? 'match' : 'matches' }} across
                 <span id="unmatched-count">{{ missedFiles.length }}</span>
                 {{ missedFiles.length === 1 ? 'file' : 'files' }}
+                <button
+                  type="button"
+                  class="cavil-notice-help-button"
+                  aria-label="Help: Unresolved matches"
+                  title="What is this?"
+                  @click="$refs.unresolvedHelp.open()"
+                >
+                  <i class="fa-regular fa-circle-question" aria-hidden="true"></i>
+                </button>
               </span>
             </h4>
             <div id="filelist-snippets" class="collapse show">
@@ -231,7 +234,17 @@
           <div v-for="risk in sortedRisks" :key="risk" class="risk-license-section">
             <h4 class="risk-license-heading">
               <div :class="['badge', riskBadgeClass(risk)]">Risk {{ risk }}</div>
-              <span v-if="Number(risk) === 8" class="risk-license-summary">Unrated, waiting for a lawyer</span>
+              <span v-if="Number(risk) === 8" class="risk-license-summary"
+                >Unrated, waiting for a lawyer
+                <button
+                  type="button"
+                  class="cavil-notice-help-button"
+                  aria-label="Help: Unrated licenses"
+                  title="What is this?"
+                  @click="$refs.unratedHelp.open()"
+                >
+                  <i class="fa-regular fa-circle-question" aria-hidden="true"></i></button
+              ></span>
             </h4>
             <ul :id="'risk-' + risk" class="risk-license-list">
               <li
@@ -351,6 +364,44 @@
         </div>
         <PendingActionsWidget v-if="isAdminOrContributor && pendingActions.length > 0" :read-only="reindexing" />
         <GlobProposalModal ref="globProposalModal" @submit="onGlobProposalSubmit" />
+        <HelpDialog ref="unresolvedHelp" title="Unresolved matches">
+          <p>
+            Cavil found text in these files that looks like it is about licensing, but does not match any license it
+            knows. Until every match is resolved, the report is incomplete.
+          </p>
+          <ul class="risk-license-list risk-unresolved-list help-example">
+            <li class="risk-license-item risk-unresolved-item">
+              <div class="risk-unresolved-row">
+                <span class="risk-unresolved-name"><FilePath path="src/parser.c" /></span>
+                <span class="risk-unresolved-match"><b>62%</b> similarity to <b>MIT</b></span>
+                <span class="risk-unresolved-estimate">
+                  <span>estimated</span>
+                  <span :class="['badge', 'estimated-risk', estimatedRiskClass(5)]">Risk 5</span>
+                </span>
+              </div>
+            </li>
+          </ul>
+          <p>
+            Each file shows Cavil's best guess at the closest license, which is often wrong. The less similar the text,
+            the higher the estimated risk climbs above that license's own risk.
+          </p>
+          <p>
+            Most matches turn out not to be license text. Reviewers open the file and add a license pattern for real
+            license text, or ignore the match, and Cavil remembers that for every future package. A license Cavil has
+            never seen is reported as missing, for a lawyer to add.
+          </p>
+        </HelpDialog>
+        <HelpDialog ref="unratedHelp" title="Unrated licenses">
+          <p>Cavil recognised these licenses, but they are new and no lawyer has rated their risk yet.</p>
+          <p>
+            Until then no package is accepted automatically because of them, and the report cannot say how risky they
+            are, so read the license before accepting.
+          </p>
+          <p>
+            Lawyers and admins rate a license once, with the Rate link next to it. Every affected report then gets the
+            real risk.
+          </p>
+        </HelpDialog>
       </div>
       <div
         v-if="components.length > 0"
@@ -522,6 +573,7 @@
 import CavilNoticePanel from './CavilNoticePanel.vue';
 import FilePath from './FilePath.vue';
 import GlobProposalModal from './GlobProposalModal.vue';
+import HelpDialog from './HelpDialog.vue';
 import LegalLoading from './LegalLoading.vue';
 import LicenseCompatibilityMatrix from './LicenseCompatibilityMatrix.vue';
 import LicenseCompositionChart from './LicenseCompositionChart.vue';
@@ -562,6 +614,7 @@ export default {
     CavilNoticePanel,
     FilePath,
     GlobProposalModal,
+    HelpDialog,
     LegalLoading,
     LicenseCompatibilityMatrix,
     LicenseCompositionChart,
@@ -1520,33 +1573,6 @@ export default {
 .risk-license-section-unresolved {
   margin-top: 0;
 }
-.risk-license-help-text {
-  background: var(--cavil-canvas-subtle);
-  border: 1px solid var(--cavil-border);
-  border-radius: 8px;
-  color: var(--cavil-fg-muted);
-  font-size: 13px;
-  line-height: 1.45;
-  margin: 1.5rem 0 1.1rem;
-  padding: 0.7rem 0.85rem;
-  position: relative;
-}
-.risk-license-help-text::before,
-.risk-license-help-text::after {
-  border-left: 8px solid transparent;
-  border-right: 8px solid transparent;
-  content: '';
-  left: 1rem;
-  position: absolute;
-}
-.risk-license-help-text::before {
-  border-top: 8px solid var(--cavil-border);
-  bottom: -8px;
-}
-.risk-license-help-text::after {
-  border-top: 8px solid var(--cavil-canvas-subtle);
-  bottom: -7px;
-}
 .risk-license-heading {
   align-items: center;
   display: flex;
@@ -1559,6 +1585,13 @@ export default {
 }
 .risk-license-heading .risk-license-summary {
   margin-left: auto;
+}
+.risk-license-summary .cavil-notice-help-button {
+  color: var(--cavil-fg-subtle);
+  margin-left: 0.35rem;
+}
+.help-example .risk-unresolved-item {
+  pointer-events: none;
 }
 .risk-license-heading > .badge {
   border: 1px solid transparent;

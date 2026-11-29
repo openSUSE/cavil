@@ -227,6 +227,7 @@ await t.test('Cavil UI - legal documents', skipUnlessOnline, async t => {
     await t.test('each panel explains itself in a dialog', async t => {
       const dialog = page.locator('.help-modal.show');
       const panels = [
+        ['#unmatched-files', 'Unresolved matches', /parser\.c\s+62%\s+similarity to\s+MIT/],
         ['#review-information', 'Why this needs review', /Diff to closest match 573150\s+New licenses/],
         [
           '#spec-legal-review-notices',

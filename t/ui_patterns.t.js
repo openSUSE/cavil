@@ -1441,6 +1441,13 @@ t.test('Cavil UI - pattern workflows', skipUnlessOnline, async t => {
       t.match(await section.locator('.risk-license-heading').innerText(), /Unrated, waiting for a lawyer/);
       t.match(await section.locator('.risk-license-heading .badge').getAttribute('class'), /cavil-risk-unknown-badge/);
       t.equal(await section.locator('.risk-license-rate').count(), 1, 'admins can rate');
+      await section.locator('.cavil-notice-help-button').click();
+      const help = page.locator('.help-modal.show');
+      await help.waitFor();
+      t.match(await help.innerText(), /Unrated licenses[\s\S]*Rate link/, 'the unrated tab explains itself');
+      await help.locator('.btn-close').click();
+      await help.waitFor({state: 'detached'});
+      await page.locator('.modal-backdrop').waitFor({state: 'detached'});
 
       await page.goto(`${url}/login_as_contributor`);
       await page.goto(reportUrl);
