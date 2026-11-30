@@ -78,27 +78,27 @@
           </dd>
           <dd v-else id="pkg-embargoed">No</dd>
         </div>
-        <div v-if="pkgEphemeral === true" class="report-form-field at-3 is-flagged">
-          <dt>Ephemeral</dt>
-          <dd id="pkg-ephemeral" title="One-off review, not part of the legal backlog">
+        <div id="report-ephemeral" :class="['report-form-field', 'at-3', {'is-flagged': pkgEphemeral === true}]">
+          <dt>Ephemeral <HelpButton label="Ephemeral" @click="$refs.ephemeralHelp.open()" /></dt>
+          <dd v-if="pkgEphemeral === true" id="pkg-ephemeral" title="One-off review, not part of the legal backlog">
             <i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>One-off review
             <span v-if="ephemeralDelete !== ''" class="report-ephemeral-hint">deleted {{ ephemeralDelete }}</span>
           </dd>
+          <dd v-else>No</dd>
         </div>
-        <div
-          v-if="productsHtml !== null"
-          :class="['report-form-field', pkgEphemeral === true ? 'at-4' : 'at-3 to-end']"
-        >
-          <dt>Products</dt>
-          <dd id="pkg-products" v-html="productsHtml"></dd>
+        <div class="report-form-field at-4">
+          <dt>Version</dt>
+          <dd v-if="pkgVersion !== null" id="pkg-version">{{ pkgVersion }}</dd>
+          <dd v-else class="report-metadata-none">None</dd>
         </div>
       </dl>
-      <dl v-if="pkgUrl !== null || checkoutUrl !== null || pkgVersion !== null" class="report-metadata-list">
-        <div v-if="pkgUrl !== null" class="report-form-field at-1 is-wide">
+      <dl class="report-metadata-list">
+        <div class="report-form-field at-1 is-wide">
           <dt>URL</dt>
-          <dd id="pkg-url">
+          <dd v-if="pkgUrl !== null" id="pkg-url">
             <a :href="pkgUrl" target="_blank">{{ pkgUrl }}</a>
           </dd>
+          <dd v-else class="report-metadata-none">None</dd>
         </div>
         <div v-if="checkoutUrl !== null" class="report-form-field at-3">
           <dt>Checkout</dt>
@@ -106,21 +106,19 @@
             <a :href="checkoutUrl" target="_blank">{{ pkgChecksum }}</a>
           </dd>
         </div>
-        <div v-if="pkgVersion !== null" class="report-form-field at-4">
-          <dt>Version</dt>
-          <dd id="pkg-version">{{ pkgVersion }}</dd>
+        <div v-if="unpackedFiles > 0" class="report-form-field at-4 is-secondary">
+          <dt>Unpacked</dt>
+          <dd id="unpacked-files">
+            {{ unpackedFilesLabel }}
+            <small>{{ unpackedSize }}</small>
+          </dd>
         </div>
       </dl>
       <dl class="report-metadata-list">
-        <div id="report-documents-field" class="report-form-field at-1 is-wide">
-          <dt>Documents <HelpButton label="Documents" @click="$refs.documentsHelp.open()" /></dt>
-          <dd id="report-documents">
-            <report-documents :pkg-id="pkgId" :documents="derivedDocuments" @error="notifyError" />
-          </dd>
-        </div>
-        <div v-if="links.length > 0 || relatedReviews > 0" class="report-form-field at-3 to-end">
+        <div class="report-form-field at-1 is-wide">
           <dt>{{ links.length === 1 ? 'Link' : 'Links' }}</dt>
-          <dd id="pkg-link" class="report-metadata-links">
+          <dd v-if="links.length === 0 && relatedReviews === 0" class="report-metadata-none">None</dd>
+          <dd v-if="links.length > 0" id="pkg-link" class="report-metadata-links">
             <span
               v-for="(link, index) in links"
               :key="index"
@@ -136,23 +134,24 @@
             </a>
           </dd>
         </div>
-      </dl>
-      <dl
-        v-if="pkgPriority !== null || pkgShortname !== null || unpackedFiles > 0"
-        class="report-metadata-list is-secondary"
-      >
-        <div v-if="unpackedFiles > 0" class="report-form-field at-1 is-wide">
-          <dt>Unpacked</dt>
-          <dd id="unpacked-files">
-            {{ unpackedFilesLabel }}
-            <small>{{ unpackedSize }}</small>
+        <div id="report-documents-field" class="report-form-field at-3 to-end">
+          <dt>Documents <HelpButton label="Documents" @click="$refs.documentsHelp.open()" /></dt>
+          <dd id="report-documents">
+            <report-documents :pkg-id="pkgId" :documents="derivedDocuments" @error="notifyError" />
           </dd>
         </div>
-        <div v-if="pkgShortname !== null" class="report-form-field at-3">
+      </dl>
+      <dl class="report-metadata-list">
+        <div class="report-form-field at-1 is-wide">
+          <dt>Products</dt>
+          <dd v-if="productsHtml !== null" id="pkg-products" v-html="productsHtml"></dd>
+          <dd v-else class="report-metadata-none">None</dd>
+        </div>
+        <div v-if="pkgShortname !== null" class="report-form-field at-3 is-secondary">
           <dt>Shortname</dt>
           <dd id="pkg-shortname">{{ pkgShortname }}</dd>
         </div>
-        <div v-if="pkgPriority !== null" class="report-form-field at-4">
+        <div v-if="pkgPriority !== null" class="report-form-field at-4 is-secondary">
           <dt>Priority</dt>
           <dd id="pkg-priority">{{ pkgPriority }}</dd>
         </div>
@@ -196,6 +195,13 @@
         it.
       </p>
       <p>The Dossier still works, so only hand it to an AI you are allowed to use for embargoed work.</p>
+    </HelpDialog>
+    <HelpDialog ref="ephemeralHelp" title="Ephemeral">
+      <p>
+        An ephemeral review is a one-off check someone uploaded to see a project's licenses. It is not part of the
+        review backlog and does not affect how other packages are reviewed.
+      </p>
+      <p>It is deleted automatically after a short time, so download anything you need from it soon.</p>
     </HelpDialog>
     <section v-if="notice !== null" id="review-information" class="review-information-card">
       <header class="review-information-card-bar">
@@ -1457,8 +1463,8 @@ export default {
 .report-form-field.to-end {
   grid-column-end: -1;
 }
-/* Admin details, read rarely: last row, muted so it stays out of the reviewer's way */
-.report-metadata-list.is-secondary dd {
+/* Admin details, read rarely: muted so they stay out of the reviewer's way */
+.report-form-field.is-secondary dd {
   color: var(--cavil-fg-muted);
 }
 .report-metadata-list dt {
@@ -1768,6 +1774,10 @@ export default {
 }
 .report-related {
   margin: 0.35rem 0 0;
+}
+/* Fields reviewers check on every report say so when they are empty, so the widget keeps its shape */
+.report-metadata-none {
+  color: var(--cavil-fg-subtle);
 }
 .metadata-declaration-format {
   background: var(--cavil-canvas-subtle);

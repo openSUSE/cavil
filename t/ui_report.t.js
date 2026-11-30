@@ -349,6 +349,28 @@ t.test('Cavil UI - report view', skipUnlessOnline, async t => {
       await page.unroute('**/reviews/meta/1');
     });
 
+    // Fields reviewers check on every report keep their place and say so when they are empty
+    await t.test('Empty metadata fields say None in place', async t => {
+      await page.route('**/reviews/meta/1', async route => {
+        const response = await route.fetch();
+        const data = await response.json();
+        Object.assign(data, {products: [], links: [], package_url: null, package_version: null, ephemeral: false});
+        await route.fulfill({response, json: data});
+      });
+
+      await page.goto(url);
+      await page.click('text=Artistic');
+      const field = label => page.locator('.report-form-field', {has: page.locator('dt', {hasText: label})});
+      await field('Products').waitFor();
+      for (const label of ['Products', 'URL', 'Version', 'Links']) {
+        t.equal(await field(label).locator('dd').innerText(), 'None', `${label} says None`);
+      }
+      t.equal(await field('Ephemeral').locator('dd').innerText(), 'No', 'Ephemeral says No');
+      t.equal(await page.locator('#pkg-ephemeral').count(), 0, 'without the one-off marker');
+
+      await page.unroute('**/reviews/meta/1');
+    });
+
     await t.test('Related reviews link to the request lookup', async t => {
       const rows = '#review-search tbody > tr';
       await page.goto(`${url}/search?q=harbor-helm`);

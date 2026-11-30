@@ -238,7 +238,8 @@ await t.test('Cavil UI - legal documents', skipUnlessOnline, async t => {
         ['#copied-files', 'Copied files', /legal-docs\.spec\s+%files\s+%license COPYING/],
         ['#report-license', 'License', /legal-docs\.spec\s+License: {2}GPL-2\.0-or-later\s+%package -n libfoo1/],
         ['#report-documents-field', 'Documents', /SBOM {5}the package and its licenses/],
-        ['#report-embargo', 'Embargoed', /security issue that is not public yet/]
+        ['#report-embargo', 'Embargoed', /security issue that is not public yet/],
+        ['#report-ephemeral', 'Ephemeral', /one-off check someone uploaded/]
       ];
       for (const [id, title, example] of panels) {
         await page.locator(`${id} .cavil-notice-help-button`).click();
