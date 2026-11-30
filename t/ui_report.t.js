@@ -381,7 +381,7 @@ t.test('Cavil UI - report view', skipUnlessOnline, async t => {
       await page.goto(`${url}/search?q=harbor-helm`);
       await page.locator(`${rows}:nth-child(1) .cavil-list-report a[class^="report-"]`).click();
       const related = page.locator('#related-reviews');
-      t.equal((await related.innerText()).trim(), '1 related review');
+      t.match(await related.innerText(), /^Related reviews\s*1$/, 'related reviews with their count');
       const href = await related.getAttribute('href');
       t.equal(href, `/search?q=${encodeURIComponent('obs#123456')}`);
 

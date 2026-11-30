@@ -141,7 +141,7 @@
             <HelpButton label="Links" @click="$refs.linksHelp.open()" />
           </dt>
           <dd v-if="links.length === 0 && relatedReviews === 0" class="report-metadata-none">None</dd>
-          <dd v-if="links.length > 0" id="pkg-link" class="report-metadata-links">
+          <dd v-if="links.length > 0 || relatedReviews > 0" id="pkg-link" class="report-metadata-links">
             <span
               v-for="(link, index) in links"
               :key="index"
@@ -150,11 +150,14 @@
             >
               <ExternalLink :link="link" />
             </span>
-          </dd>
-          <dd v-if="relatedReviews > 0" class="report-related">
-            <a id="related-reviews" :href="`/search?q=${encodeURIComponent(externalLink)}`" target="_blank">
-              {{ relatedReviews === 1 ? '1 related review' : `${relatedReviews} related reviews` }}
-            </a>
+            <a
+              v-if="relatedReviews > 0"
+              id="related-reviews"
+              class="report-related-reviews"
+              :href="`/search?q=${encodeURIComponent(externalLink)}`"
+              target="_blank"
+              >Related reviews<span class="report-related-count">{{ relatedReviews }}</span></a
+            >
           </dd>
         </div>
         <div id="report-documents-field" class="report-form-field at-3 to-end">
@@ -1884,7 +1887,6 @@ export default {
   color: var(--cavil-fg-muted);
   font-size: 13px;
 }
-#related-reviews,
 #pkg-products a,
 #checkout-url a {
   color: var(--cavil-fg);
@@ -1893,8 +1895,6 @@ export default {
 .report-metadata-list a.metadata-declaration-file:focus,
 .report-metadata-list a.metadata-history-link:hover,
 .report-metadata-list a.metadata-history-link:focus,
-#related-reviews:hover,
-#related-reviews:focus,
 #pkg-products a:hover,
 #pkg-products a:focus,
 #checkout-url a:hover,
@@ -1904,8 +1904,33 @@ export default {
 .report-metadata-list a.metadata-history-link {
   margin-left: 8px;
 }
-.report-related {
-  margin: 0.35rem 0 0;
+/* An action next to the requests, not a request: the pills' size and frame, but plain text and a count */
+.report-metadata-list a.report-related-reviews {
+  align-items: center;
+  border: 1px solid var(--cavil-border);
+  border-radius: 4px;
+  color: var(--cavil-fg-muted);
+  display: inline-flex;
+  font-size: 0.8125rem;
+  gap: 0.4rem;
+  line-height: 1;
+  min-height: 1.35rem;
+  padding: 0 0.25rem 0 0.5rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.report-metadata-list a.report-related-reviews:hover,
+.report-metadata-list a.report-related-reviews:focus {
+  border-color: var(--cavil-accent);
+  color: var(--cavil-accent);
+}
+.report-related-count {
+  background: var(--cavil-neutral-bg);
+  border-radius: 2em;
+  color: var(--cavil-fg-muted);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 0.15rem 0.45rem;
 }
 /* Fields reviewers check on every report say so when they are empty, so the widget keeps its shape */
 .help-example-live {
