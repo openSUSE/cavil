@@ -40,7 +40,7 @@
         </div>
       </header>
       <dl class="report-metadata-list">
-        <div id="report-license" class="report-form-field">
+        <div id="report-license" class="report-form-field at-1 to-end">
           <dt>
             License
             <HelpButton label="License" @click="$refs.licenseHelp.open()" />
@@ -58,11 +58,7 @@
         </div>
       </dl>
       <dl class="report-metadata-list">
-        <div v-if="productsHtml !== null" :class="['report-form-field', {'is-wide': pkgEphemeral !== true}]">
-          <dt>Products</dt>
-          <dd id="pkg-products" v-html="productsHtml"></dd>
-        </div>
-        <div v-if="state !== null" class="report-form-field">
+        <div v-if="state !== null" class="report-form-field at-1">
           <dt>State</dt>
           <dd>
             <span id="pkg-state" class="badge" :class="stateBadgeClass">{{ state }}</span>
@@ -75,41 +71,54 @@
             >
           </dd>
         </div>
-        <div id="report-embargo" :class="['report-form-field', {'is-flagged': pkgEmbargoed === true}]">
+        <div id="report-embargo" :class="['report-form-field', 'at-2', {'is-flagged': pkgEmbargoed === true}]">
           <dt>Embargoed <HelpButton label="Embargoed" @click="$refs.embargoHelp.open()" /></dt>
           <dd v-if="pkgEmbargoed === true" id="pkg-embargoed" title="Package is embargoed">
             <i class="fa-solid fa-lock" aria-hidden="true"></i>Yes
           </dd>
           <dd v-else id="pkg-embargoed">No</dd>
         </div>
-        <div v-if="pkgEphemeral === true" class="report-form-field is-flagged">
+        <div v-if="pkgEphemeral === true" class="report-form-field at-3 is-flagged">
           <dt>Ephemeral</dt>
           <dd id="pkg-ephemeral" title="One-off review, not part of the legal backlog">
             <i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>One-off review
             <span v-if="ephemeralDelete !== ''" class="report-ephemeral-hint">deleted {{ ephemeralDelete }}</span>
           </dd>
         </div>
+        <div
+          v-if="productsHtml !== null"
+          :class="['report-form-field', pkgEphemeral === true ? 'at-4' : 'at-3 to-end']"
+        >
+          <dt>Products</dt>
+          <dd id="pkg-products" v-html="productsHtml"></dd>
+        </div>
       </dl>
       <dl v-if="pkgUrl !== null || checkoutUrl !== null || pkgVersion !== null" class="report-metadata-list">
-        <div v-if="pkgUrl !== null" class="report-form-field is-wide">
+        <div v-if="pkgUrl !== null" class="report-form-field at-1 is-wide">
           <dt>URL</dt>
           <dd id="pkg-url">
             <a :href="pkgUrl" target="_blank">{{ pkgUrl }}</a>
           </dd>
         </div>
-        <div v-if="checkoutUrl !== null" class="report-form-field">
+        <div v-if="checkoutUrl !== null" class="report-form-field at-3">
           <dt>Checkout</dt>
           <dd id="checkout-url">
             <a :href="checkoutUrl" target="_blank">{{ pkgChecksum }}</a>
           </dd>
         </div>
-        <div v-if="pkgVersion !== null" class="report-form-field">
+        <div v-if="pkgVersion !== null" class="report-form-field at-4">
           <dt>Version</dt>
           <dd id="pkg-version">{{ pkgVersion }}</dd>
         </div>
       </dl>
       <dl class="report-metadata-list">
-        <div v-if="links.length > 0 || relatedReviews > 0" class="report-form-field is-wide">
+        <div id="report-documents-field" class="report-form-field at-1 is-wide">
+          <dt>Documents <HelpButton label="Documents" @click="$refs.documentsHelp.open()" /></dt>
+          <dd id="report-documents">
+            <report-documents :pkg-id="pkgId" :documents="derivedDocuments" @error="notifyError" />
+          </dd>
+        </div>
+        <div v-if="links.length > 0 || relatedReviews > 0" class="report-form-field at-3 to-end">
           <dt>{{ links.length === 1 ? 'Link' : 'Links' }}</dt>
           <dd id="pkg-link" class="report-metadata-links">
             <span
@@ -127,29 +136,23 @@
             </a>
           </dd>
         </div>
-        <div id="report-documents-field" class="report-form-field">
-          <dt>Documents <HelpButton label="Documents" @click="$refs.documentsHelp.open()" /></dt>
-          <dd id="report-documents">
-            <report-documents :pkg-id="pkgId" :documents="derivedDocuments" @error="notifyError" />
-          </dd>
-        </div>
       </dl>
       <dl
         v-if="pkgPriority !== null || pkgShortname !== null || unpackedFiles > 0"
         class="report-metadata-list is-secondary"
       >
-        <div v-if="unpackedFiles > 0" class="report-form-field is-wide">
+        <div v-if="unpackedFiles > 0" class="report-form-field at-1 is-wide">
           <dt>Unpacked</dt>
           <dd id="unpacked-files">
             {{ unpackedFilesLabel }}
             <small>{{ unpackedSize }}</small>
           </dd>
         </div>
-        <div v-if="pkgShortname !== null" class="report-form-field">
+        <div v-if="pkgShortname !== null" class="report-form-field at-3">
           <dt>Shortname</dt>
           <dd id="pkg-shortname">{{ pkgShortname }}</dd>
         </div>
-        <div v-if="pkgPriority !== null" class="report-form-field">
+        <div v-if="pkgPriority !== null" class="report-form-field at-4">
           <dt>Priority</dt>
           <dd id="pkg-priority">{{ pkgPriority }}</dd>
         </div>
@@ -1417,7 +1420,8 @@ export default {
 }
 .report-metadata-list {
   color: var(--cavil-fg);
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   font-feature-settings: 'liga', 'kern';
   font-size: 15px;
   font-variant-numeric: tabular-nums;
@@ -1429,22 +1433,33 @@ export default {
 .report-metadata-list:nth-of-type(even) {
   background: color-mix(in srgb, var(--cavil-canvas-subtle) 50%, var(--cavil-canvas));
 }
-/* Every row shares the 50% line: the left half holds one field, the right half one field or two quarters.
-   The last field takes the rest. */
+/* Every field has a fixed place on the quarter grid and keeps it when a neighbour is missing, so reviewers find each
+   one in the same spot on every report. */
 .report-form-field {
-  flex: 0 0 25%;
   min-width: 0;
   padding: 0.75rem 1.25rem;
+}
+.report-form-field.at-1 {
+  grid-column-start: 1;
+}
+.report-form-field.at-2 {
+  grid-column-start: 2;
+}
+.report-form-field.at-3 {
+  grid-column-start: 3;
+}
+.report-form-field.at-4 {
+  grid-column-start: 4;
+}
+.report-form-field.is-wide {
+  grid-column-end: span 2;
+}
+.report-form-field.to-end {
+  grid-column-end: -1;
 }
 /* Admin details, read rarely: last row, muted so it stays out of the reviewer's way */
 .report-metadata-list.is-secondary dd {
   color: var(--cavil-fg-muted);
-}
-.report-form-field.is-wide {
-  flex-basis: 50%;
-}
-.report-form-field:last-child {
-  flex-grow: 1;
 }
 .report-metadata-list dt {
   color: var(--cavil-fg-muted);
@@ -1603,8 +1618,8 @@ export default {
   .report-form-head {
     flex-wrap: wrap;
   }
-  .report-metadata-list {
-    flex-direction: column;
+  .report-metadata-list .report-form-field {
+    grid-column: 1 / -1;
   }
   .report-form-field + .report-form-field {
     border-top: 1px solid var(--cavil-border-muted);
