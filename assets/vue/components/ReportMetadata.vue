@@ -100,8 +100,8 @@
           </dd>
           <dd v-else class="report-metadata-none">None</dd>
         </div>
-        <div v-if="checkoutUrl !== null" class="report-form-field at-3">
-          <dt>Checkout</dt>
+        <div v-if="checkoutUrl !== null" id="report-checkout" class="report-form-field at-3">
+          <dt>Checkout <HelpButton label="Checkout" @click="$refs.checkoutHelp.open()" /></dt>
           <dd id="checkout-url">
             <a :href="checkoutUrl" target="_blank">{{ pkgChecksum }}</a>
           </dd>
@@ -115,8 +115,11 @@
         </div>
       </dl>
       <dl class="report-metadata-list">
-        <div class="report-form-field at-1 is-wide">
-          <dt>{{ links.length === 1 ? 'Link' : 'Links' }}</dt>
+        <div id="report-links" class="report-form-field at-1 is-wide">
+          <dt>
+            {{ links.length === 1 ? 'Link' : 'Links' }}
+            <HelpButton label="Links" @click="$refs.linksHelp.open()" />
+          </dt>
           <dd v-if="links.length === 0 && relatedReviews === 0" class="report-metadata-none">None</dd>
           <dd v-if="links.length > 0" id="pkg-link" class="report-metadata-links">
             <span
@@ -142,8 +145,8 @@
         </div>
       </dl>
       <dl class="report-metadata-list">
-        <div class="report-form-field at-1 is-wide">
-          <dt>Products</dt>
+        <div id="report-products" class="report-form-field at-1 is-wide">
+          <dt>Products <HelpButton label="Products" @click="$refs.productsHelp.open()" /></dt>
           <dd v-if="productsHtml !== null" id="pkg-products" v-html="productsHtml"></dd>
           <dd v-else class="report-metadata-none">None</dd>
         </div>
@@ -162,8 +165,8 @@
     </section>
     <HelpDialog ref="licenseHelp" title="License">
       <p>
-        This is the license the packager declared. In a spec file it covers the whole package, and a subpackage with a
-        different license gets its own line.
+        This is the license the people who package the software say it is under. If one part of the package has a
+        different license, that part gets its own line.
       </p>
       <div class="help-example">
         <div class="help-example-file">{{ specFile ?? 'package.spec' }}</div>
@@ -174,34 +177,57 @@
 <strong>License:</strong>  LGPL-2.1-or-later</pre>
       </div>
       <p>
-        A Dockerfile or Helm chart is different: its license covers only that one file, not the container or chart built
-        from it.
+        If a line is marked DOCKERFILE or HELM, its license covers only that one setup file, not the software inside it.
       </p>
-      <p>Cavil does not check what is declared, so compare it with what the report below found.</p>
+      <p>Cavil does not check this statement, so compare it with what the report below found.</p>
     </HelpDialog>
     <HelpDialog ref="documentsHelp" title="Documents">
-      <p>These files are made from the report on request. The first click builds one, the next one downloads it.</p>
+      <p>
+        These files are made from the report when you ask for them. Click once to create a file, then click again to
+        download it.
+      </p>
       <div class="help-example">
         <div class="help-example-file">Documents</div>
         <pre>
-<strong>SBOM</strong>     the package and its licenses, in the SPDX format
-<strong>Notice</strong>   the licenses and copyright lines found in the source
-<strong>Dossier</strong>  the report's evidence in one file, to upload to an AI assistant</pre>
+<strong>SBOM</strong>     a list of the software and its licenses, in a standard format
+<strong>Notice</strong>   the licenses and copyright lines found, to pass on with the software
+<strong>Dossier</strong>  all of the report's evidence in one file, to give to an AI assistant</pre>
       </div>
     </HelpDialog>
     <HelpDialog ref="embargoHelp" title="Embargoed">
       <p>
-        An embargoed package fixes a security issue that is not public yet. AI tools that connect to Cavil cannot see
-        it.
+        An embargoed package fixes a security problem that has not been made public yet. Cavil hides it from AI tools
+        that connect to it.
       </p>
-      <p>The Dossier still works, so only hand it to an AI you are allowed to use for embargoed work.</p>
+      <p>The Dossier file still works, so only give it to an AI you are allowed to use for confidential information.</p>
     </HelpDialog>
     <HelpDialog ref="ephemeralHelp" title="Ephemeral">
       <p>
-        An ephemeral review is a one-off check someone uploaded to see a project's licenses. It is not part of the
-        review backlog and does not affect how other packages are reviewed.
+        An ephemeral review is a quick one-time check that someone uploaded to see a project's licenses. It is not part
+        of the normal review queue and does not change how other packages are reviewed.
       </p>
-      <p>It is deleted automatically after a short time, so download anything you need from it soon.</p>
+      <p>Cavil deletes it automatically after a short time, so download anything you need soon.</p>
+    </HelpDialog>
+    <HelpDialog ref="checkoutHelp" title="Checkout">
+      <p>
+        The link opens all the files of the package, the same files this report was made from, so you can look through
+        them yourself.
+      </p>
+      <p>The letters and numbers identify this exact version of the files.</p>
+    </HelpDialog>
+    <HelpDialog ref="linksHelp" title="Links">
+      <p>These are the requests that asked for this review.</p>
+      <div class="help-example">
+        <div class="help-example-file">Example</div>
+        <div class="help-example-live"><ExternalLink :link="LINK_EXAMPLE" /></div>
+      </div>
+      <p>
+        "to" shows where the package is meant to go, and a greyed out link means the request was closed. "Related
+        reviews" are other reviews for the same request.
+      </p>
+    </HelpDialog>
+    <HelpDialog ref="productsHelp" title="Products">
+      <p>These are the products this package is part of. "None" means it is not part of any product.</p>
     </HelpDialog>
     <section v-if="notice !== null" id="review-information" class="review-information-card">
       <header class="review-information-card-bar">
@@ -623,6 +649,7 @@ const DOCUMENT_EXAMPLES = [
 ];
 // Only these declaration formats can carry a Legal-Review-Notice comment
 const NOTICE_FORMATS = ['spec', 'dockerfile', 'helm'];
+const LINK_EXAMPLE = {text: 'pr#123', target: 'project/libfoo'};
 const FORMAT_ICONS = {
   spec: 'fa-brands fa-suse',
   debian: 'fa-brands fa-debian',
@@ -677,6 +704,7 @@ export default {
       fasttrackUrl: `/reviews/fasttrack_package/${this.pkgId}`,
       legalReviewNotices: [],
       DOCUMENT_EXAMPLES,
+      LINK_EXAMPLE,
       NOTICE_PREVIEW_LINES: 4,
       noticesExpanded: new Set(),
       limitations: [],
@@ -1776,6 +1804,9 @@ export default {
   margin: 0.35rem 0 0;
 }
 /* Fields reviewers check on every report say so when they are empty, so the widget keeps its shape */
+.help-example-live {
+  padding: 0.5rem 0.65rem;
+}
 .report-metadata-none {
   color: var(--cavil-fg-subtle);
 }

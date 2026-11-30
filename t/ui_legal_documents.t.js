@@ -237,9 +237,12 @@ await t.test('Cavil UI - legal documents', skipUnlessOnline, async t => {
         ['#legal-documents', 'Legal documents', /LICENSE\s+21 lines\s+NOTICE\s+8 of 14 lines/],
         ['#copied-files', 'Copied files', /legal-docs\.spec\s+%files\s+%license COPYING/],
         ['#report-license', 'License', /legal-docs\.spec\s+License: {2}GPL-2\.0-or-later\s+%package -n libfoo1/],
-        ['#report-documents-field', 'Documents', /SBOM {5}the package and its licenses/],
-        ['#report-embargo', 'Embargoed', /security issue that is not public yet/],
-        ['#report-ephemeral', 'Ephemeral', /one-off check someone uploaded/]
+        ['#report-documents-field', 'Documents', /SBOM {5}a list of the software and its licenses/],
+        ['#report-embargo', 'Embargoed', /security problem that has not been made public yet/],
+        ['#report-ephemeral', 'Ephemeral', /quick one-time check that someone uploaded/],
+        ['#report-checkout', 'Checkout', /opens all the files of the package/],
+        ['#report-links', 'Links', /Example\s+pr#123\s+to\s*project/],
+        ['#report-products', 'Products', /products this package is part of/]
       ];
       for (const [id, title, example] of panels) {
         await page.locator(`${id} .cavil-notice-help-button`).click();

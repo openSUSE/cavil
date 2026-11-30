@@ -422,7 +422,7 @@ t.test('Cavil UI - report view', skipUnlessOnline, async t => {
         'obs#99',
         'closed link muted'
       );
-      t.equal(await page.locator('dt:has(+ #pkg-link)').textContent(), 'Links', 'one row for all links');
+      t.equal((await page.locator('dt:has(+ #pkg-link)').textContent()).trim(), 'Links', 'one row for all links');
       t.same(
         await page
           .locator('#pkg-link .report-metadata-link:first-child .cavil-external-link')
