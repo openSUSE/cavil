@@ -1921,8 +1921,8 @@ export default {
 }
 .report-metadata-list a.report-related-reviews:hover,
 .report-metadata-list a.report-related-reviews:focus {
-  border-color: var(--cavil-accent);
   color: var(--cavil-accent);
+  text-decoration: none;
 }
 .report-related-count {
   background: var(--cavil-neutral-bg);
