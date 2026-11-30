@@ -1462,10 +1462,20 @@ export default {
   line-height: 1.5;
   margin: 0;
 }
-/* Every second row carries a whisper of the title bar's grey, so the eye keeps its row across four columns. The
-   shading separates the rows and the shared grid the columns, so neither needs lines. */
+/* Every second row carries a whisper of the title bar's grey, so the eye keeps its row across four columns, and soft
+   lines on the fixed quarter grid separate the fields */
 .report-metadata-list:nth-of-type(even) {
   background: color-mix(in srgb, var(--cavil-canvas-subtle) 50%, var(--cavil-canvas));
+}
+.report-metadata-list + .report-metadata-list,
+.report-form-field + .report-form-field {
+  --soft-line: 1px solid color-mix(in srgb, var(--cavil-border-muted) 55%, transparent);
+}
+.report-metadata-list + .report-metadata-list {
+  border-top: var(--soft-line);
+}
+.report-form-field + .report-form-field {
+  border-left: var(--soft-line);
 }
 /* Every field has a fixed place on the quarter grid and keeps it when a neighbour is missing, so reviewers find each
    one in the same spot on every report. */
@@ -1656,7 +1666,8 @@ export default {
     grid-column: 1 / -1;
   }
   .report-form-field + .report-form-field {
-    border-top: 1px solid var(--cavil-border-muted);
+    border-left: 0;
+    border-top: var(--soft-line);
   }
 }
 .metadata-count-pill {
