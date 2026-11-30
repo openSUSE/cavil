@@ -57,24 +57,6 @@
           </dd>
         </div>
       </dl>
-      <dl v-if="pkgUrl !== null || checkoutUrl !== null || pkgVersion !== null" class="report-metadata-list">
-        <div v-if="pkgUrl !== null" class="report-form-field is-wide">
-          <dt>URL</dt>
-          <dd id="pkg-url">
-            <a :href="pkgUrl" target="_blank">{{ pkgUrl }}</a>
-          </dd>
-        </div>
-        <div v-if="checkoutUrl !== null" class="report-form-field">
-          <dt>Checkout</dt>
-          <dd id="checkout-url">
-            <a :href="checkoutUrl" target="_blank">{{ pkgChecksum }}</a>
-          </dd>
-        </div>
-        <div v-if="pkgVersion !== null" class="report-form-field">
-          <dt>Version</dt>
-          <dd id="pkg-version">{{ pkgVersion }}</dd>
-        </div>
-      </dl>
       <dl class="report-metadata-list">
         <div v-if="productsHtml !== null" :class="['report-form-field', {'is-wide': pkgEphemeral !== true}]">
           <dt>Products</dt>
@@ -106,6 +88,24 @@
             <i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>One-off review
             <span v-if="ephemeralDelete !== ''" class="report-ephemeral-hint">deleted {{ ephemeralDelete }}</span>
           </dd>
+        </div>
+      </dl>
+      <dl v-if="pkgUrl !== null || checkoutUrl !== null || pkgVersion !== null" class="report-metadata-list">
+        <div v-if="pkgUrl !== null" class="report-form-field is-wide">
+          <dt>URL</dt>
+          <dd id="pkg-url">
+            <a :href="pkgUrl" target="_blank">{{ pkgUrl }}</a>
+          </dd>
+        </div>
+        <div v-if="checkoutUrl !== null" class="report-form-field">
+          <dt>Checkout</dt>
+          <dd id="checkout-url">
+            <a :href="checkoutUrl" target="_blank">{{ pkgChecksum }}</a>
+          </dd>
+        </div>
+        <div v-if="pkgVersion !== null" class="report-form-field">
+          <dt>Version</dt>
+          <dd id="pkg-version">{{ pkgVersion }}</dd>
         </div>
       </dl>
       <dl class="report-metadata-list">
