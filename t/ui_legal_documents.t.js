@@ -364,7 +364,7 @@ await t.test('Cavil UI - legal documents', skipUnlessOnline, async t => {
       t.equal(await notices.locator('.cavil-notice-list').count(), 0, 'in a single line');
       t.equal(await note(documents), 'None', 'no legal documents');
       t.equal(await documents.locator('.cavil-notice-list').count(), 0, 'in a single line too');
-      t.match(await copied.innerText(), /%doc\s+none/, 'no %doc files');
+      t.match(await copied.innerText(), /%doc\s+no documentation copied/, 'no %doc files');
 
       t.equal(await notices.locator('.cavil-notice-help-button').count(), 1, 'the empty slot explains itself too');
 

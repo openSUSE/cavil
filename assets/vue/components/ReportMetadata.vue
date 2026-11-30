@@ -555,7 +555,7 @@ Diff to closest match <strong>573150</strong>
       <dl class="cavil-notice-definition-list">
         <dt>%doc</dt>
         <dd v-if="copiedFiles['%doc'] !== null">{{ copiedFiles['%doc'] }}</dd>
-        <dd v-else class="text-muted">none</dd>
+        <dd v-else><span class="cavil-meta-badge cavil-meta-badge-muted">no documentation copied</span></dd>
         <dt>%license</dt>
         <dd v-if="copiedFiles['%license'] !== null">{{ copiedFiles['%license'] }}</dd>
         <dd v-else>
