@@ -45,13 +45,33 @@
             License
             <HelpButton label="License" @click="$refs.licenseHelp.open()" />
           </dt>
-          <dd id="pkg-declarations" :class="{'metadata-declarations-named': namedDeclarations}">
-            <div v-for="(d, index) in declarations" :key="index" class="metadata-declaration">
-              <span v-if="namedDeclarations" class="metadata-declaration-name">{{ d.showName ? d.name : '' }}</span>
-              <span v-if="d.license_html !== null" v-html="d.license_html"></span>
-              <span v-else class="metadata-declaration-undeclared">No license declared</span>
-              <a :href="d.fileUrl" class="metadata-declaration-file" target="_blank">{{ displayName(d.file) }}</a>
-              <span class="metadata-declaration-format">{{ d.format }}</span>
+          <dd id="pkg-declarations" :class="{'has-names': declarationGroups.some(g => g.items.length > 1)}">
+            <div v-for="(group, groupIndex) in declarationGroups" :key="group.file" class="metadata-declaration-group">
+              <div
+                v-for="(d, index) in group.items"
+                :key="index"
+                :class="['metadata-declaration', {'is-group-start': index === 0 && groupIndex > 0}]"
+              >
+                <span class="metadata-declaration-name">{{ group.items.length > 1 ? d.name : '' }}</span>
+                <span
+                  v-if="d.license_html !== null"
+                  class="metadata-declaration-license"
+                  v-html="d.license_html"
+                ></span>
+                <span v-else class="metadata-declaration-license metadata-declaration-undeclared"
+                  >No license declared</span
+                >
+                <span class="metadata-declaration-source">
+                  <template v-if="index === 0">
+                    <a :href="group.fileUrl" class="metadata-declaration-file" target="_blank"
+                      ><i class="fa-regular fa-file-lines" aria-hidden="true"></i>{{ displayName(group.file) }}</a
+                    >
+                    <span v-if="FILE_SCOPED_FORMATS.includes(group.format)" class="metadata-declaration-scope"
+                      >this file only</span
+                    >
+                  </template>
+                </span>
+              </div>
             </div>
             <span v-if="declarations.length === 0" class="metadata-declaration-undeclared">No license declared</span>
           </dd>
@@ -177,7 +197,7 @@
 <strong>License:</strong>  LGPL-2.1-or-later</pre>
       </div>
       <p>
-        If a line is marked DOCKERFILE or HELM, its license covers only that one setup file, not the software inside it.
+        Where a line says "this file only", the license covers just that one setup file, not the software built from it.
       </p>
       <p>Cavil does not check this statement, so compare it with what the report below found.</p>
     </HelpDialog>
@@ -649,6 +669,8 @@ const DOCUMENT_EXAMPLES = [
 ];
 // Only these declaration formats can carry a Legal-Review-Notice comment
 const NOTICE_FORMATS = ['spec', 'dockerfile', 'helm'];
+// Their license comment covers the file it is written in, not the image or chart built from it
+const FILE_SCOPED_FORMATS = ['dockerfile', 'helm'];
 const LINK_EXAMPLE = {text: 'pr#123', target: 'project/libfoo'};
 const FORMAT_ICONS = {
   spec: 'fa-brands fa-suse',
@@ -704,6 +726,7 @@ export default {
       fasttrackUrl: `/reviews/fasttrack_package/${this.pkgId}`,
       legalReviewNotices: [],
       DOCUMENT_EXAMPLES,
+      FILE_SCOPED_FORMATS,
       LINK_EXAMPLE,
       NOTICE_PREVIEW_LINES: 4,
       noticesExpanded: new Set(),
@@ -760,8 +783,18 @@ export default {
     };
   },
   computed: {
-    namedDeclarations() {
-      return this.declarations.some(d => d.showName);
+    // A file declaring several licenses (a spec with subpackages) is named once, above its declarations
+    declarationGroups() {
+      const groups = [];
+      const byFile = {};
+      for (const d of this.declarations) {
+        if (byFile[d.file] === undefined) {
+          byFile[d.file] = {file: d.file, fileUrl: d.fileUrl, format: d.format, items: []};
+          groups.push(byFile[d.file]);
+        }
+        byFile[d.file].items.push(d);
+      }
+      return groups;
     },
     formatIcon() {
       return FORMAT_ICONS[this.declarations[0]?.format] ?? null;
@@ -1167,12 +1200,7 @@ export default {
       this.relatedReviews = data.related_reviews;
 
       this.declarations = data.declarations;
-      const perFile = {};
-      for (const d of this.declarations) perFile[d.file] = (perFile[d.file] ?? 0) + 1;
-      for (const d of this.declarations) {
-        d.fileUrl = fileViewUrl(this.pkgId, d.file);
-        d.showName = perFile[d.file] > 1;
-      }
+      for (const d of this.declarations) d.fileUrl = fileViewUrl(this.pkgId, d.file);
       this.incompleteCheckout = data.incomplete_checkout.map(
         service => `Remote service in _service file: ${service.name} (mode: ${service.mode})`
       );
@@ -1665,6 +1693,15 @@ export default {
   .report-metadata-list .report-form-field {
     grid-column: 1 / -1;
   }
+  .report-metadata-list #pkg-declarations,
+  .report-metadata-list #pkg-declarations.has-names {
+    gap: 0.15rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .report-metadata-list .metadata-declaration-name:empty,
+  .report-metadata-list .metadata-declaration-source:empty {
+    display: none;
+  }
   .report-form-field + .report-form-field {
     border-left: 0;
     border-top: var(--soft-line);
@@ -1769,23 +1806,79 @@ export default {
 .legal-document-block.is-covered {
   background: var(--cavil-success);
 }
-/* Breaks inside a word only when nothing else fits, so the grid cannot squeeze a column below its longest word */
+/* One grid for all declarations: subpackage names on the left (only when a file declares several), the license in
+   one aligned column, and where it was declared on the right, once per file. The license is what reviewers read first,
+   so it gets the value style and everything around it recedes. Breaks inside a word only when nothing else fits. */
 #pkg-declarations {
   align-items: baseline;
-  overflow-wrap: break-word;
   display: grid;
-  gap: 0.25rem 1rem;
-  grid-template-columns: repeat(3, auto);
+  gap: 0.3rem 1.5rem;
+  grid-template-columns: minmax(0, max-content) auto;
   justify-content: start;
+  overflow-wrap: break-word;
 }
-#pkg-declarations.metadata-declarations-named {
-  grid-template-columns: repeat(4, auto);
+#pkg-declarations.has-names {
+  grid-template-columns: max-content minmax(0, max-content) auto;
+}
+#pkg-declarations:not(.has-names) .metadata-declaration-name {
+  display: none;
+}
+.metadata-declaration-group,
+.metadata-declaration {
+  display: contents;
+}
+.metadata-declaration.is-group-start > * {
+  padding-top: 0.5rem;
+}
+.metadata-declaration-license {
+  color: var(--cavil-fg);
+  font-weight: 500;
+}
+.metadata-declaration-license.metadata-declaration-undeclared {
+  font-weight: 400;
+}
+.metadata-declaration-source {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.6rem;
+  justify-self: start;
+}
+.metadata-declaration-file i {
+  color: var(--cavil-fg-subtle);
+  margin-right: 0.35rem;
+}
+.metadata-declaration-scope {
+  color: var(--cavil-fg-subtle);
+  font-size: 12px;
+  font-style: italic;
+  white-space: nowrap;
 }
 .metadata-declaration {
   display: contents;
 }
+.metadata-declaration-group.is-single {
+  display: flex;
+  flex-wrap: wrap;
+}
+.metadata-declaration-group.is-single .metadata-declaration {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1rem;
+}
+.metadata-declaration-license {
+  color: var(--cavil-fg);
+  font-weight: 500;
+}
+.metadata-declaration-source {
+  align-items: baseline;
+  display: inline-flex;
+  gap: 0.45rem;
+}
 .metadata-declaration-name,
 .metadata-declaration-undeclared,
+.metadata-declaration-license.metadata-declaration-undeclared,
 .report-metadata-list a.metadata-declaration-file,
 .report-metadata-list a.metadata-history-link {
   color: var(--cavil-fg-muted);
@@ -1820,20 +1913,6 @@ export default {
 }
 .report-metadata-none {
   color: var(--cavil-fg-subtle);
-}
-.metadata-declaration-format {
-  background: var(--cavil-canvas-subtle);
-  border: 1px solid var(--cavil-border);
-  border-radius: 999px;
-  color: var(--cavil-fg-muted);
-  font-size: 11px;
-  font-weight: 600;
-  justify-self: start;
-  letter-spacing: 0.03em;
-  line-height: 1;
-  padding: 0.3rem 0.55rem;
-  text-transform: uppercase;
-  white-space: nowrap;
 }
 /* Review-information card. Rendered as a terminal/console panel - a small
    dark title bar with a prompt-style caret + label, then the freeform

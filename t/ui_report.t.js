@@ -262,8 +262,8 @@ t.test('Cavil UI - report view', skipUnlessOnline, async t => {
       const declaration = page.locator('#pkg-declarations .metadata-declaration').first();
       t.match(
         await declaration.innerText(),
-        /Artistic-2\.0\s+perl-Mojolicious\.spec\s+spec/i,
-        'license, file and format'
+        /^Artistic-2\.0\s+perl-Mojolicious\.spec$/,
+        'license and the file it comes from'
       );
       t.equal(await page.locator('.cavil-package-format-icon .fa-suse').count(), 1, 'icon of the primary declaration');
       t.equal(await page.locator('#incomplete-checkout').count(), 0, 'no warning for a complete checkout');
@@ -319,7 +319,12 @@ t.test('Cavil UI - report view', skipUnlessOnline, async t => {
         ['perl-Mojolicious', 'perl-Mojolicious-doc', ''],
         'only subpackages are named'
       );
-      t.match(await page.locator('#pkg-declarations').innerText(), /No license declared\s+Dockerfile\s+DOCKERFILE/);
+      t.match(await page.locator('#pkg-declarations').innerText(), /No license declared\s+Dockerfile\s+this file only/);
+      t.equal(
+        await page.locator('#pkg-declarations .metadata-declaration-scope').count(),
+        1,
+        'only the Dockerfile is marked as covering just itself'
+      );
       t.equal(await page.locator('.cavil-package-format-icon .fa-suse').count(), 1, 'format icon');
 
       await page.unroute('**/reviews/meta/1');

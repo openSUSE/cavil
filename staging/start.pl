@@ -655,17 +655,38 @@ EULA
   $tar->add_data("$root/$_", $members{$_}) for sort keys %members;
   $tar->write($comp_dir->child('components-lab.tar.gz')->to_string, Archive::Tar::COMPRESS_GZIP);
 
-  # Loose spec at the checkout root so the primary component gets a name/version/license
+  # Loose spec at the checkout root so the primary component gets a name/version/license. It doubles as the
+  # complex case of the License field: a compound main license, two subpackages declaring their own, and a
+  # Dockerfile whose license comment covers only itself.
   $comp_dir->child('components-lab.spec')->spurt(<<'SPEC');
 Name:           components-lab
 Version:        1.0
 Summary:        Playground demonstrating vendored subcomponent detection
-License:        MIT
+License:        MIT AND Apache-2.0 AND (BSD-3-Clause OR GPL-2.0-or-later)
 Url:            https://example.com/components-lab
 
 %description
 Bundles npm, Rust, Go, Java and Python modules under obscured directory names.
+
+%package -n libcomponents-lab1
+Summary:        Shared library of components-lab
+License:        LGPL-2.1-or-later
+
+%description -n libcomponents-lab1
+The shared library of components-lab.
+
+%package doc
+Summary:        Documentation for components-lab
+License:        CC-BY-4.0
+
+%description doc
+The documentation of components-lab.
 SPEC
+  $comp_dir->child('Dockerfile')->spurt(<<'DOCKERFILE');
+# SPDX-License-Identifier: Apache-2.0
+FROM registry.example.com/base:latest
+LABEL org.opencontainers.image.version="1.0"
+DOCKERFILE
 
   # A license pattern so the license-less npm module's license is backfilled from detection
   $app->patterns->create(
