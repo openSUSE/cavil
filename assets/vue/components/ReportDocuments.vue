@@ -10,7 +10,7 @@
           class="report-documents-control"
           :href="doc.url"
           :download="doc.name"
-          title="Download"
+          :title="doc.size ? `Download · ${doc.size}` : 'Download'"
         >
           <i class="fa-solid fa-download" aria-hidden="true"></i>
           <span>{{ doc.label }}</span>
@@ -30,8 +30,7 @@
           ></i>
           <span>{{ doc.label }}</span>
         </button>
-        <span v-if="doc.state === 'ready' && doc.size" class="report-documents-size">{{ doc.size }}</span>
-        <span v-else-if="doc.state === 'failed'" class="report-documents-note">last attempt failed</span>
+        <span v-if="doc.state === 'failed'" class="report-documents-note">last attempt failed</span>
       </div>
     </template>
   </div>
@@ -214,7 +213,6 @@ export default {
   color: var(--cavil-fg-muted);
   cursor: default;
 }
-.report-documents-size,
 .report-documents-note {
   color: var(--cavil-fg-disabled);
   font-size: 12px;

@@ -63,7 +63,7 @@ t.test('Cavil UI - report documents', skipUnlessOnline, async t => {
         [['/documents/1/dossier', '1.dossier.md']],
         'it is now a link, and the only one'
       );
-      t.match(await row.locator('.report-documents-size').innerText(), /^[\d.]+\s?\w+$/, 'with its size beside it');
+      t.match(await link.getAttribute('title'), /^Download · [\d.]+\s?\w+$/, 'with its size in the tooltip');
       t.equal(await row.locator('button.report-documents-control').count(), 3, 'the others still wait to be asked');
       t.equal(await row.locator('a[download] i.fa-download').count(), 1, 'the ready one shows the download icon');
       t.equal(await row.locator('button i.fa-file-circle-plus').count(), 3, 'the others still the generate icon');
