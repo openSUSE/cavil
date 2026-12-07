@@ -265,7 +265,7 @@ t.test('Cavil UI - report view', skipUnlessOnline, async t => {
         /^Artistic-2\.0\s+perl-Mojolicious\.spec$/,
         'license and the file it comes from'
       );
-      t.equal(await page.locator('.cavil-package-format-icon .fa-suse').count(), 1, 'icon of the primary declaration');
+      t.equal(await page.locator('.cavil-package-format-icon .fa-cube').count(), 1, 'icon of the primary declaration');
       t.equal(await page.locator('#incomplete-checkout').count(), 0, 'no warning for a complete checkout');
 
       const declarationFile = declaration.locator('.metadata-declaration-file');
@@ -325,7 +325,7 @@ t.test('Cavil UI - report view', skipUnlessOnline, async t => {
         1,
         'only the Dockerfile is marked as covering just itself'
       );
-      t.equal(await page.locator('.cavil-package-format-icon .fa-suse').count(), 1, 'format icon');
+      t.equal(await page.locator('.cavil-package-format-icon .fa-cube').count(), 1, 'format icon');
 
       await page.unroute('**/reviews/meta/1');
     });

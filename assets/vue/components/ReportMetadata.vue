@@ -676,7 +676,7 @@ const NOTICE_FORMATS = ['spec', 'dockerfile', 'helm'];
 const FILE_SCOPED_FORMATS = ['dockerfile', 'helm'];
 const LINK_EXAMPLE = {text: 'pr#123', target: 'project/libfoo'};
 const FORMAT_ICONS = {
-  spec: 'fa-brands fa-suse',
+  spec: 'fa-solid fa-cube',
   debian: 'fa-brands fa-debian',
   kiwi: 'fa-solid fa-kiwi-bird',
   dockerfile: 'fa-brands fa-docker',
