@@ -222,6 +222,12 @@ subtest 'Open reviews nobody is waiting for anymore' => sub {
   is $pkgs->find($three_id)->{state}, 'acceptable_by_lawyer', 'decided package untouched';
   ok !$pkgs->find($three_id)->{obsolete}, 'decided package not retired';
 
+  my $analyzed = sub { $t->app->minion->jobs({tasks => ['analyzed'], notes => ["pkg_$abandoned"]})->total };
+  my $before   = $analyzed->();
+  $pkgs->analyze($three_id);
+  $t->app->minion->perform_jobs;
+  is $analyzed->(), $before, 'retired open review is no candidate when a decided sibling is analyzed';
+
   $t->app->products->update($product_id, [$two_id]);
   $t->app->minion->enqueue('obsolete');
   $t->app->minion->perform_jobs;

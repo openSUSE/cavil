@@ -149,10 +149,11 @@ sub _analyze ($job, $id, $generation = 0) {
         'bot_packages',
         'id',
         {
-          family  => \['= ' . FAMILY_OF, family_of($pkg->{name})],
-          indexed => {'!=' => undef},
-          id      => {'!=' => $pkg->{id}},
-          state   => 'new'
+          family   => \['= ' . FAMILY_OF, family_of($pkg->{name})],
+          indexed  => {'!=' => undef},
+          id       => {'!=' => $pkg->{id}},
+          state    => 'new',
+          obsolete => 0
         }
       )->hashes;
     }
@@ -242,6 +243,9 @@ sub _analyzed ($job, $id) {
   # Protect from race conditions
   return $job->finish("Package $id is not indexed yet")         unless $pkgs->is_indexed($id);
   return $job->finish("Package $id is already being processed") unless my $guard = $pkgs->claim_guard($id, $job->id);
+
+  # A retired review may have lost its sources and report to the cleanup, which cannot run while this holds the claim
+  return $job->finish("Package $id is obsolete") if $pkgs->is_obsolete($id);
 
   _auto_review($app, $id);
 
