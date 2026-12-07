@@ -26,11 +26,11 @@ await t.test('Cavil UI - legal documents', skipUnlessOnline, async t => {
       const paths = await documents.locator('.cavil-path').allTextContents();
       const rowFor = path => rows.nth(paths.indexOf(path));
 
-      t.equal(await rows.count(), 6, 'the package own license files are listed, and only those');
+      t.equal(await rows.count(), 7, 'the package own license files are listed, and only those');
       t.notMatch(await documents.innerText(), /vendor|license\.go/, 'vendored licenses and source are left out');
       t.match(
         (await rows.allInnerTexts()).join('|'),
-        /COPYING.*COPYRIGHT.*LICENSE.*LICENSE\.MIT.*LICENSE\.enterprise.*fonts\/tex-gyre/s,
+        /COPYING.*COPYRIGHT.*LICENSE.*LICENSE\.MIT.*LICENSE\.enterprise.*NOTICE.*fonts\/tex-gyre/s,
         'shallowest first, then alphabetical'
       );
 
@@ -39,7 +39,7 @@ await t.test('Cavil UI - legal documents', skipUnlessOnline, async t => {
       const marks = await documents
         .locator('.legal-document-meter')
         .evaluateAll(els => els.map(el => Math.round(el.getBoundingClientRect().right)));
-      t.equal(marks.length, 6, 'every row carries the mark');
+      t.equal(marks.length, 7, 'every row carries the mark');
       t.equal(new Set(marks).size, 1, 'and they right-align to one column');
 
       // The SPDX line resolves, the three lines of novel terms do not - and the report is otherwise clean,
@@ -49,6 +49,11 @@ await t.test('Cavil UI - legal documents', skipUnlessOnline, async t => {
       t.match(await license.innerText(), /1 of 4 lines/, 'one annotation, not two counts to compare');
       t.match(await rowFor('legal-docs-1.0/COPYING').innerText(), /1 of 120 lines/, 'and on a longer one');
       t.match(await rowFor('legal-docs-1.0/LICENSE.MIT').innerText(), /\s14 lines/, 'a covered file states its size');
+
+      // An attribution is a document to read, but not the package's license, so the row says which it is
+      const kinds = await documents.locator('.cavil-meta-badge').allInnerTexts();
+      t.same(kinds, ['attribution'], 'only the attribution is labelled');
+      t.match(await rowFor('legal-docs-1.0/NOTICE').innerText(), /NOTICE\s+attribution/, 'beside its name');
 
       // The mark is the scanning cue now, so no weight is spent on making the count stand out
       t.equal(await license.locator('b').count(), 0, 'nothing in the row is emphasised');
@@ -234,7 +239,7 @@ await t.test('Cavil UI - legal documents', skipUnlessOnline, async t => {
           'Legal review notices from packagers',
           /legal-docs\.spec\s+# Legal-Review-Notice: /
         ],
-        ['#legal-documents', 'Legal documents', /LICENSE\s+21 lines\s+NOTICE\s+8 of 14 lines/],
+        ['#legal-documents', 'Legal documents', /LICENSE\s+21 lines\s+NOTICE\s+attribution\s+8 of 14 lines/],
         ['#copied-files', 'Copied files', /legal-docs\.spec\s+%files\s+%license COPYING/],
         ['#report-license', 'License', /legal-docs\.spec\s+License: {2}GPL-2\.0-or-later\s+%package -n libfoo1/],
         ['#report-documents-field', 'Documents', /SBOM {5}a list of the software and its licenses/],

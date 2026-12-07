@@ -1143,11 +1143,11 @@ external legal assistant a lawyer uploads files to. It opens with a short legend
 terms, but no review method or output format, which are left to the prompt of whoever uses it. The legend is followed
 by the MCP report and the notes in full except lawyer-only ones (newest first after limitations and pinned notes, as
 many as fit its size budget). Then come the files of evidence, in five sections: the package's license documents,
-the build evidence that decides what ships (the spec file, project manifests and install rules), unresolved snippets,
-high-risk and flagged licenses, and incompatible license pairs. Every file appears once, under the first section that
-needs it, with every reason it is included. Short files are shown whole, long ones as their beginning and windows
-around the lines that matter, with line numbers and the lines no known license pattern matched marked `>>`. Every
-section has a size budget and lists what it left out.
+the build evidence that decides what ships (the packaging recipe, such as the spec file or Debian rules, project
+manifests and install rules), unresolved snippets, high-risk and flagged licenses, and incompatible license pairs.
+Every file appears once, under the first section that needs it, with every reason it is included. Short files are
+shown whole, long ones as their beginning and windows around the lines that matter, with line numbers and the lines
+no known license pattern matched marked `>>`. Every section has a size budget and lists what it left out.
 
 Like the other documents it may be generated on demand, and the server will return a `408` error code until it is
 ready. Notes, review decisions and the package's own metadata change without a reindex, so a dossier whose inputs have

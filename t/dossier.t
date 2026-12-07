@@ -35,6 +35,7 @@ $app->patterns->create(
 );
 $app->patterns->create(pattern => 'Building requires a walrus license', license => 'Walrus-Build', risk => 6);
 $app->patterns->create(pattern => 'Hatching requires a puffin license', license => 'Puffin-Terms', risk => 8);
+$app->patterns->create(pattern => 'Bundled under a gannet license',     license => 'Gannet-Terms', risk => 6);
 $db->query('UPDATE license_patterns SET spdx = $1 WHERE license = $1', $_)
   for qw(GPL-2.0-only Apache-2.0 GPL-2.0-or-later MPL-1.1 MIT);
 my $pkg = $app->packages->find(1);
@@ -50,6 +51,9 @@ $dir->child('LICENSES')->make_path->child('LicenseRef-Penguin-Commercial.txt')
 
 # A new license nobody has rated yet
 $dir->child('src')->make_path->child('puffin.c')->spew("/* Hatching requires a puffin license */\n");
+
+# Restrictive terms of a bundled component, quoted in an attribution
+$dir->child('NOTICE')->spew("This product bundles code\nBundled under a gannet license\n");
 
 # Restrictive terms that only build machinery carries, which never ends up in the binary package
 $dir->child('m4')->make_path->child('ax_walrus.m4')->spew("dnl Building requires a walrus license\n");
@@ -94,8 +98,8 @@ $app->notes->add(1, 'perl-Mojolicious', $lawyer, 'LAWYER_ONLY_SECRET',          
 
 $t->get_ok('/login')->status_is(302);
 
-sub dossier () {
-  $t->get_ok('/documents/1/dossier' => {'Accept-Encoding' => ''})->status_is(200);
+sub dossier ($id = 1) {
+  $t->get_ok("/documents/$id/dossier" => {'Accept-Encoding' => ''})->status_is(200);
   return $t->tx->res->text;
 }
 
@@ -216,6 +220,13 @@ subtest 'A license only in the catalog says so' => sub {
     'the catalog context travels with the risk';
 };
 
+subtest 'A license only in an attribution says so' => sub {
+  my ($reasons) = evidence(dossier(), 'NOTICE');
+  like $reasons, qr/^- risk 6: Gannet-Terms, matched in 1 file, only in attribution files, first match at line 2$/m,
+    'the attribution context travels with the risk';
+  like $reasons, qr/^- attribution, 1 unknown lines$/m, 'and it is a legal document to read';
+};
+
 subtest 'An unrated license says so' => sub {
   my ($reasons) = evidence(dossier(), 'src/puffin.c');
   like $reasons, qr/^- risk 8 \(unrated\): Puffin-Terms, matched in 1 file, first match at line 1$/m, 'unrated';
@@ -242,7 +253,7 @@ subtest 'A license only in build files is no evidence of what ships, unless the 
 subtest 'The main spec survives past any line cap' => sub {
   my $text = dossier();
   my ($reasons, $body) = evidence($text, 'perl-Mojolicious.spec');
-  like $reasons, qr/^- spec file$/m,                                                      'reason';
+  like $reasons, qr/^- spec recipe$/m,                                                    'reason';
   like $body,    qr/\A       1  #\n       2  # spec file for package perl-Mojolicious$/m, 'with line numbers';
   ok my ($line) = $body =~ /^ +(\d+)  # keeplibs: third_party\/widevine$/m, 'keeplibs line still there';
   cmp_ok $line, '>', 600, 'far past any line cap';
@@ -270,6 +281,27 @@ subtest 'A changed declared license brings the changelog' => sub {
   unlike $changelog->("Diff to closest match 2\n\n  New licenses (by risk)\n    1  MIT\n") // '',
     qr/declared license changed/, 'not without a change';
   $db->update('bot_packages', {notice => undef}, {id => 1});
+};
+
+subtest 'Every packaging format brings its recipe' => sub {
+  my $id = $cavil_test->spdx_debian_fixtures($app);
+  $app->minion->enqueue(unpack => [$id]);
+  $app->minion->perform_jobs;
+  $db->update(
+    'bot_packages',
+    {notice => "Diff to closest match 2\n\n  Declared license  MIT -> Apache-2.0\n"},
+    {id     => $id}
+  );
+  $t->post_ok("/documents/$id/dossier")->status_is(200);
+  $app->minion->perform_jobs;
+
+  my $text = dossier($id);
+  my ($reasons, $body) = evidence($text, 'debian/rules');
+  like $reasons, qr/^- debian recipe$/m, 'the Debian rules';
+  like $body,    qr/dh \$\@$/m,          'reproduced';
+  like [evidence($text, 'debian/changelog')]->[0], qr/^- changelog, the declared license changed$/m,
+    'with the Debian changelog';
+  unlike $text, qr/No packaging recipe found/, 'nothing missing';
 };
 
 subtest 'Notes past the size budget are not passed off as complete' => sub {

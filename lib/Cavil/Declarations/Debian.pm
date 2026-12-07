@@ -18,8 +18,10 @@ my %LICENSES = map { lc($_) => $_ } @SPDX_LICENSES;
 our @EXPORT_OK = qw(dep5_blocks dep5_expression dep5_terms);
 
 # The copyright file is the license evidence, the rest comes from its siblings
-sub file   ($self) {qr{(?:^|/)debian/copyright$}}
-sub format ($self) {'debian'}
+sub changelog ($self, $rel) { $rel =~ s{copyright$}{changelog}r }
+sub file      ($self)       {qr{(?:^|/)debian/copyright$}}
+sub format    ($self)       {'debian'}
+sub recipe    ($self, $rel) { $rel =~ s{copyright$}{rules}r }
 
 sub parse ($self, $file) {
   my $info       = {};

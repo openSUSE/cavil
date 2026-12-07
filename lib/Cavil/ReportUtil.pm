@@ -17,7 +17,7 @@ use Cavil::Util
 our @EXPORT_OK = (
   qw(estimated_risk hard_incompatibilities incompatibility_location is_license_filename license_classification),
   qw(license_compatibility license_document_candidates license_obligations license_obligation_ids minimal_snippet),
-  qw(is_vendored_path license_terms_kind peripheral_scope peripheral_scope_label),
+  qw(is_attribution_filename is_vendored_path license_terms_kind peripheral_scope peripheral_scope_label),
   qw(file_findings file_license_rows license_terms unexplained_line_numbers $LEGAL_SNIPPET_SQL),
   qw(new_license_names new_unresolved_files overlapping_licenses ranked_incompatibilities report_checksum report_risk),
   qw(report_shortname should_clear_boilerplate should_cover_snippet should_fold_snippet should_overlap_clear),
@@ -172,6 +172,12 @@ our $LEGAL_SNIPPET_SQL
   = "(s.license OR NOT s.classified OR (NOT s.approved AND mf.filename ~* '(^|/)($LICENSE_NAMES)([.-][^/]*)?\$'"
   . " AND mf.filename !~* '[.]($NON_DOCUMENT_EXTENSIONS)\$'))";
 
+# NOTICE and THIRD_PARTY files attribute bundled components and quote their licenses. Unlike a catalog they are legal
+# documents to read, but they do not license the files around them.
+sub is_attribution_filename ($path) {
+  return is_license_filename($path) && $path =~ m{(?:^|/)(?:NOTICE|THIRD[_-]?PARTY)[^/]*$}i ? 1 : 0;
+}
+
 # Match the basename so license-named directories do not classify every child as legal text.
 sub is_license_filename ($path) {
   my ($basename) = $path =~ m{([^/]*)$};
@@ -319,9 +325,11 @@ my $CATALOG_FILE = qr{(?:^|/)(?:(?i:debian/copyright|[^/]*copyright\.template)|W
 # A test, doc or example segment anywhere in the path beats a vendored one, because a vendored dependency's own
 # tests are as ignorable as the package's own, and so are its build files. Basenames only decide build files, a
 # self-extracting script unpacks into "configure._/" with its payload beside it. Packages that ship their build
-# files as their product, such as libtool, pass $build false.
+# files as their product, such as libtool, pass $build false. An attribution is one only where nothing else applies,
+# a vendored dependency's NOTICE is part of that dependency.
 sub _path_peripheral_kind ($path, $build = 1) {
-  return 'license catalog' if original_filename($path) =~ $CATALOG_FILE;
+  my $original = original_filename($path);
+  return 'license catalog' if $original =~ $CATALOG_FILE;
   my @segs = split m{/}, $path;
   my $name = original_filename(pop @segs) =~ s/\._\d*$//r;
   my %found;
@@ -336,7 +344,9 @@ sub _path_peripheral_kind ($path, $build = 1) {
   return 'build'
     if $build
     && ($found{build} || _is_build_name($name) || (@segs && $segs[-1] =~ /^(.+)\._\d*$/ && _is_build_name($1)));
-  return $found{vendored} ? 'vendored' : undef;
+  return 'vendored'    if $found{vendored};
+  return 'attribution' if is_attribution_filename($original);
+  return undef;
 }
 
 # True when a path is bundled third-party code (vendor/, node_modules/, third_party/, an OBS vendored cpio
@@ -346,9 +356,9 @@ sub _path_peripheral_kind ($path, $build = 1) {
 # dependency's build files are still its code, whether the package ships them or not.
 sub is_vendored_path ($path) { return (_path_peripheral_kind($path, 0) // '') eq 'vendored' ? 1 : 0 }
 
-# 0 shipped source, 1 vendored dependency code, 2 tests/docs/examples/build files/license catalogs. Vendored code
-# sits between the two because it can still be linked into the build, so it needs a look; the tier 2 kinds are
-# ignorable wherever they sit, including inside a vendored tree.
+# 0 shipped source, 1 vendored dependency code, 2 tests/docs/examples/build files/license catalogs/attributions.
+# Vendored code sits between the two because it can still be linked into the build, so it needs a look; the tier 2
+# kinds are ignorable wherever they sit, including inside a vendored tree.
 sub _path_tier ($path, $build = 1) {
   my $kind = _path_peripheral_kind($path, $build) // return 0;
   return $kind eq 'vendored' ? 1 : 2;
@@ -593,8 +603,9 @@ sub license_document_candidates ($dig_report, $limit = 100) {
   my @found;
   for my $id (keys %$files) {
     my $path = $files->{$id};
-    next unless defined $path && is_license_filename($path) && !license_terms_kind($path, $build);
-    push @found, {id => $id, path => $path};
+    next unless defined $path && is_license_filename($path);
+    my $kind = license_terms_kind($path, $build) // 'license';
+    push @found, {id => $id, path => $path, kind => $kind} if $kind eq 'license' || $kind eq 'attribution';
   }
 
   # Prefer package-level documents and keep output deterministic.

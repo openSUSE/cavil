@@ -539,6 +539,12 @@ Diff to closest match <strong>573150</strong>
         <ul class="cavil-notice-list help-example">
           <li v-for="example in DOCUMENT_EXAMPLES" :key="example.path" class="cavil-notice-item legal-document-item">
             <span class="legal-document-path">{{ example.path }}</span>
+            <span
+              v-if="example.kind === 'attribution'"
+              :title="ATTRIBUTION_TITLE"
+              class="cavil-meta-badge cavil-meta-badge-muted"
+              >attribution</span
+            >
             <span class="legal-document-lines">
               <span class="legal-document-tally">{{ documentTally(example) }}</span>
               <span class="legal-document-meter" aria-hidden="true"
@@ -556,6 +562,10 @@ Diff to closest match <strong>573150</strong>
           like a different copyright line, or extra terms, like a ban on commercial use, so open the file and read the
           parts Cavil does not know.
         </p>
+        <p>
+          An attribution, like most NOTICE files, names bundled components and quotes their licenses. It does not
+          license the package itself.
+        </p>
       </template>
       <template v-if="documents.length > 0" #default>
         <ul class="cavil-notice-list">
@@ -563,6 +573,12 @@ Diff to closest match <strong>573150</strong>
             <a :href="document.url" target="_blank" rel="noopener" class="legal-document-path"
               ><FilePath :path="document.path"
             /></a>
+            <span
+              v-if="document.kind === 'attribution'"
+              :title="ATTRIBUTION_TITLE"
+              class="cavil-meta-badge cavil-meta-badge-muted"
+              >attribution</span
+            >
             <span class="legal-document-lines" :title="documentShare(document)">
               <!-- Absolute, not a percentage: 15 novel lines in a 312-line BSD file round away to "5%" -->
               <span class="legal-document-tally">{{ documentTally(document) }}</span>
@@ -669,8 +685,9 @@ const chatTime = time => ({
 
 const DOCUMENT_EXAMPLES = [
   {path: 'LICENSE', lines: 21, unexplained: 0},
-  {path: 'NOTICE', lines: 14, unexplained: 6}
+  {path: 'NOTICE', lines: 14, unexplained: 6, kind: 'attribution'}
 ];
+const ATTRIBUTION_TITLE = 'Names bundled components and quotes their licenses, it does not license the package';
 // Only these declaration formats can carry a Legal-Review-Notice comment
 const NOTICE_FORMATS = ['spec', 'dockerfile', 'helm'];
 // Their license comment covers the file it is written in, not the image or chart built from it
@@ -729,6 +746,7 @@ export default {
       legalDocuments: null,
       fasttrackUrl: `/reviews/fasttrack_package/${this.pkgId}`,
       legalReviewNotices: [],
+      ATTRIBUTION_TITLE,
       DOCUMENT_EXAMPLES,
       FILE_SCOPED_FORMATS,
       LINK_EXAMPLE,
@@ -1769,7 +1787,7 @@ export default {
 /* File names follow the report's convention: muted until hovered, where they turn link-blue */
 .legal-document-path {
   color: var(--cavil-fg-muted);
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   font-size: 13px;
   font-weight: 500;
   line-height: 1.35;
@@ -1783,6 +1801,7 @@ export default {
   text-decoration-color: currentColor;
 }
 .legal-document-lines {
+  margin-left: auto;
   /* The mark has no text of its own, so its baseline is its bottom edge: it sits on the annotation's
      baseline, where it sat when it was part of that text run. Stretch would hang it from the top. */
   align-items: baseline;

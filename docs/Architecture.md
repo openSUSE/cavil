@@ -642,9 +642,10 @@ down and clearly labelled.
 The ranking combines three signals, in a deliberate order of precedence:
 
 1. **Where the evidence lives.** Three tiers, in this order: the package's shipped source, then vendored
-   third-party code, then tests, documentation, examples, build files and license catalogues (directories of
+   third-party code, then tests, documentation, examples, build files, license catalogues (directories of
    license texts, and indexes such as Debian's `copyright` or linux-firmware's `WHENCE` that list every
-   component's license), where unrelated licenses sit next to each other by construction, which says nothing
+   component's license) and attributions (`NOTICE` and `THIRD_PARTY` files quoting the licenses of bundled
+   components, unless they sit in a vendored dependency and belong to it), where unrelated licenses sit next to each other by construction, which says nothing
    about combination.
    Shipped source always wins, because that is what decides the actual deliverable. Vendored code sits in the
    middle rather than at the bottom: a vendored library that gets linked into the build is a combined work like
@@ -959,8 +960,8 @@ reads it back to the same claim.
 - A license file (`LICENSE`, `COPYING` and the like) states the license of its directory: `Files: *` for the one at
   the top, `dir/*` for a vendored component's. Several license files in one directory are combined with "and", and
   the header says so, since they may be alternatives. Without one at the top, `Files: *` takes the most common file
-  license. `NOTICE` and `THIRD_PARTY` files, license catalogs and documentation only name the licenses of other
-  files, so they add nothing.
+  license. License catalogs, attributions (`NOTICE` and `THIRD_PARTY` files) and documentation only name the
+  licenses of other files, so they add nothing.
 - A directory whose files (at least two) share one license that differs from the one around it becomes `dir/*`,
   everything else is listed per file.
 - Licenses without an SPDX identifier get a `LicenseRef-` short name, which can never be read back as an SPDX

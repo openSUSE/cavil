@@ -228,6 +228,43 @@ subtest 'ObsPrj' => sub {
   is_deeply tree('obsprj-list',    {'workflow.config' => '[1]'})->{declarations},               [], 'not an object';
 };
 
+subtest 'Packaging recipes' => sub {
+  my $declarations = Cavil::Declarations->new;
+  is_deeply $declarations->recipes(fixture('kmod'), 'kmod'),
+    [{format => 'spec', recipe => 'kmod.spec', changelog => 'kmod.changes'}], 'subpackages share their spec';
+
+  my $info = tree(
+    'recipes',
+    {
+      'debian/copyright' => "Format: dep5\nLicense: MIT\n",
+      'Dockerfile'       => qq{FROM scratch\nLABEL org.opencontainers.image.licenses="MIT"\n},
+      'workflow.config'  => qq({"Workflows": [], "GitProjectName": "org/project"})
+    }
+  );
+  is_deeply $declarations->recipes($info, 'recipes'),
+    [
+    {format => 'debian',     recipe => 'debian/rules', changelog => 'debian/changelog'},
+    {format => 'dockerfile', recipe => 'Dockerfile',   changelog => 'recipes.changes'}
+    ],
+    'Debian builds from its rules, the OBS changelog by default, project configuration builds nothing';
+
+  $info = tree(
+    'order',
+    {
+      'Dockerfile'           => qq{FROM scratch\n},
+      'order-1.0/order.spec' => "Name: order\nLicense: MIT\n",
+      'order-1.0/Dockerfile' => qq{FROM scratch\n}
+    }
+  );
+  is_deeply $declarations->recipes($info, 'order'),
+    [
+    {format => 'dockerfile', recipe => 'Dockerfile',           changelog => 'order.changes'},
+    {format => 'spec',       recipe => 'order-1.0/order.spec', changelog => 'order-1.0/order.changes'},
+    {format => 'dockerfile', recipe => 'order-1.0/Dockerfile', changelog => 'order-1.0/order.changes'}
+    ],
+    'the checkout before the upstream tarball, then the order of the formats';
+};
+
 subtest 'Mixed formats' => sub {
   my $info = fixture('mixed');
   is_deeply summary($info),

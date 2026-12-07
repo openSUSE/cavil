@@ -42,9 +42,13 @@ EOF
 # Nothing left over, so the row states its size and stops
 $dir->child('COPYING')->spurt("SPDX-License-Identifier: Apache-2.0\n");
 
+# Bundled components with their licenses quoted, which the package has to pass on but is not licensed under
+$dir->child('THIRD_PARTY.md')->spurt("# Bundled\n\nSPDX-License-Identifier: Apache-2.0\nfrom github.com/foo/bar\n");
+
 # Vendored licenses must not bury the package's own document.
 $dir->child('vendor', 'foo')->make_path->child('LICENSE')
   ->spurt("# SPDX-License-Identifier: Apache-2.0\n\nBundled dependency terms.\n");
+$dir->child('vendor', 'foo', 'NOTICE')->spurt("SPDX-License-Identifier: Apache-2.0\nBundled dependency notice.\n");
 
 $dir->child('src')->make_path->child('license.go')->spurt("# SPDX-License-Identifier: Artistic-2.0\n\npackage main\n");
 
@@ -70,8 +74,13 @@ subtest 'Legal documents and what Cavil can explain of them' => sub {
   is $copying->{lines},       1, 'a document that is nothing but a tag is one line';
   is $copying->{unexplained}, 0, 'and has nothing left over';
 
+  my ($attribution) = grep { $_->{path} eq 'THIRD_PARTY.md' } @{$documents->{documents}};
+  is $attribution->{kind},        'attribution', 'an attribution is listed as one';
+  is $attribution->{unexplained}, 2,             'and measured like any other document';
+
   my @paths = map { $_->{path} } @{$documents->{documents}};
-  is_deeply \@paths, ['COPYING', 'LICENSE'], 'a vendored license and a Go file named license.go are both left out';
+  is_deeply \@paths, ['COPYING', 'LICENSE', 'THIRD_PARTY.md'],
+    'a vendored license, a vendored attribution and a Go file named license.go are left out';
 };
 
 subtest 'Report metadata carries the documents with file browser links' => sub {
@@ -104,6 +113,8 @@ my $DOCUMENT_LINE = '`LICENSE`: 6 lines, 4 unknown';
 my $COVERED_LINE  = '`COPYING`: 1 line';
 my $MCP_DOCUMENT  = '`LICENSE`: Artistic-2.0, 6 lines, 4 unknown';
 my $MCP_COVERED   = '`COPYING`: Apache-2.0, 1 line';
+my $ATTRIBUTION   = '`THIRD_PARTY.md`: attribution, 3 lines, 2 unknown';
+my $MCP_ATTRIBUTE = '`THIRD_PARTY.md`: attribution, Apache-2.0, 3 lines, 2 unknown';
 
 subtest 'Text report lists the documents' => sub {
   $t->get_ok('/reviews/report/1.txt')->status_is(200);
@@ -112,6 +123,7 @@ subtest 'Text report lists the documents' => sub {
   like $text, qr/## Legal Documents/,  'documents get a section';
   like $text, qr/\Q$DOCUMENT_LINE\E/,  'with the unknown remainder';
   like $text, qr/\Q$COVERED_LINE\E\n/, 'and a fully matched document stating only its size';
+  like $text, qr/\Q$ATTRIBUTION\E\n/,  'an attribution is named as one';
 
   unlike $text, qr/## Declared License/, 'and nothing grades the declared license';
 
@@ -122,9 +134,10 @@ subtest 'Text report lists the documents' => sub {
 subtest 'MCP report lists the documents' => sub {
   my $mcp = $t->app->build_controller->mcp_report(1);
 
-  like $mcp, qr/## Legal Documents/, 'documents reach the AI too';
-  like $mcp, qr/\Q$MCP_DOCUMENT\E/,  'naming the license, so it can check the obligations';
-  like $mcp, qr/\Q$MCP_COVERED\E\n/, 'and can skip the one there is nothing to read in';
+  like $mcp, qr/## Legal Documents/,   'documents reach the AI too';
+  like $mcp, qr/\Q$MCP_DOCUMENT\E/,    'naming the license, so it can check the obligations';
+  like $mcp, qr/\Q$MCP_COVERED\E\n/,   'and can skip the one there is nothing to read in';
+  like $mcp, qr/\Q$MCP_ATTRIBUTE\E\n/, 'and knows an attribution does not license the package';
 
   like $mcp, qr/^Declared-License: Artistic-2\.0 \(from perl-Mojolicious\.spec\)$/m,
     'the declared value is still in the header';

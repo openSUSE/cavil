@@ -91,7 +91,7 @@ sub _legal_documents ($self, $id, $dig_report) {
     next unless $total;
     push @{$result->{documents}},
       {
-      kind        => 'license',
+      kind        => $doc->{kind},
       path        => $doc->{path},
       lines       => $total,
       unexplained => unexplained_lines($spans->{$doc->{id}}, \@lines)

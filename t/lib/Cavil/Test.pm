@@ -197,6 +197,7 @@ sub spdx_debian_fixtures ($self, $app) {
   my $dir = $self->checkout_dir->child('debian-refs', $md5, 'debian')->make_path;
   $dir->child('control')->spew("Source: debian-refs\nHomepage: https://example.com\n");
   $dir->child('changelog')->spew("debian-refs (1.0-1) unstable; urgency=medium\n");
+  $dir->child('rules')->spew("#!/usr/bin/make -f\n%:\n\tdh \$@\n");
   $dir->child('copyright')->spew(<<'EOF');
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Files-Excluded: vendor/*
@@ -1152,6 +1153,9 @@ LICENSE
     ->spew($mit_body
       . "\nYou may not use this software commercially without a separate agreement.\n"
       . "Contact sales\@example.com for enterprise terms.\n");
+
+  # Bundled components with their licenses quoted, a legal document that does not license the package
+  $src->child('NOTICE')->spew("This product bundles code under\n# SPDX-License-Identifier: MIT\n");
 
   # Buried the way TeX Live buries them, so the list has a path long enough for the directory to recede
   $src->child('fonts', 'tex-gyre', 'META-INF')->make_path->child('LICENSE')

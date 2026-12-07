@@ -7,10 +7,11 @@ use Mojo::Base -base, -signatures;
 use Cavil::Checkout;
 use Cavil::Declarations::Debian qw(dep5_blocks dep5_expression dep5_terms);
 use Cavil::Licenses 'lic';
-use Cavil::ReportUtil qw(file_findings file_license_rows is_license_filename license_terms license_terms_kind);
-use Cavil::Util       qw(decode_name document_writer original_filename);
-use List::Util        qw(uniq);
-use Mojo::Util        qw(encode trim);
+use Cavil::ReportUtil qw(file_findings file_license_rows is_attribution_filename is_license_filename license_terms
+  license_terms_kind);
+use Cavil::Util qw(decode_name document_writer original_filename);
+use List::Util  qw(uniq);
+use Mojo::Util  qw(encode trim);
 
 use constant FORMAT => 'https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/';
 
@@ -26,9 +27,6 @@ my %COMMON = (
   (map { my $v = $_ =~ s/\.0$//r; ("GPL-$_-only",  "GPL-$v",  "GPL-$_-or-later",  "GPL-$v") } qw(1.0 2.0 3.0)),
   (map { my $v = $_ =~ s/\.0$//r; ("LGPL-$_-only", "LGPL-$v", "LGPL-$_-or-later", "LGPL-$v") } qw(2.0 2.1 3.0))
 );
-
-# License-named files that list the licenses of bundled components rather than state the terms of their directory
-my $INVENTORY = qr/^(?:NOTICE|THIRD[_-]?PARTY)/i;
 
 has 'app';
 
@@ -67,14 +65,15 @@ sub generate_to_file ($self, $id, $file, $stamp = undef) {
       next unless @$found;
       $evidence{$path} = 1;
 
-      # Catalogs and documentation name the licenses of other files, a license file states those of its directory
+      # Catalogs, attributions and documentation name the licenses of other files, a license file states those of
+      # its directory. An attribution is one wherever it sits, also inside a vendored dependency.
       my $kind = license_terms_kind($path) // '';
-      next if $kind eq 'license catalog' || $kind eq 'documentation';
-      my ($parent, $name) = $path =~ m{^(?:(.*)/)?([^/]+)$};
-      if    (!is_license_filename($path)) { $findings{$path}{$_->{license}} = 1 for @$found }
-      elsif ($name !~ $INVENTORY) {
-        $claim_terms{$parent // ''}{$_->{license}} = 1 for @$found;
-        push @{$claim_files{$parent // ''}}, $path;
+      next if $kind eq 'license catalog' || $kind eq 'documentation' || is_attribution_filename($path);
+      if (!is_license_filename($path)) { $findings{$path}{$_->{license}} = 1 for @$found }
+      else {
+        my $parent = $path =~ m{^(.*)/} ? $1 : '';
+        $claim_terms{$parent}{$_->{license}} = 1 for @$found;
+        push @{$claim_files{$parent}}, $path;
       }
     }
   }

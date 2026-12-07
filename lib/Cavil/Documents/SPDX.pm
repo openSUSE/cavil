@@ -7,7 +7,7 @@ use Mojo::Base -base, -signatures;
 use Cavil::Checkout;
 use Cavil::Licenses qw(lic scancode_suggestion);
 use Cavil::PostProcess;
-use Cavil::ReportUtil qw(file_findings file_license_rows);
+use Cavil::ReportUtil qw(file_findings file_license_rows license_terms_kind);
 use Cavil::Util       qw(decode_name document_writer fs_bytes read_lines @LICENSE_FLAGS);
 use Digest::SHA;
 use Mojo::JSON qw(encode_json);
@@ -538,7 +538,7 @@ sub generate_to_file ($self, $id, $file, $stamp = undef) {
         spdxId                  => $fid,
         creationInfo            => $creation,
         name                    => "./$reported",
-        software_primaryPurpose => _file_purpose($info{$ufile}{mime})
+        software_primaryPurpose => _file_purpose($info{$ufile}{mime}, license_terms_kind($reported))
       };
       $node->{software_copyrightText} = join "\n", @$copyright if @$copyright;
       $graph->add($node);
@@ -655,18 +655,19 @@ sub generate_to_file ($self, $id, $file, $stamp = undef) {
 # No built-in fallback, every identifier in a published SBOM is built from it
 sub _namespace ($self) { ($self->app->config->{spdx} // {})->{namespace} }
 
-# Line numbers are positions in the ".processed" copy that was scanned, so they translate back like
-# snippet ranges do; one that will not translate yields nothing rather than the wrong lines.
 # Map a MIME type to an SPDX SoftwarePurpose, approximating the BSI executable/archive/structured
-# properties as closely as the available metadata allows.
-sub _file_purpose ($mime) {
+# properties as closely as the available metadata allows. Where a file sits only refines the rest.
+sub _file_purpose ($mime, $kind) {
   $mime //= '';
+  $kind //= '';
   return 'archive' if $mime =~ /(?:zip|tar|gzip|compress|x-xz|bzip|7z|x-rpm)/;
   return 'executable'
     if $mime =~ m{^application/x-(?:executable|sharedlib|pie-executable|elf)}
     || $mime =~ m{^(?:text|application)/x-(?:perl|python|shellscript|sh)};
-  return 'documentation' if $mime =~ m{^text/html} || $mime =~ /pdf/;
-  return 'source'        if $mime =~ m{^text/}     || $mime =~ m{^application/(?:javascript|json|xml)};
+  return 'test' if $kind eq 'test';
+  return 'documentation'
+    if $mime =~ m{^text/html} || $mime =~ /pdf/ || $kind =~ /^(?:documentation|license catalog|attribution)$/;
+  return 'source' if $mime =~ m{^text/} || $mime =~ m{^application/(?:javascript|json|xml)};
   return 'file';
 }
 

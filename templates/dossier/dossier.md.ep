@@ -27,7 +27,8 @@ can be looked up.
   the lines of unresolved snippets. Cavil's automatic resolution of boilerplate does not affect these marks.
 - **What ships.** The location of a file says nothing about whether it is distributed. The spec file's `%prep` shows
   what is deleted before the build, `%build` what is built, `%files` what ships, and `Provides: bundled(...)` names
-  third-party libraries compiled in. In `package.json`, runtime `dependencies` are bundled into what ships while
+  third-party libraries compiled in. Other packaging formats say the same in their recipe: Debian's `rules`, a Kiwi
+  image description, a Dockerfile. In `package.json`, runtime `dependencies` are bundled into what ships while
   `devDependencies` are build tooling, and a wheel or package mapping in `pyproject.toml` names the directories that
   end up in the package.
 - **License texts.** What must accompany each copy is stated in each license's own text and differs between

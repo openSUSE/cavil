@@ -193,8 +193,10 @@ license. Acceptability is still product-dependent, so treat these as leans. A li
 `(only in license catalog files)` matches only a license text kept in a catalog directory such as `LICENSES/`, or an
 index such as `debian/copyright` or linux-firmware's `WHENCE` that lists each file's license. Neither is code, but an
 index entry still names the license of a file that ships. A line marked `(only in build files)` matches only build machinery, such as configure scripts, m4
-macros, `Makefile.in` templates and helpers like `install-sh`, which does not end up in the binary package. Both labels
-say where the files are, not what to decide.
+macros, `Makefile.in` templates and helpers like `install-sh`, which does not end up in the binary package. A line
+marked `(only in attribution files)` matches only a `NOTICE` or `THIRD_PARTY` file quoting the license of a bundled
+component, so find the component's own files and check whether they ship. These labels say where the files are, not
+what to decide.
 
 A `[flags: ...]` suffix is a curated marker a human attached to the pattern:
 - **CLA** - business risk only (upstream could relicense later); note it, never change the recommendation on it alone.
@@ -332,7 +334,8 @@ it is not proof), using `cavil_list_files` only to widen the picture.
 Likely a **false alarm** (lean ACCEPT, but say why):
 - Separate components not combined into what ships (a build-time-only tool, an optional plugin nothing imports), or
   files that are never compiled (tests, sample data, docs), with what you checked.
-- The flagged text is confined to license catalogs or to build machinery (configure scripts, m4 macros, `Makefile.in`).
+- The flagged text is confined to license catalogs, attribution files or build machinery (configure scripts, m4
+  macros, `Makefile.in`).
 - The headers show a more permissive variant (`GPL-2.0-or-later`, relicensable to v3) or an exception that resolves it
   (Classpath, autoconf, GCC-runtime, Bison, LLVM).
 - The flagged license comes only from an unresolved snippet whose match is weak or is not license text once read.
@@ -382,7 +385,7 @@ only configuration (see "Packages that are not RPMs") are ACCEPT.
 - An additional risk (Step 4, "Anything else legally material") that clearly blocks.
 
 Otherwise **NEEDS HUMAN REVIEW** if any of these applies (never ACCEPT around them):
-- Risk 6 or 7 only in license catalog or build files, or not shipped, or you could not establish that it ships; say
+- Risk 6 or 7 only in license catalog, attribution or build files, or not shipped, or you could not establish that it ships; say
   which. A SUSE-owned EULA is the exception, no finding.
 - A System Notice starting with "Limitation noted", or a `[limitation]` note: a lawyer set conditions for every version
   that the report cannot check. Quote them.

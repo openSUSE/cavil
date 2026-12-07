@@ -7,7 +7,8 @@ use Test::More;
 use Mojo::File qw(path);
 use Mojo::JSON qw(from_json);
 use Cavil::ReportUtil (
-  qw(estimated_risk hard_incompatibilities incompatibility_location is_license_filename is_vendored_path),
+  qw(estimated_risk hard_incompatibilities incompatibility_location is_attribution_filename is_license_filename),
+  qw(is_vendored_path),
   qw(license_classification license_compatibility license_document_candidates license_obligations),
   qw(license_obligation_ids minimal_snippet),
   qw(new_license_names new_unresolved_files overlapping_licenses peripheral_scope peripheral_scope_label),
@@ -669,6 +670,16 @@ subtest 'license_terms_kind' => sub {
   is license_terms_kind('src/whence.c'),                    undef,             'source named after it';
   is license_terms_kind('fw-1/WHENCEFORTH'),                undef,             'nor a longer name';
   is license_terms_kind('zsh-1/Functions/whence'),          undef,             'nor a lowercase one';
+  is license_terms_kind('NOTICE'),                          'attribution',     'a NOTICE';
+  is license_terms_kind('ecs-init/THIRD_PARTY.md'),         'attribution',     'a THIRD_PARTY listing';
+  is license_terms_kind('licenses/NOTICE'),                 'attribution',     'also beside license texts';
+  is license_terms_kind('vendor/x/NOTICE.txt.processed'),   'vendored',        'part of a vendored dependency';
+  is license_terms_kind('docs/NOTICE'),                     'documentation',   'docs stay docs';
+  is license_terms_kind('tests/fixtures/NOTICE'),           'test',            'test data stays test data';
+  is license_terms_kind('src/notice.c'),                    undef,             'source named after it';
+  ok is_attribution_filename('vendor/x/THIRD-PARTY-LICENSES.txt'), 'attribution by name';
+  ok !is_attribution_filename('LICENSE'),                          'a license is no attribution';
+  is_deeply peripheral_scope(['NOTICE']), ['attribution'], 'peripheral like a catalog';
 };
 
 subtest 'unexplained_line_numbers' => sub {
@@ -689,6 +700,8 @@ subtest 'license_document_candidates' => sub {
       $report->('LICENSE', 'src/engine.c', 'COPYING.LESSER', 'legal/NOTICE', 'README.md'));
     is_deeply [map { $_->{path} } @{$found->{documents}}], ['COPYING.LESSER', 'LICENSE', 'legal/NOTICE'],
       'shallowest first, then alphabetical';
+    is_deeply [map { $_->{kind} } @{$found->{documents}}], ['license', 'license', 'attribution'],
+      'an attribution is named as one';
     is $found->{dropped}, 0, 'nothing dropped';
   };
 

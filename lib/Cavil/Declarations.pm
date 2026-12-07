@@ -58,6 +58,26 @@ sub detect ($self, $dir) {
   return {declarations => \@declarations, incomplete_checkout => \@incomplete};
 }
 
+# The file each declaration builds and ships from, by default the declaration file itself, and its changelog, by
+# default the OBS one named after the package. The checkout's own packaging goes first, an upstream tarball can ship
+# a spec file beside the checkout's Debian packaging, then the order of the detectors.
+sub recipes ($self, $declarations, $name) {
+  my @detectors = @{$self->detectors};
+  my %rank      = map { $detectors[$_]->format => $_ } 0 .. $#detectors;
+  my (%seen, @recipes);
+  for my $declaration (@{$declarations->{declarations}}) {
+    my ($file, $format) = ($declaration->{file}, $declaration->{format});
+    next if !defined $rank{$format} || $seen{$file}++;
+    my $detector = $detectors[$rank{$format}];
+    next unless defined(my $recipe = $detector->can('recipe') ? $detector->recipe($file) : $file);
+    my $changelog = $detector->can('changelog') ? $detector->changelog($file) : $recipe =~ s{[^/]*$}{$name.changes}r;
+    my $depth     = ($file =~ tr{/}{}) - ($file =~ m{(?:^|/)debian/[^/]+$} ? 1 : 0);
+    push @recipes,
+      [{format => $format, recipe => $recipe, changelog => $changelog}, $depth, $rank{$format}, scalar @recipes];
+  }
+  return [map { $_->[0] } sort { $a->[1] <=> $b->[1] || $a->[2] <=> $b->[2] || $a->[3] <=> $b->[3] } @recipes];
+}
+
 # A file describes the package itself when its project directory is the top of the source tree: the unpacked
 # root, or the one directory a conventional name-version/ tarball unpacks to. Several top-level directories
 # are archives unpacked side by side, so a file one level down belongs to one of them, not to the package.

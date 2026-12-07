@@ -6,8 +6,9 @@ use Mojo::Base -base, -signatures;
 
 use Cavil::Util qw(expand_spec_macros legal_review_notices);
 
-sub file   ($self) {qr/\.spec$/}
-sub format ($self) {'spec'}
+sub changelog ($self, $rel) { $rel =~ s/\.spec$/.changes/r }
+sub file      ($self)       {qr/\.spec$/}
+sub format    ($self)       {'spec'}
 
 # A subpackage license that differs from the main one is a declaration of its own (main GPL, library LGPL), named
 # after the first subpackage carrying it

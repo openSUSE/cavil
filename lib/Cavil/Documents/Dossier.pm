@@ -5,6 +5,7 @@ package Cavil::Documents::Dossier;
 use Mojo::Base -base, -signatures;
 
 use Cavil::Checkout;
+use Cavil::Declarations;
 use Cavil::ReportUtil
   qw(is_license_filename is_vendored_path license_terms_kind peripheral_scope peripheral_scope_label),
   qw(incompatibility_location ranked_incompatibilities unexplained_line_numbers);
@@ -246,7 +247,8 @@ sub _license_documents ($ctx, $c) {
     push @evidence,
       _evidence(
       $doc->{path}, 'license',
-      "license document, $doc->{unexplained} unknown lines"
+      (($doc->{kind} // '') eq 'attribution' ? 'attribution' : 'license document')
+        . ", $doc->{unexplained} unknown lines"
         . (@lines >= SCAN_LINES ? ' (marked up to line ' . SCAN_LINES . ')' : ''),
       head  => HEAD_LINES,
       lines => $marks,
@@ -421,6 +423,7 @@ sub _sections ($ctx, $entries) {
 }
 
 sub _shipping ($ctx) {
+  my $app = $ctx->{app};
   my $pkg = $ctx->{pkg};
 
   # Build files are read as the packager wrote them, the copies Cavil processed for matching are reflowed. Only names
@@ -430,22 +433,18 @@ sub _shipping ($ctx) {
     my $original   = original_filename($name);
     my $depth      = $original =~ tr{/}{};
     my ($basename) = $original =~ m{([^/]+)$};
-    next
-      unless $depth == 0 && $basename =~ /\.(?:spec|changes)$/
-      || $depth <= 1     && $basename =~ $MANIFEST
-      || $depth <= 3     && $basename =~ $BUILD_FILE;
+    next unless $depth <= 1 && $basename =~ $MANIFEST || $depth <= 3 && $basename =~ $BUILD_FILE;
     $files{$original ne $name && -f $ctx->{base}->child($original) ? $original : $name} = 1;
   }
   my @files = sort { ($a =~ tr{/}{}) <=> ($b =~ tr{/}{}) || $a cmp $b } keys %files;
 
-  my (@specs, @evidence, $build);
+  my (@evidence, $build);
 
   # Build files with install rules are the evidence here, not noise to skip
   for my $name (grep { !peripheral_scope([$_], 0) } @files) {
     my $depth = $name =~ tr{/}{};
     my ($basename) = $name =~ m{([^/]+)$};
-    if    ($depth == 0 && $basename =~ /\.spec$/) { push @specs, $name }
-    elsif ($depth <= 1 && $basename =~ $MANIFEST) {
+    if ($depth <= 1 && $basename =~ $MANIFEST) {
       push @evidence, _evidence($name, 'shipping', 'project manifest', head => HEAD_LINES);
     }
     elsif ($depth <= 3 && $basename =~ $BUILD_FILE && _mentions_install($ctx, $name)) {
@@ -456,29 +455,34 @@ sub _shipping ($ctx) {
   push @{$ctx->{extras}{shipping}}, $build - BUILD_FILES_MAX . ' more build files with install rules not reproduced.'
     if ($build // 0) > BUILD_FILES_MAX;
 
-  # The spec named after the package carries %prep, %build and %files; a chromium keeplibs list sits a thousand
-  # lines in, so it is capped by size alone. Sibling specs are named only, kernel ships sixteen of them.
-  my ($main) = grep { $_ eq "$pkg->{name}.spec" } @specs;
-  $main //= $specs[0];
-  if (defined $main) {
+  # The primary declaration's recipe carries what is built and shipped (%prep, %build and %files of a spec); a
+  # chromium keeplibs list sits a thousand lines in, so it is capped by size alone. The others are named only, kernel
+  # ships sixteen specs.
+  my $recipes = Cavil::Declarations->new->recipes($app->reports->declarations($pkg->{id}), $pkg->{name});
+  my ($main, @others) = grep { -f $ctx->{base}->child($_->{recipe}) } @$recipes;
+  if ($main) {
+    my $file = $ctx->{base}->child($main->{recipe});
     unshift @evidence,
-      _evidence($main, 'shipping', 'spec file', head => _lines_within($ctx->{base}->child($main), SPEC_MAX));
+      _evidence($main->{recipe}, 'shipping', "$main->{format} recipe", head => _lines_within($file, SPEC_MAX));
   }
-  else { push @{$ctx->{extras}{shipping}}, 'No spec file at the package root.' }
-  my @others = map { "`" . decode_name($_) . "`" } grep { !defined $main || $_ ne $main } @specs;
-  push @{$ctx->{extras}{shipping}}, 'Other spec files, not reproduced: ' . join(', ', @others) . '.' if @others;
+  else { push @{$ctx->{extras}{shipping}}, 'No packaging recipe found.' }
+  push @{$ctx->{extras}{shipping}},
+    'Other packaging recipes, not reproduced: '
+    . join(', ', map { "`" . decode_name($_->{recipe}) . "`" } @others) . '.'
+    if @others;
 
-  if (($pkg->{notice} // '') =~ /^  Declared license\b/m && (my ($changes) = grep {/^[^\/]+\.changes$/} @files)) {
+  my $changes = $main ? $main->{changelog} : undef;
+  if (($pkg->{notice} // '') =~ /^  Declared license\b/m && defined $changes && -f $ctx->{base}->child($changes)) {
     push @evidence, _evidence($changes, 'shipping', 'changelog, the declared license changed', head => CHANGES_LINES);
   }
 
   return @evidence;
 }
 
-# Shipped source or vendored code, which can be linked in, but not tests, docs, examples or license catalogs
+# Shipped source, vendored code and attributions, but not tests, docs, examples or license catalogs
 sub _ships ($ctx, $path) {
   my $kind = license_terms_kind($path, !$ctx->{report}{ships_build_files});
-  return !$kind || $kind eq 'vendored';
+  return !$kind || $kind eq 'vendored' || $kind eq 'attribution';
 }
 
 sub _snippets ($ctx) {
