@@ -1,10 +1,10 @@
 <template>
-  <li class="list-more-toggle">
+  <component :is="tag" class="list-more-toggle">
     <button type="button" @click="$emit('toggle')">
       <i :class="expanded ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'"></i>
       {{ expanded ? `Show top ${preview}` : `Show ${hidden} more` }}
     </button>
-  </li>
+  </component>
 </template>
 
 <script>
@@ -13,7 +13,8 @@ export default {
   props: {
     expanded: {type: Boolean, required: true},
     hidden: {type: Number, required: true},
-    preview: {type: Number, required: true}
+    preview: {type: Number, required: true},
+    tag: {type: String, default: 'li'}
   },
   emits: ['toggle']
 };

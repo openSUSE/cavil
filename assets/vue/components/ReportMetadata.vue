@@ -73,6 +73,15 @@
                 </span>
               </div>
             </div>
+            <ListMoreToggle
+              v-if="declarations.length > DECLARATIONS_PREVIEW"
+              tag="div"
+              class="metadata-declaration-more"
+              :expanded="declarationsExpanded"
+              :hidden="declarations.length - DECLARATIONS_PREVIEW"
+              :preview="DECLARATIONS_PREVIEW"
+              @toggle="declarationsExpanded = !declarationsExpanded"
+            />
             <span v-if="declarations.length === 0" class="metadata-declaration-undeclared">No license declared</span>
           </dd>
         </div>
@@ -741,6 +750,8 @@ export default {
       copiedFiles: {'%doc': null, '%license': null},
       timestamps: null,
       declarations: [],
+      DECLARATIONS_PREVIEW: 10,
+      declarationsExpanded: false,
       DOCUMENTS_PREVIEW: 10,
       documentsExpanded: false,
       legalDocuments: null,
@@ -809,7 +820,10 @@ export default {
     declarationGroups() {
       const groups = [];
       const byFile = {};
-      for (const d of this.declarations) {
+      const visible = this.declarationsExpanded
+        ? this.declarations
+        : this.declarations.slice(0, this.DECLARATIONS_PREVIEW);
+      for (const d of visible) {
         if (byFile[d.file] === undefined) {
           byFile[d.file] = {file: d.file, fileUrl: d.fileUrl, format: d.format, items: []};
           groups.push(byFile[d.file]);
@@ -1849,6 +1863,15 @@ export default {
 .metadata-declaration-group,
 .metadata-declaration {
   display: contents;
+}
+.metadata-declaration-more {
+  border-top: 0;
+  grid-column: 1 / -1;
+}
+.metadata-declaration-more button {
+  justify-content: start;
+  padding: 0.3rem 0 0;
+  width: auto;
 }
 .metadata-declaration.is-group-start > * {
   padding-top: 0.5rem;

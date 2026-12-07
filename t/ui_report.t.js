@@ -330,6 +330,38 @@ t.test('Cavil UI - report view', skipUnlessOnline, async t => {
       await page.unroute('**/reviews/meta/1');
     });
 
+    await t.test('Long declaration lists are collapsed', async t => {
+      await page.route('**/reviews/meta/1', async route => {
+        const response = await route.fetch();
+        const data = await response.json();
+        data.declarations = Array.from({length: 12}, (_, i) => ({
+          format: 'spec',
+          file: `cross-${i}.spec`,
+          name: `cross-${i}`,
+          license: 'MIT',
+          license_html: 'MIT'
+        }));
+        await route.fulfill({response, json: data});
+      });
+
+      await page.goto(url);
+      await page.click('text=Artistic');
+      const rows = page.locator('#pkg-declarations .metadata-declaration');
+      const toggle = page.locator('#pkg-declarations .list-more-toggle button');
+      await rows.first().waitFor();
+      t.equal(await rows.count(), 10, 'first 10 declarations');
+      t.match(await toggle.innerText(), /Show 2 more/);
+
+      await toggle.click();
+      t.equal(await rows.count(), 12, 'all declarations');
+      t.match(await toggle.innerText(), /Show top 10/);
+
+      await toggle.click();
+      t.equal(await rows.count(), 10, 'collapsed again');
+
+      await page.unroute('**/reviews/meta/1');
+    });
+
     await t.test('Embargoed metadata is visually distinct', async t => {
       await page.route('**/reviews/meta/1', async route => {
         const response = await route.fetch();
