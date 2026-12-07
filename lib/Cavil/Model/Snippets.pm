@@ -225,6 +225,12 @@ sub find ($self, $id) {
   return $self->pg->db->select('snippets', '*', {id => $id})->hash;
 }
 
+sub occurrences ($self, $id) {
+  return $self->pg->db->query(
+    'SELECT count(*) AS occurrences, count(DISTINCT package) AS packages FROM file_snippets WHERE snippet = ?', $id)
+    ->hash;
+}
+
 sub find_or_create ($self, $new) {
   $new->{prefix} //= '';
   my $db = $self->pg->db;

@@ -287,8 +287,9 @@ sub register ($self, $app, $config) {
     description =>
       'Create a new snippet from a line range in a matched file. Use this to capture a larger region than an existing'
       . ' snippet covers, e.g. when an unresolved match is only a fragment in the middle of a full license text. Use'
-      . ' cavil_get_file to locate the exact start and end line numbers first. Returns the new snippet id, which can'
-      . ' then be used with cavil_propose_license_pattern',
+      . ' cavil_get_file to locate the exact start and end line numbers first. Returns the snippet id, which can then'
+      . ' be used with cavil_propose_license_pattern. Identical text is one snippet fleet-wide, so the snippet may'
+      . ' already exist with occurrences in other packages',
     input_schema => {
       type       => 'object',
       properties => {
@@ -1021,7 +1022,10 @@ sub tool_cavil_create_snippet ($tool, $args) {
     unless defined(my $snippet_id = $c->snippets->from_file_path($id, $path, $start_line, $end_line));
 
   my $snippet = $c->snippets->find($snippet_id);
-  return "Snippet $snippet_id created:\n\n$snippet->{text}";
+  my $counts  = $c->snippets->occurrences($snippet_id);
+  return "Snippet $snippet_id created:\n\n$snippet->{text}" if $counts->{occurrences} <= 1;
+  return "Snippet $snippet_id already existed ($counts->{occurrences} occurrences in $counts->{packages} packages),"
+    . " check its precedent with cavil_search_patterns before proposing:\n\n$snippet->{text}";
 }
 
 sub tool_cavil_reject_review ($tool, $args) {

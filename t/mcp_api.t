@@ -2479,6 +2479,17 @@ subtest 'MCP' => sub {
           is $after, $before, 'no duplicate file_snippets link row created';
         };
 
+        subtest 'Identical text elsewhere reuses the snippet and says so' => sub {
+          $dir->child('.unpacked', 'gpl2_copy.txt')
+            ->spurt("# SPDX-License-Identifier: GPL-2.0-only\n\nThis is another test file.\n");
+          my $copy = $client->call_tool('cavil_create_snippet',
+            {package_id => 1, file_path => 'gpl2_copy.txt', start_line => 1, end_line => 3});
+          ok !$copy->{isError}, 'not an error';
+          like $copy->{content}[0]{text},
+            qr/^Snippet $snippet_id already existed \(2 occurrences in 1 packages\), check its precedent with/,
+            'reported as pre-existing with its occurrence counts';
+        };
+
         subtest 'SPDX-only pattern can be dry-run' => sub {
           my $dry = $client->call_tool('cavil_test_pattern', {pattern => 'SPDX-License-Identifier: GPL-2.0-only'});
           ok !$dry->{isError}, 'not an error';
