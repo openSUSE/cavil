@@ -1993,7 +1993,7 @@ export default {
    regardless of whether the body is a single sentence or a multi-line diff. */
 .review-information-card {
   background: var(--cavil-canvas);
-  border: 1px solid var(--cavil-review-card-border);
+  border: 1px solid var(--cavil-border);
   border-radius: 6px;
   margin: 1.25rem 0;
   overflow: hidden;
