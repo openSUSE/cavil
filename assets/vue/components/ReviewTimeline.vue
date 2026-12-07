@@ -129,8 +129,10 @@ export default {
 }
 .review-timeline-track::before,
 .review-timeline-track::after {
+  align-self: flex-start;
   content: '';
   flex: 1;
+  margin-top: 5px;
   min-width: 0.5rem;
 }
 .review-timeline-point.is-first {
