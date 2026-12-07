@@ -99,20 +99,30 @@ subtest 'Debian' => sub {
   is_deeply summary($info), ['debian debian/copyright fsverity-utils MIT'], 'license from the copyright file';
   is $info->{declarations}[0]{url}, 'https://git.kernel.org/pub/scm/linux/kernel/git/ebiggers/fsverity-utils.git',
     'right url';
+  is $info->{declarations}[0]{summary}, 'Userspace utilities for fs-verity', 'summary from the first description';
 
   $info = tree(
     'debian',
     {
       'debian/control'   => "Source: demo\nStandards-Version: 4.6.0\n",
-      'debian/copyright' => "Files: *\nLicense: GPL-2+\n\nFiles: lib/*\nLicense: MIT\n",
+      'debian/copyright' => "Format: dep5\n\nFiles: *\nLicense: GPL-2+\n\nFiles: lib/*\nLicense: MIT\n",
       'debian/changelog' => "demo (1.2-3) unstable; urgency=medium\n\n  * Initial\n\ndemo (1.1-1) unstable\n"
     }
   );
-  is_deeply summary($info), ['debian debian/copyright demo GPL-2+'], 'first license';
+  is_deeply summary($info), ['debian debian/copyright demo GPL-2.0-or-later'], 'first license as SPDX';
   is $info->{declarations}[0]{version}, '1.2-3', 'version from the changelog, not the policy version';
 
-  is_deeply tree('debian-bare', {'debian/copyright' => "License: MIT\n"})->{declarations},
+  is_deeply tree('debian-bare', {'debian/copyright' => "Format: dep5\nLicense: MIT\n"})->{declarations},
     [{format => 'debian', file => 'debian/copyright', license => 'MIT'}], 'no control or changelog';
+
+  my $license = sub ($copyright) {
+    tree('debian-license', {'debian/copyright' => "Format: dep5\n\n$copyright"})->{declarations}[0]{license};
+  };
+  is $license->("License: BSD-3-clause and Expat\n"), 'BSD-3-Clause AND MIT',    'DEP-5 short names';
+  is $license->("License: GPL-2+ and pycrypto\n"),    'GPL-2+ and pycrypto',     'verbatim without an SPDX equivalent';
+  is $license->("License:\n\n    OpenSCAP is licensed under the LGPL\n"), undef, 'empty license field';
+  is tree('debian-free-form', {'debian/copyright' => "Copyright: 2008 Red Hat\nLicense: GPL version 2\n"})
+    ->{declarations}[0]{license}, undef, 'free-form file has no license field';
 };
 
 subtest 'ObsPrj' => sub {
