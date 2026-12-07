@@ -49,8 +49,10 @@ export default {
 }
 .cavil-copyable.copied::after {
   color: var(--cavil-success);
-  content: ' Copied!';
-  font-weight: 500;
+  content: 'Copied!';
+  font-family: var(--bs-body-font-family);
+  font-size: 12px;
+  font-weight: 400;
   margin-left: 0.5rem;
 }
 </style>
