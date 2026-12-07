@@ -33,6 +33,7 @@ my $flags_file       = $dir->child('license_flags.json');
 my $texts_file       = $dir->child('license_texts.json');
 
 my $ua = Mojo::UserAgent->new;
+$ua->transactor->name('Cavil (+https://github.com/openSUSE/cavil; license metadata for open source license review)');
 
 # Retry transient failures so one of many sequential requests does not discard prior work.
 # In particular, OSADL's AAAA records can fail on hosts without an IPv6 route.

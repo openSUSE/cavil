@@ -109,20 +109,90 @@ subtest 'Debian' => sub {
       'debian/changelog' => "demo (1.2-3) unstable; urgency=medium\n\n  * Initial\n\ndemo (1.1-1) unstable\n"
     }
   );
-  is_deeply summary($info), ['debian debian/copyright demo GPL-2.0-or-later'], 'first license as SPDX';
+  is_deeply summary($info), ['debian debian/copyright demo GPL-2.0-or-later AND MIT'], 'all Files licenses';
   is $info->{declarations}[0]{version}, '1.2-3', 'version from the changelog, not the policy version';
 
   is_deeply tree('debian-bare', {'debian/copyright' => "Format: dep5\nLicense: MIT\n"})->{declarations},
     [{format => 'debian', file => 'debian/copyright', license => 'MIT'}], 'no control or changelog';
 
   my $license = sub ($copyright) {
-    tree('debian-license', {'debian/copyright' => "Format: dep5\n\n$copyright"})->{declarations}[0]{license};
+    tree('debian-license', {'debian/copyright' => "Format: dep5\n$copyright"})->{declarations}[0]{license};
   };
-  is $license->("License: BSD-3-clause and Expat\n"), 'BSD-3-Clause AND MIT',    'DEP-5 short names';
-  is $license->("License: GPL-2+ and pycrypto\n"),    'GPL-2+ and pycrypto',     'verbatim without an SPDX equivalent';
-  is $license->("License:\n\n    OpenSCAP is licensed under the LGPL\n"), undef, 'empty license field';
+  my %short = (
+    'Expat'                                    => 'MIT',
+    'BSD-3-clause'                             => 'BSD-3-Clause',
+    'CC0'                                      => 'CC0-1.0',
+    'Apache-2'                                 => 'Apache-2.0',
+    'Zope-2.1'                                 => 'ZPL-2.1',
+    'MPL-2.0+'                                 => 'MPL-2.0+',
+    'GFDL-NIV-1.3+'                            => 'GFDL-1.3-no-invariants-or-later',
+    'LGPL-2.1 or GPL-2'                        => 'GPL-2.0-only OR LGPL-2.1-only',
+    'Perl'                                     => 'Artistic-1.0-Perl OR GPL-1.0-or-later',
+    'public-domain'                            => 'LicenseRef-public-domain',
+    'GPL'                                      => 'LicenseRef-gpl',
+    'GPL-2+ or Artistic-2.0, and BSD-3-clause' => '(Artistic-2.0 OR GPL-2.0-or-later) AND BSD-3-Clause',
+    'GPL-2+ with Font exception'               => 'GPL-2.0-or-later WITH Font-exception-2.0',
+    'GPL-3+ with Autoconf exception'           => 'GPL-3.0-or-later WITH Autoconf-exception-3.0',
+    'GPL-3+ with GCC exception'                => 'GPL-3.0-or-later WITH GCC-exception-3.1',
+    'GPL-2+ with OpenSSL exception'            => 'LicenseRef-gpl-2-or-later-with-openssl-exception',
+    'LicenseRef-foo and MIT'                   => 'LicenseRef-foo AND MIT',
+    'GPL version 2'                            => 'GPL version 2',
+    'GPL-2+, MIT'                              => 'GPL-2+, MIT'
+  );
+  is $license->("License: $_\n"),                                    $short{$_}, "short name $_" for sort keys %short;
+  is $license->("License:\n OpenSCAP is licensed under the LGPL\n"), undef,      'license text without a synopsis';
+
+  my $rpm = <<~'EOF';
+    Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+    Upstream-Name: rpm
+    Files-Excluded:
+      docs/librpm/html/*
+
+    Files: *
+    Copyright: 1995 - 2009, Erik Troan, Marc Ewing
+    License: GPL-2+
+
+    Files: lib/*
+    License: GPL-2+ or LGPL-2+
+
+    Files: misc/stpcpy.* misc/fts.*
+    License: LGPL-2+
+
+    Files: plugins/fsverity.c
+    License: GPL-2+ and LGPL-2+
+
+    Files: debian/*
+    Copyright:
+     2021-2024, Peter Pentchev <roam@debian.org>
+    License: Expat
+
+    License: GPL-2+
+     On Debian systems the full text of the GNU General Public
+     License: can be found in /usr/share/common-licenses/GPL-2.
+    EOF
+  is tree('debian-rpm', {'debian/copyright' => $rpm})->{declarations}[0]{license},
+    '(GPL-2.0-or-later OR LGPL-2.0-or-later) AND GPL-2.0-or-later AND LGPL-2.0-or-later',
+    'every Files paragraph but the packaging, once each, standalone license texts ignored';
+  my $case = tree(
+    'debian-case',
+    {
+      'debian/copyright' =>
+        "Format: dep5\n\nFiles: *\nLicense: foo\n\nFiles: a\nLicense: Foo\n\nLicense: FOO\n Some text\n"
+    }
+  );
+  is $case->{declarations}[0]{license}, 'LicenseRef-foo', 'names are case-insensitive';
+  is_deeply $case->{declarations}[0]{license_texts}, {'LicenseRef-foo' => 'Some text'}, 'with the text the file gives';
+  is tree('debian-header', {'debian/copyright' => "Format: dep5\nLicense: MIT\n\nFiles: *\nLicense: GPL-2+\n"})
+    ->{declarations}[0]{license}, 'MIT', 'header license describes the whole package';
+  is tree('debian-header-text',
+    {'debian/copyright' => "Format: dep5\nLicense:\n Some text\n\nFiles: *\nLicense: MIT\n\nFiles: a\nLicense:\n"})
+    ->{declarations}[0]{license}, 'MIT', 'header license text without a name, empty license fields';
+  is tree('debian-draft', {'debian/copyright' => "Format-Specification: dep5-draft\n\nFiles: *\nLicense: GPL-2+\n"})
+    ->{declarations}[0]{license}, 'GPL-2.0-or-later', 'pre-1.0 machine-readable format';
   is tree('debian-free-form', {'debian/copyright' => "Copyright: 2008 Red Hat\nLicense: GPL version 2\n"})
-    ->{declarations}[0]{license}, undef, 'free-form file has no license field';
+    ->{declarations}[0]{license}, undef, 'free-form file makes no claim';
+  is tree('debian-late-format', {'debian/copyright' => "Upstream: foo\n\nFormat: dep5\nLicense: MIT\n"})
+    ->{declarations}[0]{license}, undef, 'format field only counts in the header';
 };
 
 subtest 'ObsPrj' => sub {

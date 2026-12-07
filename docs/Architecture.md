@@ -853,6 +853,13 @@ summary, plus packager Legal-Review-Notices. Values are kept verbatim. A declare
 invalid SPDX expression is shown as written and marked invalid rather than silently corrected. A spec subpackage with
 its own `License:` becomes a declaration of its own. Missing values are simply absent, there are no warnings about them.
 
+Debian is the one format whose license claim is translated, because it does not use SPDX at all. A machine-readable
+(DEP-5) `debian/copyright` maps files to licenses, so its claim is the header `License:` when there is one, and
+otherwise every `Files:` paragraph's license joined with AND, leaving out the packaging's own `debian/*`. DEP-5 short
+names become SPDX identifiers (`GPL-2+` is `GPL-2.0-or-later`, `Expat` is `MIT`), and a name SPDX does not know becomes
+a `LicenseRef-` that the SBOM defines with the text the file gives it. A free-form `debian/copyright` is prose and
+claims no license. The license texts in the file are scanned like any other file either way.
+
 Declarations are ordered distribution packaging first (in the order above, the file named after the package first within
 a format), then upstream manifests. The **primary declaration** is the first one that declares a license. It provides
 the package's declared license, version and home page for the report, the SBOM and the NOTICE, and a change of its

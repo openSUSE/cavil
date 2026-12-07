@@ -187,22 +187,48 @@ sub go_vendor_fixtures ($self, $app) {
   my $legal_bot = path(__FILE__)->dirname->dirname->dirname->child('legal-bot');
   $_->copy_to($checkout->child($_->basename)) for $legal_bot->child(@src)->list->each;
 
+  return _imported_package($app, 'go-vendor', 'b6d767d2f8ed5d21a44b0e5886680cb9');
+}
+
+# Debian packaging whose license claim names licenses SPDX does not know, with and without a text for them
+sub spdx_debian_fixtures ($self, $app) {
+  my $md5 = 'd5d5d5d5d5d5d5d5d5d5d5d5d5d5d5d5';
+  my $dir = $self->checkout_dir->child('debian-refs', $md5, 'debian')->make_path;
+  $dir->child('control')->spew("Source: debian-refs\nHomepage: https://example.com\n");
+  $dir->child('changelog')->spew("debian-refs (1.0-1) unstable; urgency=medium\n");
+  $dir->child('copyright')->spew(<<'EOF');
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+
+Files: *
+License: BSD-3-clause and pycrypto
+
+Files: data/*
+License: public-domain
+
+License: pycrypto
+ Distribute and use freely.
+ .
+ --amk
+EOF
+
+  return _imported_package($app, 'debian-refs', $md5);
+}
+
+sub _imported_package ($app, $name, $md5) {
   my $db     = $app->pg->db;
   my $usr_id = $db->select('bot_users', 'id', {login => 'test_bot'})->hash->{id}
     // $db->insert('bot_users', {login => 'test_bot'}, {returning => 'id'})->hash->{id};
-  my $pkgs   = $app->packages;
-  my $pkg_id = $pkgs->add(
-    name            => 'go-vendor',
-    checkout_dir    => 'b6d767d2f8ed5d21a44b0e5886680cb9',
+  my $pkg_id = $app->packages->add(
+    name            => $name,
+    checkout_dir    => $md5,
     api_url         => 'https://api.opensuse.org',
     requesting_user => $usr_id,
     project         => 'devel:test',
-    package         => 'go-vendor',
-    srcmd5          => 'b6d767d2f8ed5d21a44b0e5886680cb9',
+    package         => $name,
+    srcmd5          => $md5,
     priority        => 5
   );
-  $pkgs->imported($pkg_id);
-
+  $app->packages->imported($pkg_id);
   return $pkg_id;
 }
 
@@ -214,23 +240,7 @@ sub multiarchive_fixtures ($self, $app) {
   my $legal_bot = path(__FILE__)->dirname->dirname->dirname->child('legal-bot');
   $_->copy_to($checkout->child($_->basename)) for $legal_bot->child(@src)->list->each;
 
-  my $db     = $app->pg->db;
-  my $usr_id = $db->select('bot_users', 'id', {login => 'test_bot'})->hash->{id}
-    // $db->insert('bot_users', {login => 'test_bot'}, {returning => 'id'})->hash->{id};
-  my $pkgs   = $app->packages;
-  my $pkg_id = $pkgs->add(
-    name            => 'multiarchive',
-    checkout_dir    => 'c4ca4238a0b923820dcc509a6f75849b',
-    api_url         => 'https://api.opensuse.org',
-    requesting_user => $usr_id,
-    project         => 'devel:test',
-    package         => 'multiarchive',
-    srcmd5          => 'c4ca4238a0b923820dcc509a6f75849b',
-    priority        => 5
-  );
-  $pkgs->imported($pkg_id);
-
-  return $pkg_id;
+  return _imported_package($app, 'multiarchive', 'c4ca4238a0b923820dcc509a6f75849b');
 }
 
 # Most tests predate automatic acceptance of low-risk packages being on by default. Settings passed to the
@@ -495,21 +505,7 @@ JS
 </html>
 HTML
 
-  my $db     = $app->pg->db;
-  my $usr_id = $db->select('bot_users', 'id', {login => 'test_bot'})->hash->{id}
-    // $db->insert('bot_users', {login => 'test_bot'}, {returning => 'id'})->hash->{id};
-  my $pkgs   = $app->packages;
-  my $pkg_id = $pkgs->add(
-    name            => 'line-shift',
-    checkout_dir    => $md5,
-    api_url         => 'https://api.opensuse.org',
-    requesting_user => $usr_id,
-    project         => 'devel:test',
-    package         => 'line-shift',
-    srcmd5          => $md5,
-    priority        => 5
-  );
-  $pkgs->imported($pkg_id);
+  my $pkg_id = _imported_package($app, 'line-shift', $md5);
 
   # Deliberately a phrase no other fixture contains, so adding this package cannot change what any
   # other report finds
@@ -518,7 +514,7 @@ HTML
     license   => 'MIT',
     unique_id => '413430b9-8f04-49d8-93ef-953b68835d60'
   );
-  $db->query('UPDATE license_patterns SET spdx = $1 WHERE license = $1', 'MIT');
+  $app->pg->db->query('UPDATE license_patterns SET spdx = $1 WHERE license = $1', 'MIT');
 
   # Cavil::Model::Patterns derives catch_all from the license name, so this one arrives flagged
   $app->patterns->create(

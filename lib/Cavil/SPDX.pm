@@ -380,7 +380,8 @@ sub generate_to_file ($self, $id, $file, $stamp = undef) {
   }
 
   # Primary component (the package itself)
-  my $main    = $declarations->{declarations}[0] // {};
+  my $main = $declarations->{declarations}[0] // {};
+  $declared_text{$_} //= $main->{license_texts}{$_} for keys %{$main->{license_texts} // {}};
   my $version = $main->{version};
   $version = "$version" if defined $version;
 

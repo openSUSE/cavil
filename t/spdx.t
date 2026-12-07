@@ -867,6 +867,28 @@ subtest 'A document built from a report that was replaced meanwhile counts as mi
   ok $pkgs->has_document(1, 'spdx'), 'the next request builds it from the current report';
 };
 
+subtest 'A Debian license claim defines the LicenseRefs it names' => sub {
+  my $id = $cavil_test->spdx_debian_fixtures($t->app);
+  $t->app->minion->enqueue(unpack => [$id]);
+  $t->app->minion->perform_jobs;
+  is $t->app->minion->jobs({states => ['failed']})->total, 0, 'no failed jobs';
+
+  my $doc        = gen_doc($id);
+  my ($primary)  = grep { $_->{name} eq 'debian-refs' } @{of_type($doc, 'software_Package')};
+  my ($declared) = @{rels($doc, 'hasDeclaredLicense', $primary->{spdxId})};
+  my $nodes      = graph_index($doc);
+  my $expression = $nodes->{$declared->{to}[0]};
+  is $expression->{simplelicensing_licenseExpression},
+    'BSD-3-Clause AND LicenseRef-public-domain AND LicenseRef-pycrypto', 'the claim of every Files paragraph';
+
+  my %text = map { $_->{key} => $nodes->{$_->{value}}{simplelicensing_licenseText} }
+    @{$expression->{simplelicensing_customIdToUri} // []};
+  is $text{'LicenseRef-pycrypto'},      "Distribute and use freely.\n\n--amk", 'the text the file gives the name';
+  is $text{'LicenseRef-public-domain'}, 'public-domain', 'a name without a text stands for itself';
+
+  schema_ok($doc, 'a document with Debian LicenseRefs validates');
+};
+
 subtest 'SPDX report is obsolete' => sub {
   $t->get_ok('/login')->status_is(302)->header_is(Location => '/');
 
