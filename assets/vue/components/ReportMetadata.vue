@@ -1868,7 +1868,11 @@ export default {
   border-top: 0;
   grid-column: 1 / -1;
 }
+#pkg-declarations.has-names .metadata-declaration-more {
+  grid-column: 2 / -1;
+}
 .metadata-declaration-more button {
+  font-weight: 400;
   justify-content: start;
   padding: 0.3rem 0 0;
   width: auto;
