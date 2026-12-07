@@ -165,7 +165,7 @@ sub copyrights ($self, $id, $generation = 0) {
 # undoing that silently drops every wrapped and markup-stripped file
 my $ORIGINAL_NAME = q{regexp_replace(mf.filename, '\.processed(\.[^./]+)?$', '\1')};
 
-# Catch-alls are excluded because a grab-bag marker is not a license declaration, as in Cavil::SPDX
+# Catch-alls are excluded because a grab-bag marker is not a license declaration, as in Cavil::Documents::SPDX
 my $MATCH_LICENSE = q{COALESCE(NULLIF(lp.spdx, ''), lp.license)};
 my $LICENSED_FILE = qq{
   FROM matched_files mf
@@ -211,7 +211,7 @@ sub each_unlicensed_copyright ($self, $id, $generation, $cb) {
   return $self->_each_row($sql, [$id, $generation, $id, $generation, $id, $generation], $cb);
 }
 
-# Text behind a license that will resolve to a LicenseRef. The WHERE mirrors the condition Cavil::SPDX
+# Text behind a license that will resolve to a LicenseRef. The WHERE mirrors the condition Cavil::Documents::SPDX
 # mints one under, so the document cannot reference an identifier this cannot explain.
 sub license_evidence ($self, $id, $generation = 0) {
   return $self->pg->db->query(

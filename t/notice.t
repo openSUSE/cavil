@@ -10,7 +10,7 @@ use Test::More;
 use Test::Mojo;
 use Cavil::Test;
 use Cavil::Checkout;
-use Cavil::Notice;
+use Cavil::Documents::Notice;
 use Mojo::File             qw(tempfile);
 use Mojo::Util             qw(decode);
 use IO::Uncompress::Gunzip qw(gunzip $GunzipError);
@@ -34,7 +34,7 @@ EOF
 # Generate a NOTICE with whatever data is currently set, and hand back its text
 sub gen ($id = 1) {
   my $file = tempfile;
-  Cavil::Notice->new(app => $t->app)->generate_to_file($id, "$file");
+  Cavil::Documents::Notice->new(app => $t->app)->generate_to_file($id, "$file");
   gunzip("$file" => \my $buffer) or die "gunzip failed: $GunzipError";
   return decode('UTF-8', $buffer);
 }

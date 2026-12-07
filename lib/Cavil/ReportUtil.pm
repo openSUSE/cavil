@@ -11,13 +11,14 @@ use Mojo::JSON qw(decode_json from_json);
 use Mojo::Util;
 use Cavil::Licenses 'lic';
 use Cavil::Util
-  qw(SNIPPET_SCORE_VERSION decode_name extract_spdx_identifiers original_filename $COPYRIGHT_LEADER $COPYRIGHT_TOKEN);
+  qw(SNIPPET_SCORE_VERSION decode_name extract_spdx_identifiers original_filename $COPYRIGHT_LEADER $COPYRIGHT_TOKEN),
+  qw(license_text spdx_identifiers spdx_only_expression @LICENSE_FLAGS);
 
 our @EXPORT_OK = (
   qw(estimated_risk hard_incompatibilities incompatibility_location is_license_filename license_classification),
   qw(license_compatibility license_document_candidates license_obligations license_obligation_ids minimal_snippet),
   qw(is_vendored_path license_terms_kind peripheral_scope peripheral_scope_label),
-  qw(unexplained_line_numbers $LEGAL_SNIPPET_SQL),
+  qw(file_findings file_license_rows license_terms unexplained_line_numbers $LEGAL_SNIPPET_SQL),
   qw(new_license_names new_unresolved_files overlapping_licenses ranked_incompatibilities report_checksum report_risk),
   qw(report_shortname should_clear_boilerplate should_cover_snippet should_fold_snippet should_overlap_clear),
   qw(smart_edit_snippet spdx_edit_snippet summary_delta summary_delta_risk summary_delta_score unexplained_lines)
@@ -879,6 +880,131 @@ sub _new_snippets ($old, $new) {
 sub new_unresolved_files ($old, $new) {
   my $new_snippets = _new_snippets($old, $new);
   return [map { {name => $_} } sort +uniq values %$new_snippets];
+}
+
+# Collect license findings for a single file from its pre-fetched snippet and match rows (fetched in
+# batches by the caller, see file_license_rows), reusing the same snippet/keyword resolution the
+# report uses. Each finding carries the resolved license identifier, Cavil's risk and legal flags, and
+# the line range it was found on (for snippet evidence).
+sub file_findings ($snippet_rows, $match_rows, $resolve_license) {
+  my (@findings, @folded, %matched_lines, %ignored_lines);
+
+  for my $snippet (@$snippet_rows) {
+    my $resolution = $snippet->{resolution} // '';
+    _matched_lines(\%ignored_lines, $snippet->{sline}, $snippet->{eline}, 1) unless $snippet->{license};
+    if    ($resolution eq 'fold') { push @folded, $snippet }
+    elsif ($resolution eq 'clear' || $resolution eq 'overlap' || $resolution eq 'covered') {
+      _matched_lines(\%ignored_lines, $snippet->{sline}, $snippet->{eline}, 1);
+    }
+  }
+
+  for my $match (@$match_rows) {
+    if ($match->{license} eq '') {
+      next if $ignored_lines{$match->{sline}} && $ignored_lines{$match->{eline}};
+      next if $matched_lines{$match->{sline}};
+    }
+    _matched_lines(\%matched_lines, $match->{sline}, $match->{eline}, 1);
+
+    next unless my $license = $resolve_license->($match->{spdx}, $match->{license}, $match->{catch_all});
+    push @findings,
+      {
+      license => $license,
+      risk    => $match->{risk},
+      flags   => _flags($match, ''),
+      sline   => $match->{sline},
+      eline   => $match->{eline}
+      };
+  }
+
+  # Folded snippets contribute their inferred license, just like a real match would
+  for my $snippet (@folded) {
+    next unless my $license = $resolve_license->($snippet->{pspdx}, $snippet->{plicense}, $snippet->{pcatch_all});
+    push @findings,
+      {
+      license => $license,
+      risk    => $snippet->{prisk},
+      flags   => _flags($snippet, 'p'),
+      sline   => $snippet->{sline},
+      eline   => $snippet->{eline}
+      };
+  }
+
+  return \@findings;
+}
+
+# Fetch the classified snippet rows and non-ignored pattern-match rows for a batch of matched_files ids,
+# grouped by file id. Batching (WHERE file = ANY) turns the two queries-per-file into two queries per
+# chunk, which is the dominant cost of report generation on large packages.
+sub file_license_rows ($db, $file_ids) {
+  my (%snippets, %matches);
+  return (\%snippets, \%matches) unless @$file_ids;
+
+  my $snippet_sql = qq{
+    SELECT f.file, f.sline, f.eline, f.resolution, $LEGAL_SNIPPET_SQL AS license, s.like_pattern, s.likelyness,
+           p.spdx AS pspdx, p.license AS plicense, p.risk AS prisk, p.catch_all AS pcatch_all,
+           p.trademark AS ptrademark, p.patent AS ppatent, p.export_restricted AS pexport_restricted,
+           p.cla AS pcla, p.eula AS peula
+    FROM file_snippets f JOIN snippets s ON f.snippet = s.id JOIN matched_files mf ON mf.id = f.file
+      LEFT JOIN license_patterns p ON s.like_pattern = p.id
+    WHERE f.file = ANY(?) AND s.classified = true
+  };
+  push @{$snippets{$_->{file}}}, $_ for $db->query($snippet_sql, $file_ids)->hashes->each;
+
+  my $match_sql = qq{
+    SELECT m.*, p.spdx, p.license, p.risk, p.catch_all, p.trademark, p.patent, p.export_restricted, p.cla, p.eula
+    FROM pattern_matches m LEFT JOIN license_patterns p ON m.pattern = p.id
+    WHERE m.file = ANY(?) AND ignored = false ORDER BY p.license, p.id DESC
+  };
+  push @{$matches{$_->{file}}}, $_ for $db->query($match_sql, $file_ids)->hashes->each;
+
+  return (\%snippets, \%matches);
+}
+
+# Extract the set flags from a match/snippet row (the fold path uses "p"-prefixed column aliases)
+sub _flags ($row, $prefix) {
+  return [grep { $row->{"$prefix$_"} } @LICENSE_FLAGS];
+}
+
+sub _matched_lines ($matched_lines, $start, $end, $value) {
+  for (my $i = $start; $i <= $end; $i++) {
+    $matched_lines->{$i} ||= $value;
+  }
+}
+
+# Verbatim or not at all: what a match happened to cover is evidence, and printing it here would count a
+# fragment as a resolved license
+sub license_terms ($patterns, $licenses) {
+  my $curated = $patterns->full_license_texts($licenses);
+
+  my %terms;
+  for my $license (@$licenses) {
+    my @parts;
+
+    # An expression needs every identifier it names, exceptions included
+    my $atoms = spdx_identifiers($license);
+    for my $atom (@$atoms) {
+      next unless defined(my $text = license_text($atom));
+      push @parts, [$atom, $text];
+    }
+
+    # The identifiers have to be the whole expression: printing MIT alone for "MIT AND Vendor-Thing-1.0"
+    # leaves half the terms out
+    my $complete = @$atoms && @parts == @$atoms && spdx_only_expression($license);
+
+    # A text curated against the whole expression is authoritative where the identifiers fall short
+    if (!$complete && defined $curated->{$license}) {
+      @parts    = ([$license, $curated->{$license}]);
+      $complete = 1;
+    }
+
+    my $gap
+      = @parts  ? 'only part of the expression could be resolved'
+      : @$atoms ? 'no bundled text for the identifier'
+      :           'no SPDX identifier, no full text curated';
+    $terms{$license} = {parts => \@parts, complete => $complete, gap => $gap};
+  }
+
+  return \%terms;
 }
 
 1;

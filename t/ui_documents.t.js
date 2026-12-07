@@ -30,13 +30,13 @@ t.test('Cavil UI - report documents', skipUnlessOnline, async t => {
       await row.locator('.report-documents-control').first().waitFor();
       t.same(
         await row.locator('.report-documents-control').allInnerTexts(),
-        ['SBOM (spdx.json)', 'Notice (txt)', 'Dossier (md)'],
+        ['SBOM (spdx.json)', 'Notice (txt)', 'DEP-5 (txt)', 'Dossier (md)'],
         'one control per document, labelled with the file it gets'
       );
       t.equal(await row.locator('a[download]').count(), 0, 'nothing built yet');
       t.equal(
         await row.locator('button i.fa-file-circle-plus').count(),
-        3,
+        4,
         'each says so with its icon, rather than leaving it to the missing size'
       );
       t.equal(await row.locator('.report-documents-note').count(), 0, 'and nothing else');
@@ -53,7 +53,7 @@ t.test('Cavil UI - report documents', skipUnlessOnline, async t => {
       t.equal(await dossier.getAttribute('aria-busy'), 'true', 'its row reports itself busy');
       t.ok(await dossier.isDisabled(), 'and cannot be clicked again');
       t.equal(await row.locator('i.fa-spin').count(), 1, 'no other row spins');
-      t.equal(await row.locator('button i.fa-file-circle-plus').count(), 2, 'its icon is now the spinner');
+      t.equal(await row.locator('button i.fa-file-circle-plus').count(), 3, 'its icon is now the spinner');
 
       await drain();
       const link = row.locator('a[download]');
@@ -64,13 +64,9 @@ t.test('Cavil UI - report documents', skipUnlessOnline, async t => {
         'it is now a link, and the only one'
       );
       t.match(await row.locator('.report-documents-size').innerText(), /^[\d.]+\s?\w+$/, 'with its size beside it');
-      t.equal(await row.locator('button.report-documents-control').count(), 2, 'the others still wait to be asked');
-      t.equal(
-        await row.locator('a[download] i.fa-download').count(),
-        1,
-        'the ready one shows the download icon'
-      );
-      t.equal(await row.locator('button i.fa-file-circle-plus').count(), 2, 'the others still the generate icon');
+      t.equal(await row.locator('button.report-documents-control').count(), 3, 'the others still wait to be asked');
+      t.equal(await row.locator('a[download] i.fa-download').count(), 1, 'the ready one shows the download icon');
+      t.equal(await row.locator('button i.fa-file-circle-plus').count(), 3, 'the others still the generate icon');
 
       const download = page.waitForEvent('download');
       await link.click();
@@ -81,13 +77,14 @@ t.test('Cavil UI - report documents', skipUnlessOnline, async t => {
       const row = page.locator('#report-documents');
       await row.locator('button.report-documents-control', {hasText: 'SBOM'}).click();
       await row.locator('button.report-documents-control', {hasText: 'Notice'}).click();
+      await row.locator('button.report-documents-control', {hasText: 'DEP-5'}).click();
       await t.resolves(
-        page.waitForFunction(() => document.querySelectorAll('#report-documents i.fa-spin').length === 2),
-        'both rows spin'
+        page.waitForFunction(() => document.querySelectorAll('#report-documents i.fa-spin').length === 3),
+        'all three rows spin'
       );
 
       await drain();
-      await page.waitForFunction(() => document.querySelectorAll('#report-documents a[download]').length === 3, null, {
+      await page.waitForFunction(() => document.querySelectorAll('#report-documents a[download]').length === 4, null, {
         timeout: 60000
       });
       await t.resolves(
@@ -99,7 +96,7 @@ t.test('Cavil UI - report documents', skipUnlessOnline, async t => {
       await page.reload();
       await page.waitForSelector('#license-chart');
       await row.locator('a[download]').first().waitFor();
-      t.equal(await row.locator('a[download]').count(), 3, 'all downloads are there after a reload');
+      t.equal(await row.locator('a[download]').count(), 4, 'all downloads are there after a reload');
     });
 
     t.test('Console errors', t => {

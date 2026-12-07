@@ -4,6 +4,7 @@
 package Cavil::Declarations::Debian;
 use Mojo::Base -base, -signatures;
 
+use Exporter 'import';
 use Cavil::Licenses 'lic';
 use Cavil::Util qw(@SPDX_EXCEPTIONS @SPDX_LICENSES);
 use List::Util  qw(uniq);
@@ -14,13 +15,15 @@ my %DEP5
   = (cc0 => 'CC0-1.0', expat => 'MIT', perl => '(Artistic-1.0-Perl OR GPL-1.0-or-later)', python => 'Python-2.0');
 my %LICENSES = map { lc($_) => $_ } @SPDX_LICENSES;
 
+our @EXPORT_OK = qw(dep5_blocks dep5_expression dep5_terms);
+
 # The copyright file is the license evidence, the rest comes from its siblings
 sub file   ($self) {qr{(?:^|/)debian/copyright$}}
 sub format ($self) {'debian'}
 
 sub parse ($self, $file) {
   my $info       = {};
-  my @paragraphs = _paragraphs($file->slurp);
+  my @paragraphs = map { $_->[0] } dep5_blocks($file->slurp);
   if (defined(my $license = _claim(@paragraphs))) {
     $info->{license} = $license;
     my %texts = _texts(@paragraphs);
@@ -55,11 +58,49 @@ sub _claim (@paragraphs) {
   my @spdx = map { _expression($_) } @synopses;
   return join ' and ', @synopses if grep { !defined } @spdx;
   my $lic = lic(join ' AND ', map {"($_)"} @spdx);
-  return join ' and ', @synopses unless $lic->is_valid;
-  return lic(join ' AND ', sort +uniq @{$lic->canonicalize->terms})->to_string;
+  return $lic->is_valid ? _normal($lic) : join ' and ', @synopses;
+}
+
+# The inverse of the claim, checked by reading it back, so a draft never says something Cavil would read differently
+sub dep5_expression ($spdx) {
+  my $lic = lic($spdx);
+  return undef unless $lic->is_valid && length "$lic";
+  my (@and, @or);
+  for my $term (uniq @{$lic->canonicalize->terms}) {
+    my $tree = lic($term)->tree;
+    if ($tree->{op}) { push @or, _dep5_tree($tree) // return undef }
+    else             { push @and, _dep5_term($tree->{license}) }
+  }
+  my $dep5 = join ', and ', @or, @and ? join(' and ', @and) : ();
+  my $back = _claim({format => 1, license => $dep5});
+  return defined $back && $back eq _normal($lic) ? $dep5 : undef;
+}
+
+sub _dep5_term ($leaf) {
+  my ($license, $exception) = split / WITH /, $leaf;
+  if    ($license eq 'MIT')               { $license = 'Expat' }
+  elsif ($license eq 'CC0-1.0')           { $license = 'CC0' }
+  elsif ($license =~ /^BSD-(\d)-Clause$/) { $license = "BSD-$1-clause" }
+  elsif ($license =~ /^ZPL-([\d.]+)$/)    { $license = "Zope-$1" }
+  elsif ($license =~ /^([AL]?GPL|GFDL)-(\d+)\.(\d+)(-no-invariants)?-(only|or-later)$/) {
+    $license = $1 . ($4 ? '-NIV' : '') . "-$2" . ($3 ? ".$3" : '') . ($5 eq 'or-later' ? '+' : '');
+  }
+  return $license unless defined $exception;
+  my ($keyword) = $exception =~ /^(.+?)-exception(?:-[\d.]+)?$/i;
+  $keyword = $exception unless defined $keyword && (_exception($keyword, $license) // '') eq $exception;
+  return "$license with $keyword exception";
+}
+
+# DEP-5 can only say "A or B and C" and "A or B, and C", so an "and" nested inside an "or" has to be plain
+sub _dep5_tree ($tree, $or = 1) {
+  return _dep5_term($tree->{license}) unless my $op = $tree->{op};
+  return undef if $op eq 'or' && !$or;
+  my @sides = map { _dep5_tree($tree->{$_}, $op eq 'or') // return undef } qw(left right);
+  return join " $op ", @sides;
 }
 
 sub _exception ($keyword, $name) {
+  return $_ for grep { lc eq lc $keyword } @SPDX_EXCEPTIONS;
   my @ids = grep {/^\Q$keyword\E-exception(?:-[\d.]+)?$/i} @SPDX_EXCEPTIONS;
   return $ids[0] if @ids == 1;
   my ($major)   = $name =~ /-(\d+)/;
@@ -105,18 +146,23 @@ sub _license ($name) {
   return _ref($name);
 }
 
-sub _paragraphs ($text) {
-  my @paragraphs;
-  for my $block (split /\n\s*\n/, $text) {
+sub _normal ($lic) { lic(join ' AND ', sort +uniq @{$lic->canonicalize->terms})->to_string }
+
+# Each paragraph as its fields and its text, for copying a paragraph verbatim
+sub dep5_blocks ($text) {
+  my @blocks;
+  for my $block (split /\n\s*\n/, $text =~ s/\r\n/\n/gr) {
     my ($fields, $name) = ({});
-    for my $line (split /\r?\n/, $block) {
+    for my $line (split /\n/, $block) {
       if    ($line =~ /^([^\s:#][^:]*):[ \t]*(.*)$/) { $fields->{$name = lc $1} = $2 }
       elsif (defined $name && $line =~ /^\s/)        { $fields->{$name} .= "\n$line" }
     }
-    push @paragraphs, $fields if %$fields;
+    push @blocks, [$fields, "$block\n"] if %$fields;
   }
-  return @paragraphs;
+  return @blocks;
 }
+
+sub dep5_terms ($synopsis) { split /\s*,\s*(?:and|or)\s+|\s+(?:and|or)\s+/i, $synopsis }
 
 sub _ref ($name) {
   return $name if $name =~ /^LicenseRef-[A-Za-z0-9.-]+$/;
@@ -133,7 +179,7 @@ sub _texts (@paragraphs) {
     my $synopsis = _synopsis($value);
     my $text     = join "\n", map { my $line = s/^\s//r; $line eq '.' ? '' : $line } @lines;
     $texts{_ref($synopsis)} = $text if length trim($text) && $synopsis !~ /,|\s(?:and|or)\s/i;
-    for my $term (split /\s*,\s*(?:and|or)\s+|\s+(?:and|or)\s+/i, $synopsis) {
+    for my $term (dep5_terms($synopsis)) {
       $texts{_ref($_)} //= $_ for $term, $term =~ /^(\S+)/;
     }
   }

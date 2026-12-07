@@ -4,6 +4,7 @@
 package Cavil::Test;
 use Mojo::Base -base, -signatures;
 
+use Archive::Tar;
 use Cavil::Util qw(SNIPPET_SCORE_VERSION);
 use Mojo::File  qw(path tempdir);
 use Mojo::JSON  qw(from_json to_json);
@@ -187,7 +188,7 @@ sub go_vendor_fixtures ($self, $app) {
   my $legal_bot = path(__FILE__)->dirname->dirname->dirname->child('legal-bot');
   $_->copy_to($checkout->child($_->basename)) for $legal_bot->child(@src)->list->each;
 
-  return _imported_package($app, 'go-vendor', 'b6d767d2f8ed5d21a44b0e5886680cb9');
+  return $self->imported_package($app, 'go-vendor', 'b6d767d2f8ed5d21a44b0e5886680cb9');
 }
 
 # Debian packaging whose license claim names licenses SPDX does not know, with and without a text for them
@@ -198,6 +199,8 @@ sub spdx_debian_fixtures ($self, $app) {
   $dir->child('changelog')->spew("debian-refs (1.0-1) unstable; urgency=medium\n");
   $dir->child('copyright')->spew(<<'EOF');
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Files-Excluded: vendor/*
+ *.min.js
 
 Files: *
 License: BSD-3-clause and pycrypto
@@ -205,16 +208,55 @@ License: BSD-3-clause and pycrypto
 Files: data/*
 License: public-domain
 
+Files: debian/*
+Copyright: 2024 Fixture Packager
+License: GPL-2+
+
 License: pycrypto
  Distribute and use freely.
  .
  --amk
+
+License: GPL-2+
+ The packaging license text.
 EOF
 
-  return _imported_package($app, 'debian-refs', $md5);
+  # The upstream tarball an OBS Debian checkout carries beside debian/, with a vendored component under its own
+  # license file and file names the paths in the draft have to survive
+  my $mit      = "/* Permission is hereby granted under the Debian Fixture License */\n";
+  my %upstream = (
+    'src/a.c'               => "/* Copyright (c) 2020 Fixture Upstream */\n$mit",
+    'src/b.c'               => "/* Copyright (c) 2020 Fixture Upstream */\n$mit",
+    'a/1.c'                 => $mit,
+    'a/0/b.c'               => "/* Copyright (c) 2001 Zero Holder */\n$mit",
+    "include/\xc3\xbcber.h" => $mit,
+    'include/uapi.h'        =>
+      "/* Copyright (c) 2021 Fixture Kernel Authors */\n/* Licensed under the Debian Fixture GPL with the syscall note */\n",
+    'doc/guide.txt'           => "Parts are licensed under the Debian Fixture GPL with the syscall note.\n",
+    'third_party/bar/COPYING' => "Licensed under the Debian Fixture GPL version 3\n",
+    'third_party/bar/x.c'     => "int x;\n",
+    'LICENSE'                 => "Licensed under the Debian Fixture Apache terms\n"
+  );
+  my $tar = Archive::Tar->new;
+  $tar->add_data("debian-refs-1.0/$_", $upstream{$_}) for sort keys %upstream;
+  $tar->write($dir->sibling('debian-refs_1.0.orig.tar.gz')->to_string, COMPRESS_GZIP);
+
+  my $pkg_id  = $self->imported_package($app, 'debian-refs', $md5);
+  my %phrases = (
+    'Permission is hereby granted under the Debian Fixture License' => 'MIT',
+    'Licensed under the Debian Fixture GPL with the syscall note'   => 'GPL-2.0-only WITH Linux-syscall-note',
+    'Licensed under the Debian Fixture Apache terms'                => 'Apache-2.0',
+    'Licensed under the Debian Fixture GPL version 3'               => 'GPL-3.0-only'
+  );
+  for my $pattern (sort keys %phrases) {
+    $app->patterns->create(pattern => $pattern, license => $phrases{$pattern});
+    $app->pg->db->query('UPDATE license_patterns SET spdx = $1 WHERE license = $1', $phrases{$pattern});
+  }
+
+  return $pkg_id;
 }
 
-sub _imported_package ($app, $name, $md5) {
+sub imported_package ($self, $app, $name, $md5) {
   my $db     = $app->pg->db;
   my $usr_id = $db->select('bot_users', 'id', {login => 'test_bot'})->hash->{id}
     // $db->insert('bot_users', {login => 'test_bot'}, {returning => 'id'})->hash->{id};
@@ -240,7 +282,7 @@ sub multiarchive_fixtures ($self, $app) {
   my $legal_bot = path(__FILE__)->dirname->dirname->dirname->child('legal-bot');
   $_->copy_to($checkout->child($_->basename)) for $legal_bot->child(@src)->list->each;
 
-  return _imported_package($app, 'multiarchive', 'c4ca4238a0b923820dcc509a6f75849b');
+  return $self->imported_package($app, 'multiarchive', 'c4ca4238a0b923820dcc509a6f75849b');
 }
 
 # Most tests predate automatic acceptance of low-risk packages being on by default. Settings passed to the
@@ -505,7 +547,7 @@ JS
 </html>
 HTML
 
-  my $pkg_id = _imported_package($app, 'line-shift', $md5);
+  my $pkg_id = $self->imported_package($app, 'line-shift', $md5);
 
   # Deliberately a phrase no other fixture contains, so adding this package cannot change what any
   # other report finds

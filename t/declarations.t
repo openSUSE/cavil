@@ -6,7 +6,8 @@ use Mojo::Base -strict, -signatures;
 use Test::More;
 use Mojo::File qw(curfile tempdir);
 use Cavil::Checkout;
-use Cavil::Declarations qw(is_root_file single_root);
+use Cavil::Declarations         qw(is_root_file single_root);
+use Cavil::Declarations::Debian qw(dep5_expression);
 
 my $TMP = tempdir;
 
@@ -134,6 +135,7 @@ subtest 'Debian' => sub {
     'GPL-2+ with Font exception'               => 'GPL-2.0-or-later WITH Font-exception-2.0',
     'GPL-3+ with Autoconf exception'           => 'GPL-3.0-or-later WITH Autoconf-exception-3.0',
     'GPL-3+ with GCC exception'                => 'GPL-3.0-or-later WITH GCC-exception-3.1',
+    'GPL-2+ with Linux-syscall-note exception' => 'GPL-2.0-or-later WITH Linux-syscall-note',
     'GPL-2+ with OpenSSL exception'            => 'LicenseRef-gpl-2-or-later-with-openssl-exception',
     'LicenseRef-foo and MIT'                   => 'LicenseRef-foo AND MIT',
     'GPL version 2'                            => 'GPL version 2',
@@ -193,6 +195,30 @@ subtest 'Debian' => sub {
     ->{declarations}[0]{license}, undef, 'free-form file makes no claim';
   is tree('debian-late-format', {'debian/copyright' => "Upstream: foo\n\nFormat: dep5\nLicense: MIT\n"})
     ->{declarations}[0]{license}, undef, 'format field only counts in the header';
+};
+
+subtest 'DEP-5 short names' => sub {
+  my %dep5 = (
+    'MIT'                                           => 'Expat',
+    'CC0-1.0'                                       => 'CC0',
+    'GPL-2.0-only'                                  => 'GPL-2',
+    'GPL-2.0+'                                      => 'GPL-2+',
+    'LGPL-2.1-or-later'                             => 'LGPL-2.1+',
+    'GFDL-1.3-no-invariants-or-later'               => 'GFDL-NIV-1.3+',
+    'BSD-3-Clause'                                  => 'BSD-3-clause',
+    'ZPL-2.1'                                       => 'Zope-2.1',
+    'Apache-2.0'                                    => 'Apache-2.0',
+    'LicenseRef-foo'                                => 'LicenseRef-foo',
+    'GPL-2.0-or-later WITH Classpath-exception-2.0' => 'GPL-2+ with Classpath exception',
+    'GPL-2.0-only WITH Linux-syscall-note'          => 'GPL-2 with Linux-syscall-note exception',
+    '(MIT OR Apache-2.0) AND BSD-3-Clause'          => 'Apache-2.0 or Expat, and BSD-3-clause',
+    'MIT OR (Apache-2.0 AND BSD-2-Clause)'          => 'Apache-2.0 and BSD-2-clause or Expat'
+  );
+  is dep5_expression($_),                                              $dep5{$_}, "$_ is $dep5{$_}" for sort keys %dep5;
+  is dep5_expression('MIT OR (Apache-2.0 AND (BSD-2-Clause OR ISC))'), undef,     'nesting DEP-5 cannot express';
+  is dep5_expression('not a license'),                                 undef,     'not SPDX';
+  is dep5_expression('MIT AND MIT'),                                   'Expat',   'a license once';
+  is dep5_expression(''),                                              undef,     'empty';
 };
 
 subtest 'ObsPrj' => sub {

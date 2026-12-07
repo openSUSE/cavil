@@ -206,6 +206,17 @@ subtest 'API keys' => sub {
       ->content_like(qr/^Completeness$/m)
       ->content_like(qr/^Copyright \(C\) 2008-2017, Sebastian Riedel and others\.$/m);
 
+    $t->get_ok('/api/v1/documents/1/dep5' => {Authorization => "Bearer $key"})
+      ->status_is(408)
+      ->content_is('being generated');
+    $t->app->minion->perform_jobs;
+    $t->get_ok('/api/v1/documents/1/dep5' => {Authorization => "Bearer $key"})
+      ->status_is(200)
+      ->content_type_is('text/plain')
+      ->header_is('Content-Disposition' => 'attachment; filename="1.copyright"')
+      ->content_like(qr{^Format: https://www\.debian\.org/doc/packaging-manuals/copyright-format/1\.0/$}m)
+      ->content_like(qr/^License: Apache-2\.0$/m);
+
     # And the SBOM is reachable under the generic route too
     $t->get_ok('/api/v1/documents/1/spdx' => {Authorization => "Bearer $key"})
       ->status_is(200)

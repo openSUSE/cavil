@@ -45,6 +45,15 @@ use constant DOCUMENTS => [
     stamp => 'report_stamp'
   },
   {
+    key   => 'dep5',
+    file  => '.report.dep5.txt.gz',
+    name  => 'copyright',
+    label => 'DEP-5 (txt)',
+    type  => 'text/plain',
+    gzip  => 1,
+    stamp => 'report_stamp'
+  },
+  {
     key   => 'dossier',
     file  => '.report.dossier.md.gz',
     name  => 'dossier.md',

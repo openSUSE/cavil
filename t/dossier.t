@@ -102,11 +102,11 @@ sub dossier () {
 subtest 'Built on its own' => sub {
   $t->post_ok('/documents/1/dossier')
     ->status_is(200)
-    ->json_is('/documents/2/key'   => 'dossier')
-    ->json_is('/documents/2/state' => 'building')
+    ->json_is('/documents/3/key'   => 'dossier')
+    ->json_is('/documents/3/state' => 'building')
     ->json_is('/documents/0/state' => 'none');
   $app->minion->perform_jobs;
-  $t->get_ok('/reviews/report_state/1')->status_is(200)->json_is('/documents/documents/2/state' => 'ready');
+  $t->get_ok('/reviews/report_state/1')->status_is(200)->json_is('/documents/documents/3/state' => 'ready');
   ok !-e $app->packages->document_path(1, 'spdx'), 'no SBOM was built along with it';
   $t->get_ok('/documents/1/dossier')
     ->status_is(200)
@@ -296,13 +296,13 @@ subtest 'A note or a decision elsewhere makes the dossier stale, and only it is 
   $app->packages->remove_documents(1);
   $t->post_ok("/documents/1/$_")->status_is(200) for qw(spdx dossier);
   $app->minion->perform_jobs;
-  $t->get_ok('/reviews/report_state/1')->json_is('/documents/documents/2/state' => 'ready');
+  $t->get_ok('/reviews/report_state/1')->json_is('/documents/documents/3/state' => 'ready');
   my $spdx  = $app->packages->document_path(1, 'spdx');
   my $mtime = (stat $spdx)[9];
   sleep 1;
 
   my $note = $app->notes->add(1, 'perl-Mojolicious', $lawyer, 'FRESH_NOTE_MARKER', 0, 0);
-  $t->get_ok('/reviews/report_state/1')->json_is('/documents/documents/2/state' => 'none');
+  $t->get_ok('/reviews/report_state/1')->json_is('/documents/documents/3/state' => 'none');
   $t->get_ok('/documents/1/dossier')->status_is(408)->content_is('being generated');
   $app->minion->perform_jobs;
   like dossier(), qr/FRESH_NOTE_MARKER/, 'the new note is in the rebuilt dossier';
@@ -317,25 +317,25 @@ subtest 'A note or a decision elsewhere makes the dossier stale, and only it is 
 
   $app->notes->remove($note->{id});
   my $note2 = $app->notes->add(1, 'perl-Mojolicious', $lawyer, 'PIN_ME', 0, 0);
-  $t->get_ok('/reviews/report_state/1')->json_is('/documents/documents/2/state' => 'none');
+  $t->get_ok('/reviews/report_state/1')->json_is('/documents/documents/3/state' => 'none');
   $t->post_ok('/documents/1/dossier')->status_is(200);
   $app->minion->perform_jobs;
   unlike dossier(), qr/FRESH_NOTE_MARKER/, 'a deleted note is gone again';
 
   $app->packages->set_tags(1, ['needs-legal']);
-  $t->get_ok('/reviews/report_state/1')->json_is('/documents/documents/2/state' => 'none');
+  $t->get_ok('/reviews/report_state/1')->json_is('/documents/documents/3/state' => 'none');
   $t->post_ok('/documents/1/dossier')->status_is(200);
   $app->minion->perform_jobs;
   like dossier(), qr/^Tags: needs-legal$/m, 'so does a change to the package itself';
 
   $app->notes->set_pinned($note2->{id}, 1);
-  $t->get_ok('/reviews/report_state/1')->json_is('/documents/documents/2/state' => 'none');
+  $t->get_ok('/reviews/report_state/1')->json_is('/documents/documents/3/state' => 'none');
   $t->post_ok('/documents/1/dossier')->status_is(200);
   $app->minion->perform_jobs;
   like dossier(), qr/^## Note #$note2->{id} .*\[pinned\]/m, 'so does pinning a note';
 
   $db->update('bot_packages', {state => 'acceptable'}, {id => 1});
-  $t->get_ok('/reviews/report_state/1')->json_is('/documents/documents/2/state' => 'none');
+  $t->get_ok('/reviews/report_state/1')->json_is('/documents/documents/3/state' => 'none');
   $t->post_ok('/documents/1/dossier')->status_is(200);
   $app->minion->perform_jobs;
   like dossier(), qr/^State: acceptable$/m, 'and a decision on the package itself';
@@ -344,7 +344,7 @@ subtest 'A note or a decision elsewhere makes the dossier stale, and only it is 
   $app->minion->perform_jobs;
 
   $db->update('bot_packages', {result => 'Changed my mind'}, {id => 2});
-  $t->get_ok('/reviews/report_state/1')->json_is('/documents/documents/2/state' => 'none');
+  $t->get_ok('/reviews/report_state/1')->json_is('/documents/documents/3/state' => 'none');
   $t->post_ok('/documents/1/dossier')->status_is(200);
   $app->minion->perform_jobs;
   like dossier(), qr/^  Result: Changed my mind$/m, 'a changed decision on another version too';
@@ -360,7 +360,7 @@ subtest 'Every re-analysis makes the documents count as missing' => sub {
   $app->packages->analyze(1);
   $app->minion->perform_jobs;
   ok !$app->packages->has_document(1, $_), "$_ counts as missing" for qw(spdx dossier);
-  $t->get_ok('/reviews/report_state/1')->json_is('/documents/documents/2/state' => 'none');
+  $t->get_ok('/reviews/report_state/1')->json_is('/documents/documents/3/state' => 'none');
 
   $t->post_ok('/documents/1/dossier')->status_is(200);
   $app->minion->perform_jobs;

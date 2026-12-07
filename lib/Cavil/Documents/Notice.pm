@@ -1,11 +1,12 @@
 # SPDX-FileCopyrightText: SUSE LLC
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-package Cavil::Notice;
+package Cavil::Documents::Notice;
 use Mojo::Base -base, -signatures;
 
-use Cavil::Util qw(document_writer license_text spdx_identifiers spdx_only_expression);
-use Mojo::Util  qw(encode);
+use Cavil::ReportUtil qw(license_terms);
+use Cavil::Util       qw(document_writer);
+use Mojo::Util        qw(encode);
 
 use constant RULE  => '=' x 78;
 use constant MINOR => '-' x 78;
@@ -24,7 +25,7 @@ sub generate_to_file ($self, $id, $file, $stamp = undef) {
   my $out = sub (@text) { $handle->print(encode('UTF-8', join '', @text)) };
 
   my $licenses = $reports->licenses_present($id);
-  my $terms    = _terms($app->patterns, $licenses);
+  my $terms    = license_terms($app->patterns, $licenses);
 
   _header($out, $pkg, $version);
   _completeness($out, $licenses, $terms);
@@ -126,42 +127,6 @@ sub _unattributed ($out, $reports, $id) {
       $out->("$copyright\n");
     }
   );
-}
-
-# Verbatim or not at all: what a match happened to cover is evidence, and printing it here would count a
-# fragment as a resolved license
-sub _terms ($patterns, $licenses) {
-  my $curated = $patterns->full_license_texts($licenses);
-
-  my %terms;
-  for my $license (@$licenses) {
-    my @parts;
-
-    # An expression needs every identifier it names, exceptions included
-    my $atoms = spdx_identifiers($license);
-    for my $atom (@$atoms) {
-      next unless defined(my $text = license_text($atom));
-      push @parts, [$atom, $text];
-    }
-
-    # The identifiers have to be the whole expression: printing MIT alone for "MIT AND Vendor-Thing-1.0"
-    # leaves half the terms out
-    my $complete = @$atoms && @parts == @$atoms && spdx_only_expression($license);
-
-    # A text curated against the whole expression is authoritative where the identifiers fall short
-    if (!$complete && defined $curated->{$license}) {
-      @parts    = ([$license, $curated->{$license}]);
-      $complete = 1;
-    }
-
-    my $gap
-      = @parts  ? 'only part of the expression could be resolved'
-      : @$atoms ? 'no bundled text for the identifier'
-      :           'no SPDX identifier, no full text curated';
-    $terms{$license} = {parts => \@parts, complete => $complete, gap => $gap};
-  }
-
-  return \%terms;
 }
 
 sub _indent ($text) {

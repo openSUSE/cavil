@@ -214,6 +214,7 @@
         <pre>
 <strong>SBOM</strong>     a list of the software and its licenses, in a standard format
 <strong>Notice</strong>   the licenses and copyright lines found, to pass on with the software
+<strong>DEP-5</strong>    a first draft of the debian/copyright file for a Debian package
 <strong>Dossier</strong>  all of the report's evidence in one file, to give to an AI assistant</pre>
       </div>
     </HelpDialog>

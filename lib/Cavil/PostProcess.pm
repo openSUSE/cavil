@@ -172,7 +172,7 @@ sub _process_markup_file ($self, $source, $destination) {
 
 # Translate line numbers in the ".processed" copy of a file back into line numbers in the
 # original. The indexer only ever scans the processed copy, so every sline/eline in the database
-# is a position in that copy - but Cavil::SPDX reports the file under its original name, and
+# is a position in that copy - but Cavil::Documents::SPDX reports the file under its original name, and
 # post-processing moves lines around (long lines are wrapped, markup is stripped to its text).
 #
 # Post-processing only ever expands a file and is deterministic, so the mapping is replayed from

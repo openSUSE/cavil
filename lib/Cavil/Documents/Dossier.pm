@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: SUSE LLC
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-package Cavil::Dossier;
+package Cavil::Documents::Dossier;
 use Mojo::Base -base, -signatures;
 
 use Cavil::Checkout;

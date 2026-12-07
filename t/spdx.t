@@ -9,7 +9,7 @@ use lib "$FindBin::Bin/lib";
 use Test::More;
 use Test::Mojo;
 use Cavil::Test;
-use Cavil::SPDX;
+use Cavil::Documents::SPDX;
 use Mojolicious::Lite;
 use Mojo::File qw(path tempfile);
 use Mojo::JSON qw(decode_json);
@@ -798,17 +798,21 @@ subtest 'Every document has its own download control state' => sub {
 
   # Earlier subtests left finished report jobs behind; a job that is done is not a job in flight
   $t->get_ok('/reviews/report_state/1')->status_is(200)->json_is('/documents/state', 'available');
-  is_deeply $states->('/documents/documents'), {spdx => 'none', notice => 'none', dossier => 'none'}, 'none built';
+  is_deeply $states->('/documents/documents'), {spdx => 'none', notice => 'none', dep5 => 'none', dossier => 'none'},
+    'none built';
   $t->get_ok('/reviews/meta/1')->status_is(200);
-  is_deeply $states->('/documents/documents'), {spdx => 'none', notice => 'none', dossier => 'none'}, 'same in meta';
+  is_deeply $states->('/documents/documents'), {spdx => 'none', notice => 'none', dep5 => 'none', dossier => 'none'},
+    'same in meta';
 
   $t->post_ok('/documents/1/spdx')->status_is(200);
-  is_deeply $states->('/documents'), {spdx => 'building', notice => 'none', dossier => 'none'}, 'only the SBOM builds';
+  is_deeply $states->('/documents'), {spdx => 'building', notice => 'none', dep5 => 'none', dossier => 'none'},
+    'only the SBOM builds';
 
   # Clicking twice (or two reviewers on the same report) costs one job between them, another document one of its own
   $t->post_ok('/documents/1/spdx')->status_is(200);
   $t->post_ok('/documents/1/notice')->status_is(200);
-  is_deeply $states->('/documents'), {spdx => 'building', notice => 'building', dossier => 'none'}, 'both build';
+  is_deeply $states->('/documents'), {spdx => 'building', notice => 'building', dep5 => 'none', dossier => 'none'},
+    'both build';
   my ($jobs, @queued) = ($minion->jobs({tasks => ['documents'], states => ['inactive']}));
   while (my $job = $jobs->next) { push @queued, $job->{args}[1] }
   is_deeply [sort @queued], ['notice', 'spdx'], 'one job per document';
@@ -816,16 +820,16 @@ subtest 'Every document has its own download control state' => sub {
   $minion->perform_jobs;
   is $minion->jobs({states => ['failed']})->total, 0, 'no failed jobs';
   $t->get_ok('/reviews/report_state/1')->status_is(200);
-  is_deeply $states->('/documents/documents'), {spdx => 'ready', notice => 'ready', dossier => 'none'},
+  is_deeply $states->('/documents/documents'), {spdx => 'ready', notice => 'ready', dep5 => 'none', dossier => 'none'},
     'what was asked for is ready, nothing else';
 
   my $state = $t->tx->res->json('/documents');
-  is_deeply [map { $_->{name} } @{$state->{documents}}], ['1.spdx.json', '1.NOTICE.txt', '1.dossier.md'],
+  is_deeply [map { $_->{name} } @{$state->{documents}}], ['1.spdx.json', '1.NOTICE.txt', '1.copyright', '1.dossier.md'],
     'every registered document is named for a download';
-  is_deeply [map { $_->{label} } @{$state->{documents}}], ['SBOM (spdx.json)', 'Notice (txt)', 'Dossier (md)'],
-    'and labelled for the report page';
+  is_deeply [map { $_->{label} } @{$state->{documents}}],
+    ['SBOM (spdx.json)', 'Notice (txt)', 'DEP-5 (txt)', 'Dossier (md)'], 'and labelled for the report page';
   is_deeply [map { $_->{url} } @{$state->{documents}}],
-    ['/documents/1/spdx', '/documents/1/notice', '/documents/1/dossier'], 'and linked';
+    ['/documents/1/spdx', '/documents/1/notice', '/documents/1/dep5', '/documents/1/dossier'], 'and linked';
 
   # The size is the one the download produces, which is the uncompressed report, not the file on disk
   my $path = $pkgs->document_path(1, 'spdx');

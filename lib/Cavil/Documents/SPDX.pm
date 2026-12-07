@@ -1,13 +1,13 @@
 # SPDX-FileCopyrightText: SUSE LLC
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-package Cavil::SPDX;
+package Cavil::Documents::SPDX;
 use Mojo::Base -base, -signatures;
 
 use Cavil::Checkout;
 use Cavil::Licenses qw(lic scancode_suggestion);
 use Cavil::PostProcess;
-use Cavil::ReportUtil qw($LEGAL_SNIPPET_SQL);
+use Cavil::ReportUtil qw(file_findings file_license_rows);
 use Cavil::Util       qw(decode_name document_writer fs_bytes read_lines @LICENSE_FLAGS);
 use Digest::SHA;
 use Mojo::JSON qw(encode_json);
@@ -500,13 +500,13 @@ sub generate_to_file ($self, $id, $file, $stamp = undef) {
   }
 
   # Emit the file components in chunks: license findings for a whole chunk are fetched in two batched
-  # queries (see _license_rows_by_file) instead of two per file, while the graph is still streamed one
+  # queries (see file_license_rows) instead of two per file, while the graph is still streamed one
   # element at a time and only one chunk of rows is held in memory
   my $file_num;
   my @ordered = sort keys %info;
   while (my @chunk = splice @ordered, 0, 1000) {
     my @file_ids = grep {defined} map { $matched_files->{$_} } @chunk;
-    my ($snippets_by_file, $matches_by_file) = _license_rows_by_file($db, \@file_ids);
+    my ($snippets_by_file, $matches_by_file) = file_license_rows($db, \@file_ids);
 
     for my $ufile (@chunk) {
       $file_num++;
@@ -517,7 +517,7 @@ sub generate_to_file ($self, $id, $file, $stamp = undef) {
       my $mfid = $matched_files->{$ufile};
       my $findings
         = $mfid
-        ? _file_licenses($snippets_by_file->{$mfid} // [], $matches_by_file->{$mfid} // [], $resolve_license)
+        ? file_findings($snippets_by_file->{$mfid} // [], $matches_by_file->{$mfid} // [], $resolve_license)
         : [];
 
       my $copyright = $copyrights_by_file{$real_name} // [];
@@ -652,94 +652,8 @@ sub generate_to_file ($self, $id, $file, $stamp = undef) {
   $tmp->move_to($file);
 }
 
-# Collect license findings for a single file from its pre-fetched snippet and match rows (fetched in
-# batches by the caller, see _license_rows_by_file), reusing the same snippet/keyword resolution the
-# report uses. Each finding carries the resolved license identifier, Cavil's risk and legal flags, and
-# the line range it was found on (for snippet evidence).
 # No built-in fallback, every identifier in a published SBOM is built from it
 sub _namespace ($self) { ($self->app->config->{spdx} // {})->{namespace} }
-
-sub _file_licenses ($snippet_rows, $match_rows, $resolve_license) {
-  my (@findings, @folded, %matched_lines, %ignored_lines, %similarity);
-
-  for my $snippet (@$snippet_rows) {
-    my $resolution = $snippet->{resolution} // '';
-    _matched_lines(\%ignored_lines, $snippet->{sline}, $snippet->{eline}, 1) unless $snippet->{license};
-    _matched_lines(\%similarity, $snippet->{sline}, $snippet->{eline},
-      [$snippet->{like_pattern}, $snippet->{likelyness}])
-      if $snippet->{like_pattern};
-    if    ($resolution eq 'fold') { push @folded, $snippet }
-    elsif ($resolution eq 'clear' || $resolution eq 'overlap' || $resolution eq 'covered') {
-      _matched_lines(\%ignored_lines, $snippet->{sline}, $snippet->{eline}, 1);
-    }
-  }
-
-  for my $match (@$match_rows) {
-    if ($match->{license} eq '') {
-      next if $ignored_lines{$match->{sline}} && $ignored_lines{$match->{eline}};
-      next if $matched_lines{$match->{sline}};
-    }
-    _matched_lines(\%matched_lines, $match->{sline}, $match->{eline}, 1);
-
-    next unless my $license = $resolve_license->($match->{spdx}, $match->{license}, $match->{catch_all});
-    push @findings,
-      {
-      license => $license,
-      risk    => $match->{risk},
-      flags   => _flags($match, ''),
-      sline   => $match->{sline},
-      eline   => $match->{eline}
-      };
-  }
-
-  # Folded snippets contribute their inferred license, just like a real match would
-  for my $snippet (@folded) {
-    next unless my $license = $resolve_license->($snippet->{pspdx}, $snippet->{plicense}, $snippet->{pcatch_all});
-    push @findings,
-      {
-      license => $license,
-      risk    => $snippet->{prisk},
-      flags   => _flags($snippet, 'p'),
-      sline   => $snippet->{sline},
-      eline   => $snippet->{eline}
-      };
-  }
-
-  return \@findings;
-}
-
-# Fetch the classified snippet rows and non-ignored pattern-match rows for a batch of matched_files ids,
-# grouped by file id. Batching (WHERE file = ANY) turns the two queries-per-file into two queries per
-# chunk, which is the dominant cost of report generation on large packages.
-sub _license_rows_by_file ($db, $file_ids) {
-  my (%snippets, %matches);
-  return (\%snippets, \%matches) unless @$file_ids;
-
-  my $snippet_sql = qq{
-    SELECT f.file, f.sline, f.eline, f.resolution, $LEGAL_SNIPPET_SQL AS license, s.like_pattern, s.likelyness,
-           p.spdx AS pspdx, p.license AS plicense, p.risk AS prisk, p.catch_all AS pcatch_all,
-           p.trademark AS ptrademark, p.patent AS ppatent, p.export_restricted AS pexport_restricted,
-           p.cla AS pcla, p.eula AS peula
-    FROM file_snippets f JOIN snippets s ON f.snippet = s.id JOIN matched_files mf ON mf.id = f.file
-      LEFT JOIN license_patterns p ON s.like_pattern = p.id
-    WHERE f.file = ANY(?) AND s.classified = true
-  };
-  push @{$snippets{$_->{file}}}, $_ for $db->query($snippet_sql, $file_ids)->hashes->each;
-
-  my $match_sql = qq{
-    SELECT m.*, p.spdx, p.license, p.risk, p.catch_all, p.trademark, p.patent, p.export_restricted, p.cla, p.eula
-    FROM pattern_matches m LEFT JOIN license_patterns p ON m.pattern = p.id
-    WHERE m.file = ANY(?) AND ignored = false ORDER BY p.license, p.id DESC
-  };
-  push @{$matches{$_->{file}}}, $_ for $db->query($match_sql, $file_ids)->hashes->each;
-
-  return (\%snippets, \%matches);
-}
-
-# Extract the set flags from a match/snippet row (the fold path uses "p"-prefixed column aliases)
-sub _flags ($row, $prefix) {
-  return [grep { $row->{"$prefix$_"} } @LICENSE_FLAGS];
-}
 
 # Line numbers are positions in the ".processed" copy that was scanned, so they translate back like
 # snippet ranges do; one that will not translate yields nothing rather than the wrong lines.
@@ -754,12 +668,6 @@ sub _file_purpose ($mime) {
   return 'documentation' if $mime =~ m{^text/html} || $mime =~ /pdf/;
   return 'source'        if $mime =~ m{^text/}     || $mime =~ m{^application/(?:javascript|json|xml)};
   return 'file';
-}
-
-sub _matched_lines ($matched_lines, $start, $end, $value) {
-  for (my $i = $start; $i <= $end; $i++) {
-    $matched_lines->{$i} ||= $value;
-  }
 }
 
 package _Graph;

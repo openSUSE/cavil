@@ -24,10 +24,11 @@ use Cavil::Model::APIKeys;
 use Cavil::Model::BotTokens;
 use Cavil::Model::AuditLog;
 use Cavil::Model::Snippets;
-use Cavil::Notice;
-use Cavil::Dossier;
+use Cavil::Documents::DEP5;
+use Cavil::Documents::Dossier;
+use Cavil::Documents::Notice;
+use Cavil::Documents::SPDX;
 use Cavil::OBS;
-use Cavil::SPDX;
 use Cavil::Status;
 use Cavil::Sync;
 use Scalar::Util 'weaken';
@@ -36,18 +37,23 @@ use Mojo::File qw(path);
 has classifier => sub { Cavil::Classifier->new };
 has git        => sub { Cavil::Git->new };
 has obs        => sub { Cavil::OBS->new };
-has notice     => sub ($self) {
-  my $notice = Cavil::Notice->new(app => $self);
+has dep5       => sub ($self) {
+  my $dep5 = Cavil::Documents::DEP5->new(app => $self);
+  weaken $dep5->{app};
+  return $dep5;
+};
+has notice => sub ($self) {
+  my $notice = Cavil::Documents::Notice->new(app => $self);
   weaken $notice->{app};
   return $notice;
 };
 has dossier => sub ($self) {
-  my $dossier = Cavil::Dossier->new(app => $self);
+  my $dossier = Cavil::Documents::Dossier->new(app => $self);
   weaken $dossier->{app};
   return $dossier;
 };
 has spdx => sub ($self) {
-  my $spdx = Cavil::SPDX->new(app => $self);
+  my $spdx = Cavil::Documents::SPDX->new(app => $self);
   weaken $spdx->{app};
   return $spdx;
 };
