@@ -29,18 +29,20 @@ sub parse ($self, $path, $content) {
     }
   }
 
-  # PURL uses PyPI's normalized package name.
+  return [$self->_component($name, $version, $license, $path)];
+}
+
+# PURL uses PyPI's normalized package name
+sub _component ($self, $name, $version, $license, $path) {
   (my $normalized = lc $name) =~ s/[-_.]+/-/g;
-  return [
-    {
-      type    => 'pypi',
-      name    => $name,
-      version => $version,
-      purl    => "pkg:pypi/$normalized\@$version",
-      license => $license,
-      source  => $path
-    }
-  ];
+  return {
+    type    => 'pypi',
+    name    => $name,
+    version => $version,
+    purl    => "pkg:pypi/$normalized\@$version",
+    license => $license,
+    source  => $path
+  };
 }
 
 1;

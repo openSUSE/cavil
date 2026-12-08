@@ -14,12 +14,15 @@ use Cavil::Bom::Detector::Go;
 use Cavil::Bom::Detector::Composer;
 use Cavil::Bom::Detector::Nuget;
 use Cavil::Bom::Detector::Rubygems;
+use Cavil::Bom::Detector::Hex;
+use Cavil::Bom::Detector::PypiVendor;
 
 has detectors => sub ($self) {
   [
-    Cavil::Bom::Detector::Npm->new,   Cavil::Bom::Detector::Cargo->new, Cavil::Bom::Detector::Pypi->new,
-    Cavil::Bom::Detector::Maven->new, Cavil::Bom::Detector::Go->new,    Cavil::Bom::Detector::Composer->new,
-    Cavil::Bom::Detector::Nuget->new, Cavil::Bom::Detector::Rubygems->new
+    Cavil::Bom::Detector::Npm->new,   Cavil::Bom::Detector::Cargo->new,    Cavil::Bom::Detector::Pypi->new,
+    Cavil::Bom::Detector::Maven->new, Cavil::Bom::Detector::Go->new,       Cavil::Bom::Detector::Composer->new,
+    Cavil::Bom::Detector::Nuget->new, Cavil::Bom::Detector::Rubygems->new, Cavil::Bom::Detector::Hex->new,
+    Cavil::Bom::Detector::PypiVendor->new
   ];
 };
 

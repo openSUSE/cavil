@@ -22,6 +22,11 @@ subtest 'Basename matching (path-independent)' => sub {
   ok $registry->matches('deep/node_modules.obscpio._/x/Cargo.toml'), 'cargo Cargo.toml under obscured dir';
   ok !$registry->matches('src/README.md'),                           'ignores unrelated files';
   ok !$registry->matches('src/package.json.bak'),                    'anchored to the real basename';
+  ok $registry->matches('deps/cowboy/hex_metadata.config'),          'hex hex_metadata.config';
+  ok $registry->matches('src/pip/_vendor/vendor.txt'),               'pip _vendor/vendor.txt';
+  ok !$registry->matches('requirements/vendor.txt'),                 'vendor.txt only inside _vendor/';
+  ok $registry->is_self_manifest('deps/cowboy/hex_metadata.config'), 'hex metadata describes its own package';
+  ok !$registry->is_self_manifest('_vendor/vendor.txt'),             'vendor.txt lists other packages';
 };
 
 subtest 'npm' => sub {
@@ -87,6 +92,30 @@ subtest 'pypi' => sub {
 
   is detect('x/pkg-1.0.dist-info/METADATA', 'pypi/expression.METADATA')->[0]{license}, 'MIT OR Apache-2.0',
     'PEP 639 License-Expression wins over classifiers';
+
+  # pip strips the dist-info directories of its vendored packages, vendor.txt is the only record left
+  my $vendored = detect('pip-26.2.2/src/pip/_vendor/vendor.txt', 'pypi/vendor.txt');
+  is_deeply [map { $_->{purl} } @$vendored],
+    [
+    'pkg:pypi/cachecontrol@0.14.4', 'pkg:pypi/packaging@26.2',
+    'pkg:pypi/requests@2.34.2',     'pkg:pypi/certifi@2026.10.19',
+    'pkg:pypi/urllib3@2.7.0',       'pkg:pypi/truststore@0.10.4'
+    ],
+    'pinned entries (indented, extras, markers, comments) parsed, unpinned and options skipped';
+  is_deeply $vendored->[0],
+    {
+    type    => 'pypi',
+    name    => 'CacheControl',
+    version => '0.14.4',
+    purl    => 'pkg:pypi/cachecontrol@0.14.4',
+    license => undef,
+    source  => 'pip-26.2.2/src/pip/_vendor/vendor.txt'
+    },
+    'name as written, normalized purl, no license';
+
+  my $old = "packaging==16.8\nsix==1.10.0\n";
+  is_deeply [map { $_->{purl} } @{$registry->detect_file('setuptools/_vendor/vendored.txt', \$old)}],
+    ['pkg:pypi/packaging@16.8', 'pkg:pypi/six@1.10.0'], 'older setuptools vendored.txt';
 };
 
 subtest 'maven' => sub {
@@ -191,6 +220,32 @@ subtest 'rubygems' => sub {
   my $rt = qq{Gem::Specification.new do |s|\n  s.license = "Ruby"\nend\n};
   is $registry->detect_file('vendor/jruby/lib/ruby/gems/shared/specifications/default/rake-10.1.0.gemspec', \$rt)
     ->[0]{purl}, 'pkg:gem/rake@10.1.0', 'a runtime default gem is detected';
+};
+
+subtest 'hex' => sub {
+  is_deeply detect('deps/cowboy/hex_metadata.config', 'hex/cowboy.config'),
+    [
+    {
+      type    => 'hex',
+      name    => 'cowboy',
+      version => '2.21.0',
+      purl    => 'pkg:hex/cowboy@2.21.0',
+      license => 'ISC',
+      source  => 'deps/cowboy/hex_metadata.config'
+    }
+    ],
+    'name, version, license and purl';
+
+  # The older format nests a {<<"name">>, ...} term for every requirement, and terms may wrap and come in any order
+  my $legacy = detect('web/deps/jose/hex_metadata.config', 'hex/legacy.config');
+  is $legacy->[0]{name},    'JOSE',                 'top-level name, not a nested requirement name';
+  is $legacy->[0]{purl},    'pkg:hex/jose@1.11.10', 'name lowercased in the purl';
+  is $legacy->[0]{license}, 'Apache-2.0 OR MIT',    'wrapped license list joined';
+
+  my $versionless = qq({<<"name">>,<<"x">>}.\n);
+  is_deeply $registry->detect_file('x/hex_metadata.config', \$versionless), [], 'no version, no component';
+  my $garbage = "not erlang at all";
+  is_deeply $registry->detect_file('x/hex_metadata.config', \$garbage), [], 'garbage yields nothing';
 };
 
 subtest 'Identity comes from content, not path' => sub {

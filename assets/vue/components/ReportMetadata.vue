@@ -716,7 +716,8 @@ const FORMAT_ICONS = {
   golang: 'fa-brands fa-golang',
   composer: 'fa-brands fa-php',
   gem: 'fa-solid fa-gem',
-  nuget: 'fa-brands fa-microsoft'
+  nuget: 'fa-brands fa-microsoft',
+  hex: 'fa-brands fa-erlang'
 };
 
 export default {

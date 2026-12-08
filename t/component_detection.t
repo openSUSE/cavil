@@ -64,6 +64,10 @@ subtest 'Detection through the real unpack/index pipeline' => sub {
   is $by_purl{'pkg:composer/guzzlehttp/guzzle@7.8.1'}{license}, 'MIT', 'composer license from installed.json';
   ok $by_purl{'pkg:nuget/Serilog@3.1.1'}, 'nuget package from a nested .nuspec';
   is $by_purl{'pkg:nuget/Serilog@3.1.1'}{license}, 'Apache-2.0', 'nuget SPDX license expression';
+  ok $by_purl{'pkg:hex/cowboy@2.21.0'}, 'hex package from deps/*/hex_metadata.config';
+  is $by_purl{'pkg:hex/cowboy@2.21.0'}{license}, 'ISC', 'hex license from metadata';
+  ok $by_purl{'pkg:pypi/resolvelib@1.2.1'}, 'pip-style vendored package from _vendor/vendor.txt';
+  ok $by_purl{'pkg:pypi/tomli@2.4.1'},      'every vendor.txt entry is a component';
 
   # This gemspec has a long line, so Cavil postprocesses it and lists only "rack-3.0.0.processed.gemspec"
   # to the indexer; detection must still find it by reading the original file (regression for the

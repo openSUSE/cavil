@@ -800,13 +800,14 @@ application opens it as an overlay.
 ### Bundled components
 
 Modern packages frequently *vendor* their dependencies - a single source package can carry hundreds or thousands of
-npm, Rust, Go, Java, Python, PHP, .NET or Ruby modules copied straight into the tree. These are shipped to the user, so
-under the CRA they are part of what must be inventoried, yet they appear in neither the RPM spec file nor a naive file
-listing. Cavil detects them and lists each as a component of the package.
+npm, Rust, Go, Java, Python, PHP, .NET, Ruby or Erlang/Elixir modules copied straight into the tree. These are shipped
+to the user, so under the CRA they are part of what must be inventoried, yet they appear in neither the RPM spec file
+nor a naive file listing. Cavil detects them and lists each as a component of the package.
 
 Detection is **content-based**. Every ecosystem ships a self-describing metadata file inside each installed module (npm
-`package.json`, Rust `Cargo.toml`, Python `*.dist-info/METADATA`, Java `pom.properties`, Go `vendor/modules.txt`, PHP
-`vendor/composer/installed.json`, .NET `*.nuspec`, Ruby `specifications/*.gemspec`, …).
+`package.json`, Rust `Cargo.toml`, Python `*.dist-info/METADATA` or `_vendor/vendor.txt`, Java `pom.properties`, Go
+`vendor/modules.txt`, PHP `vendor/composer/installed.json`, .NET `*.nuspec`, Ruby `specifications/*.gemspec`,
+Erlang/Elixir `deps/*/hex_metadata.config`, …).
 Cavil reads that file's *contents* to learn the component's name, version and declared license (where a manifest is
 executable code, such as a Ruby gemspec, the name and version come from its standardized filename instead) - so
 detection works no matter how deeply the module is buried or how the packaging tools renamed the directory. That last point matters in

@@ -17,7 +17,7 @@ count as legal advice and no guarantees are made for their correctness!
 * Source code legal review for RPMs, DEBs, tarballs and various other package formats
 * High performance scanner with recursive decompression of almost any archive format
 * 28.000 curated patterns for 2000 license combinations with 500 distinct [SPDX](https://spdx.dev) expressions
-* Detection of vendored/bundled subcomponents (npm, Cargo, PyPI, Maven, Go, Composer, NuGet, RubyGems) shipped inside
+* Detection of vendored/bundled subcomponents (npm, Cargo, PyPI, Maven, Go, Composer, NuGet, RubyGems, Hex) shipped inside
   packages, surfaced in the SBOM and the review report
 
 ### SBOM & compliance

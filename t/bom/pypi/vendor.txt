@@ -1,0 +1,9 @@
+CacheControl==0.14.4
+# Pinned, see the vendoring docs
+packaging==26.2
+requests==2.34.2
+    certifi==2026.10.19
+    urllib3[socks]==2.7.0  # with extras
+truststore==0.10.4; python_version >= "3.10"
+-r other.txt
+unpinned>=1.0
