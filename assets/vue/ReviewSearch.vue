@@ -116,9 +116,9 @@ import EmptyState from './components/EmptyState.vue';
 import ExternalLink from './components/ExternalLink.vue';
 import LegalLoading from './components/LegalLoading.vue';
 import PackageName from './components/PackageName.vue';
+import dayjs from './helpers/dayjs.js';
 import {reportLink, setupPopoverDelayed} from './helpers/links.js';
 import {genParamWatchers, getParams} from './helpers/params.js';
-import {fromNow} from './helpers/time.js';
 import Pagination from './mixins/pagination.js';
 
 export default {
@@ -161,7 +161,7 @@ export default {
           })),
           obsolete: review.obsolete,
           comment: review.comment,
-          imported: review.imported_epoch ? fromNow(review.imported_epoch) : '',
+          imported: review.imported_epoch ? dayjs.unix(review.imported_epoch).fromNow() : '',
           family: review.family,
           package: review.package,
           report: reportLink(review),

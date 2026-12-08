@@ -97,8 +97,8 @@
 import BackToTop from './components/BackToTop.vue';
 import CavilNoticePanel from './components/CavilNoticePanel.vue';
 import LegalLoading from './components/LegalLoading.vue';
+import dayjs from './helpers/dayjs.js';
 import {genParamWatchers, getParams} from './helpers/params.js';
-import {fromNow} from './helpers/time.js';
 import UserAgent from '@mojojs/user-agent';
 
 export default {
@@ -150,7 +150,7 @@ export default {
           lines.push({num: num++, text: line});
         }
         pattern.lines = lines;
-        pattern.created = fromNow(pattern.created_epoch);
+        pattern.created = dayjs.unix(pattern.created_epoch).fromNow();
         query.before = pattern.id;
       }
 

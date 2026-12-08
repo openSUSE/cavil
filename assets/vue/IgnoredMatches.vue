@@ -101,9 +101,9 @@ import CavilListLayout from './components/CavilListLayout.vue';
 import CavilNoticePanel from './components/CavilNoticePanel.vue';
 import EmptyState from './components/EmptyState.vue';
 import LegalLoading from './components/LegalLoading.vue';
+import dayjs from './helpers/dayjs.js';
 import {packageLink} from './helpers/links.js';
 import {getParams} from './helpers/params.js';
-import {fromNow} from './helpers/time.js';
 import Pagination from './mixins/pagination.js';
 import UserAgent from '@mojojs/user-agent';
 
@@ -141,7 +141,7 @@ export default {
           package: packageLink({name: match.packname}),
           matches: match.matches,
           packages: match.packages,
-          created: fromNow(match.created_epoch),
+          created: dayjs.unix(match.created_epoch).fromNow(),
           contributor_login: match.contributor_login,
           owner_login: match.owner_login,
           searchUrl: `/search?ignore=${match.id}`,

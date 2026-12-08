@@ -131,8 +131,8 @@ import EmptyState from './EmptyState.vue';
 import LegalLoading from './LegalLoading.vue';
 import SettingsLastChange from './SettingsLastChange.vue';
 import ToastNotifier from './ToastNotifier.vue';
+import dayjs from '../helpers/dayjs.js';
 import {getParams} from '../helpers/params.js';
-import {fromNow} from '../helpers/time.js';
 import Pagination from '../mixins/pagination.js';
 import UserAgent from '@mojojs/user-agent';
 
@@ -175,7 +175,7 @@ export default {
     refreshPage(data) {
       this.exclusions = data.page.map(exclusion => ({
         ...exclusion,
-        created: fromNow(exclusion.created_epoch)
+        created: dayjs.unix(exclusion.created_epoch).fromNow()
       }));
       this.lastChange = data.last_change;
     },

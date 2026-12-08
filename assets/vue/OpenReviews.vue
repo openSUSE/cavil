@@ -115,9 +115,9 @@ import EmptyState from './components/EmptyState.vue';
 import ExternalLink from './components/ExternalLink.vue';
 import LegalLoading from './components/LegalLoading.vue';
 import PriorityBadge from './components/PriorityBadge.vue';
+import dayjs from './helpers/dayjs.js';
 import {packageLink, reportLink, setupPopoverDelayed} from './helpers/links.js';
 import {genParamWatchers, getParams} from './helpers/params.js';
-import {fromNow} from './helpers/time.js';
 import Pagination from './mixins/pagination.js';
 
 export default {
@@ -149,7 +149,7 @@ export default {
         reviews.push({
           id: review.id,
           externalLink: review.external_link_data ?? review.external_link,
-          imported: review.imported_epoch ? fromNow(review.imported_epoch) : '',
+          imported: review.imported_epoch ? dayjs.unix(review.imported_epoch).fromNow() : '',
           package: packageLink(review),
           priority: review.priority,
           report: reportLink(review),

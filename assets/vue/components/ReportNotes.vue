@@ -65,16 +65,16 @@
               <a
                 class="report-note-permalink"
                 :href="permalink(c)"
-                :title="stamp(c.created_epoch)"
+                :title="formatExact(c.created_epoch)"
                 data-note-permalink
-                >{{ fromNow(c.created_epoch) }}</a
+                >{{ formatRelative(c.created_epoch) }}</a
               >
               <span
                 v-if="c.edited_epoch"
                 class="report-note-edited"
-                :title="`Edited ${stamp(c.edited_epoch)}`"
+                :title="`Edited ${formatExact(c.edited_epoch)}`"
                 data-note-edited
-                >· edited {{ fromNow(c.edited_epoch) }}</span
+                >· edited {{ formatRelative(c.edited_epoch) }}</span
               >
               <span v-if="showNoteName(c)">
                 for
@@ -237,7 +237,7 @@ import LegalLoading from './LegalLoading.vue';
 import MarkdownComposer from './MarkdownComposer.vue';
 import SegmentedControl from './SegmentedControl.vue';
 import TagInput from './TagInput.vue';
-import {fromNow, stamp} from '../helpers/time.js';
+import dayjs from '../helpers/dayjs.js';
 import UserAgent from '@mojojs/user-agent';
 
 export default {
@@ -372,8 +372,12 @@ export default {
       if (!c.package_name) return false;
       return this.showPackageName || (this.packageName !== null && c.package_name !== this.packageName);
     },
-    fromNow,
-    stamp,
+    formatRelative(epoch) {
+      return dayjs.unix(epoch).fromNow();
+    },
+    formatExact(epoch) {
+      return dayjs.unix(epoch).format('YYYY-MM-DD HH:mm');
+    },
     initial(c) {
       return (c.author.login || '?').charAt(0).toUpperCase();
     },

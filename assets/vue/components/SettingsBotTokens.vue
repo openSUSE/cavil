@@ -115,7 +115,7 @@ import EmptyState from './EmptyState.vue';
 import LegalLoading from './LegalLoading.vue';
 import SettingsLastChange from './SettingsLastChange.vue';
 import ToastNotifier from './ToastNotifier.vue';
-import {fromNow} from '../helpers/time.js';
+import dayjs from '../helpers/dayjs.js';
 import Refresh from '../mixins/refresh.js';
 import UserAgent from '@mojojs/user-agent';
 
@@ -148,7 +148,7 @@ export default {
     },
     refreshData(data) {
       this.lastChange = data.last_change;
-      this.tokens = data.tokens.map(item => ({...item, created: fromNow(item.created_epoch)}));
+      this.tokens = data.tokens.map(item => ({...item, created: dayjs.unix(item.created_epoch).fromNow()}));
     },
     refreshNow() {
       this.cancelApiRefresh();

@@ -27,7 +27,7 @@
 </template>
 
 <script>
-import {calendar, clock, monthDay, stamp, weekday} from '../helpers/time.js';
+import dayjs from '../helpers/dayjs.js';
 
 const UNITS = [
   ['day', 86400],
@@ -74,13 +74,14 @@ export default {
           return item;
         }
 
-        item.when = calendar(step.epoch, {
-          sameDay: clock,
-          lastDay: () => 'yesterday',
-          lastWeek: weekday,
-          sameElse: date => monthDay(date, date.getFullYear() !== new Date().getFullYear())
+        const time = dayjs.unix(step.epoch);
+        item.when = time.calendar(null, {
+          sameDay: 'HH:mm',
+          lastDay: '[yesterday]',
+          lastWeek: 'ddd',
+          sameElse: time.year() === dayjs().year() ? 'MMM D' : 'MMM D, YYYY'
         });
-        item.title = stamp(step.epoch);
+        item.title = time.format('YYYY-MM-DD HH:mm');
         // A duration only between two neighbouring times, across an untimed step it would read as that step's
         if (adjacent) {
           const seconds = Math.max(0, step.epoch - previous);

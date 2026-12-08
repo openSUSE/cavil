@@ -131,9 +131,9 @@ import CommentEditor from './CommentEditor.vue';
 import EmptyState from './EmptyState.vue';
 import LegalLoading from './LegalLoading.vue';
 import ToastNotifier from './ToastNotifier.vue';
+import dayjs from '../helpers/dayjs.js';
 import {getParams} from '../helpers/params.js';
 import {findPlaceholders} from '../helpers/placeholders.js';
-import {fromNow} from '../helpers/time.js';
 import Pagination from '../mixins/pagination.js';
 import UserAgent from '@mojojs/user-agent';
 
@@ -192,8 +192,8 @@ export default {
           preview: template.body.replace(/\n{2,}/g, '\n'),
           // Templates that shipped with Cavil have no author
           author: template.login ?? 'system',
-          created: fromNow(template.created_epoch),
-          edited: template.edited_epoch === null ? '' : fromNow(template.edited_epoch)
+          created: dayjs.unix(template.created_epoch).fromNow(),
+          edited: template.edited_epoch === null ? '' : dayjs.unix(template.edited_epoch).fromNow()
         });
       }
       this.templates = templates;

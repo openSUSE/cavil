@@ -119,8 +119,8 @@ import CavilListLayout from './components/CavilListLayout.vue';
 import CavilNoticePanel from './components/CavilNoticePanel.vue';
 import EmptyState from './components/EmptyState.vue';
 import LegalLoading from './components/LegalLoading.vue';
+import dayjs from './helpers/dayjs.js';
 import {getParams} from './helpers/params.js';
-import {fromNow} from './helpers/time.js';
 import Pagination from './mixins/pagination.js';
 import UserAgent from '@mojojs/user-agent';
 
@@ -162,7 +162,7 @@ export default {
         globs.push({
           id: glob.id,
           glob: glob.glob,
-          created: fromNow(glob.created_epoch),
+          created: dayjs.unix(glob.created_epoch).fromNow(),
           login: glob.login,
           contributor: glob.contributor_login ?? '',
           removeUrl: `/ignored-files/${glob.id}`

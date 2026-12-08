@@ -96,9 +96,9 @@
 import CavilListLayout from './components/CavilListLayout.vue';
 import EmptyState from './components/EmptyState.vue';
 import LegalLoading from './components/LegalLoading.vue';
+import dayjs from './helpers/dayjs.js';
 import {productLink} from './helpers/links.js';
 import {genParamWatchers, getParams} from './helpers/params.js';
-import {fromNow} from './helpers/time.js';
 import Pagination from './mixins/pagination.js';
 
 export default {
@@ -127,7 +127,7 @@ export default {
       for (const product of data.page) {
         products.push({
           link: productLink(product),
-          updated: fromNow(product.updated_epoch),
+          updated: dayjs.unix(product.updated_epoch).fromNow(),
           ...product
         });
       }

@@ -109,9 +109,9 @@
 import CavilListLayout from './components/CavilListLayout.vue';
 import EmptyState from './components/EmptyState.vue';
 import LegalLoading from './components/LegalLoading.vue';
+import dayjs from './helpers/dayjs.js';
 import {genParamWatchers, getParams} from './helpers/params.js';
 import {riskName} from './helpers/riskLevels.js';
-import {fromNow, stamp} from './helpers/time.js';
 import Pagination from './mixins/pagination.js';
 
 const clip = text => (text.length > 300 ? `${text.slice(0, 300)}…` : text);
@@ -256,11 +256,12 @@ export default {
   methods: {
     refreshPage(data) {
       this.events = data.page.map(event => {
+        const created = dayjs.unix(event.created_epoch);
         const login = event.login ?? 'Cavil';
         return {
           id: event.id,
-          time: stamp(event.created_epoch, true),
-          ago: fromNow(event.created_epoch),
+          time: created.format('YYYY-MM-DD HH:mm:ss Z'),
+          ago: created.fromNow(),
           packageName: event.package_name,
           actor: event.data.ai_assisted ? `${login} (AI assistant)` : login,
           ...(formatters[event.type] ?? fallback)(event.data, event)

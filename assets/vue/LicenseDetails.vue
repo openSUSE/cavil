@@ -183,8 +183,8 @@ import LegalLoading from './components/LegalLoading.vue';
 import PatternEditor from './components/PatternEditor.vue';
 import {PATTERN_FLAGS} from './components/PatternFlags.vue';
 import ToastNotifier from './components/ToastNotifier.vue';
+import dayjs from './helpers/dayjs.js';
 import {RISK_OPTIONS, riskBadgeClass} from './helpers/riskLevels.js';
-import {fromNow} from './helpers/time.js';
 import UserAgent from '@mojojs/user-agent';
 
 export default {
@@ -325,7 +325,7 @@ export default {
       return visible.map((text, idx) => ({num: idx + 1, text}));
     },
     createdFromNow(pattern) {
-      return fromNow(pattern.created_epoch);
+      return dayjs.unix(pattern.created_epoch).fromNow();
     },
     toggleExpanded(id) {
       const next = new Set(this.expandedIds);

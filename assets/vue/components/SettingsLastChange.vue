@@ -7,7 +7,7 @@
 </template>
 
 <script>
-import {fromNow} from '../helpers/time.js';
+import dayjs from '../helpers/dayjs.js';
 
 export default {
   name: 'SettingsLastChange',
@@ -17,7 +17,7 @@ export default {
   },
   computed: {
     when() {
-      return fromNow(this.change.created_epoch);
+      return dayjs.unix(this.change.created_epoch).fromNow();
     }
   }
 };
