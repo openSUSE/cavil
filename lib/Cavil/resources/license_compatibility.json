@@ -697,6 +697,10 @@
             "compatibility": "Unknown",
             "explanation": "There is insufficient information or knowledge whether the NBPL-1.0 license is compatible with the AGPL-3.0-only license or not. Therefore, a general recommendation on the compatibility of the NBPL-1.0 license with the AGPL-3.0-only license cannot be given."
          },
+         "OLFL-1.3": {
+            "compatibility": "Unknown",
+            "explanation": "There is insufficient information or knowledge whether the OLFL-1.3 license is compatible with the AGPL-3.0-only license or not. Therefore, a general recommendation on the compatibility of the OLFL-1.3 license with the AGPL-3.0-only license cannot be given."
+         },
          "OSL-3.0": {
             "compatibility": "No",
             "explanation": "Software under a copyleft license such as the OSL-3.0 license normally cannot be redistributed under another copyleft license such as the AGPL-3.0-only license, except if it were explicitly permitted in the licenses."
@@ -918,6 +922,10 @@
          "NBPL-1.0": {
             "compatibility": "Unknown",
             "explanation": "There is insufficient information or knowledge whether the NBPL-1.0 license is compatible with the AGPL-3.0-or-later license or not. Therefore, a general recommendation on the compatibility of the NBPL-1.0 license with the AGPL-3.0-or-later license cannot be given."
+         },
+         "OLFL-1.3": {
+            "compatibility": "Unknown",
+            "explanation": "There is insufficient information or knowledge whether the OLFL-1.3 license is compatible with the AGPL-3.0-or-later license or not. Therefore, a general recommendation on the compatibility of the OLFL-1.3 license with the AGPL-3.0-or-later license cannot be given."
          },
          "OSL-3.0": {
             "compatibility": "No",
@@ -1156,6 +1164,10 @@
          "NBPL-1.0": {
             "compatibility": "Unknown",
             "explanation": "There is insufficient information or knowledge whether the NBPL-1.0 license is compatible with the APSL-2.0 license or not. Therefore, a general recommendation on the compatibility of the NBPL-1.0 license with the APSL-2.0 license cannot be given."
+         },
+         "OLFL-1.3": {
+            "compatibility": "Unknown",
+            "explanation": "There is insufficient information or knowledge whether the OLFL-1.3 license is compatible with the APSL-2.0 license or not. Therefore, a general recommendation on the compatibility of the OLFL-1.3 license with the APSL-2.0 license cannot be given."
          },
          "OSL-3.0": {
             "compatibility": "No",
@@ -3751,6 +3763,10 @@
             "compatibility": "Unknown",
             "explanation": "There is insufficient information or knowledge whether the OGC-1.0 license is compatible with the CDDL-1.0 license or not. Therefore, a general recommendation on the compatibility of the OGC-1.0 license with the CDDL-1.0 license cannot be given."
          },
+         "OLFL-1.3": {
+            "compatibility": "Unknown",
+            "explanation": "There is insufficient information or knowledge whether the OLFL-1.3 license is compatible with the CDDL-1.0 license or not. Therefore, a general recommendation on the compatibility of the OLFL-1.3 license with the CDDL-1.0 license cannot be given."
+         },
          "OSL-3.0": {
             "compatibility": "No",
             "explanation": "Software under a copyleft license such as the OSL-3.0 license normally cannot be redistributed under another copyleft license such as the CDDL-1.0 license, except if it were explicitly permitted in the licenses."
@@ -4025,6 +4041,10 @@
             "compatibility": "Unknown",
             "explanation": "There is insufficient information or knowledge whether the OGC-1.0 license is compatible with the CDDL-1.1 license or not. Therefore, a general recommendation on the compatibility of the OGC-1.0 license with the CDDL-1.1 license cannot be given."
          },
+         "OLFL-1.3": {
+            "compatibility": "Unknown",
+            "explanation": "There is insufficient information or knowledge whether the OLFL-1.3 license is compatible with the CDDL-1.1 license or not. Therefore, a general recommendation on the compatibility of the OLFL-1.3 license with the CDDL-1.1 license cannot be given."
+         },
          "OSL-3.0": {
             "compatibility": "No",
             "explanation": "Software under a copyleft license such as the OSL-3.0 license normally cannot be redistributed under another copyleft license such as the CDDL-1.1 license, except if it were explicitly permitted in the licenses."
@@ -4294,6 +4314,10 @@
          "OGC-1.0": {
             "compatibility": "Unknown",
             "explanation": "There is insufficient information or knowledge whether the OGC-1.0 license is compatible with the CPL-1.0 license or not. Therefore, a general recommendation on the compatibility of the OGC-1.0 license with the CPL-1.0 license cannot be given."
+         },
+         "OLFL-1.3": {
+            "compatibility": "Unknown",
+            "explanation": "There is insufficient information or knowledge whether the OLFL-1.3 license is compatible with the CPL-1.0 license or not. Therefore, a general recommendation on the compatibility of the OLFL-1.3 license with the CPL-1.0 license cannot be given."
          },
          "OSL-3.0": {
             "compatibility": "No",
@@ -4939,6 +4963,10 @@
             "compatibility": "Unknown",
             "explanation": "There is insufficient information or knowledge whether the OGC-1.0 license is compatible with the EPL-1.0 license or not. Therefore, a general recommendation on the compatibility of the OGC-1.0 license with the EPL-1.0 license cannot be given."
          },
+         "OLFL-1.3": {
+            "compatibility": "Unknown",
+            "explanation": "There is insufficient information or knowledge whether the OLFL-1.3 license is compatible with the EPL-1.0 license or not. Therefore, a general recommendation on the compatibility of the OLFL-1.3 license with the EPL-1.0 license cannot be given."
+         },
          "OSL-3.0": {
             "compatibility": "No",
             "explanation": "Software under a copyleft license such as the OSL-3.0 license normally cannot be redistributed under another copyleft license such as the EPL-1.0 license, except if it were explicitly permitted in the licenses."
@@ -5200,6 +5228,10 @@
          "OGC-1.0": {
             "compatibility": "Unknown",
             "explanation": "There is insufficient information or knowledge whether the OGC-1.0 license is compatible with the EPL-2.0 license or not. Therefore, a general recommendation on the compatibility of the OGC-1.0 license with the EPL-2.0 license cannot be given."
+         },
+         "OLFL-1.3": {
+            "compatibility": "Unknown",
+            "explanation": "There is insufficient information or knowledge whether the OLFL-1.3 license is compatible with the EPL-2.0 license or not. Therefore, a general recommendation on the compatibility of the OLFL-1.3 license with the EPL-2.0 license cannot be given."
          },
          "OSL-3.0": {
             "compatibility": "No",
@@ -5475,6 +5507,10 @@
             "compatibility": "Unknown",
             "explanation": "There is insufficient information or knowledge whether the OGC-1.0 license is compatible with the EUPL-1.1 license or not. Therefore, a general recommendation on the compatibility of the OGC-1.0 license with the EUPL-1.1 license cannot be given."
          },
+         "OLFL-1.3": {
+            "compatibility": "Unknown",
+            "explanation": "There is insufficient information or knowledge whether the OLFL-1.3 license is compatible with the EUPL-1.1 license or not. Therefore, a general recommendation on the compatibility of the OLFL-1.3 license with the EUPL-1.1 license cannot be given."
+         },
          "OSL-3.0": {
             "compatibility": "No",
             "explanation": "Software under a copyleft license such as the OSL-3.0 license normally cannot be redistributed under another copyleft license such as the EUPL-1.1 license, except if it were explicitly permitted in the licenses."
@@ -5740,6 +5776,10 @@
          "OGC-1.0": {
             "compatibility": "Unknown",
             "explanation": "There is insufficient information or knowledge whether the OGC-1.0 license is compatible with the EUPL-1.2 license or not. Therefore, a general recommendation on the compatibility of the OGC-1.0 license with the EUPL-1.2 license cannot be given."
+         },
+         "OLFL-1.3": {
+            "compatibility": "Unknown",
+            "explanation": "There is insufficient information or knowledge whether the OLFL-1.3 license is compatible with the EUPL-1.2 license or not. Therefore, a general recommendation on the compatibility of the OLFL-1.3 license with the EUPL-1.2 license cannot be given."
          },
          "OSL-3.0": {
             "compatibility": "No",
@@ -6657,6 +6697,10 @@
             "compatibility": "Unknown",
             "explanation": "There is insufficient information or knowledge whether the NBPL-1.0 license is compatible with the GPL-1.0-only license or not. Therefore, a general recommendation on the compatibility of the NBPL-1.0 license with the GPL-1.0-only license cannot be given."
          },
+         "OLFL-1.3": {
+            "compatibility": "Unknown",
+            "explanation": "There is insufficient information or knowledge whether the OLFL-1.3 license is compatible with the GPL-1.0-only license or not. Therefore, a general recommendation on the compatibility of the OLFL-1.3 license with the GPL-1.0-only license cannot be given."
+         },
          "OSL-3.0": {
             "compatibility": "No",
             "explanation": "Software under a copyleft license such as the OSL-3.0 license normally cannot be redistributed under another copyleft license such as the GPL-1.0-only license, except if it were explicitly permitted in the licenses."
@@ -6899,6 +6943,10 @@
             "compatibility": "Unknown",
             "explanation": "There is insufficient information or knowledge whether the NBPL-1.0 license is compatible with the GPL-1.0-or-later license or not. Therefore, a general recommendation on the compatibility of the NBPL-1.0 license with the GPL-1.0-or-later license cannot be given."
          },
+         "OLFL-1.3": {
+            "compatibility": "Unknown",
+            "explanation": "There is insufficient information or knowledge whether the OLFL-1.3 license is compatible with the GPL-1.0-or-later license or not. Therefore, a general recommendation on the compatibility of the OLFL-1.3 license with the GPL-1.0-or-later license cannot be given."
+         },
          "OSL-3.0": {
             "compatibility": "No",
             "explanation": "Software under a copyleft license such as the OSL-3.0 license normally cannot be redistributed under another copyleft license such as the GPL-1.0-or-later license, except if it were explicitly permitted in the licenses."
@@ -7120,6 +7168,10 @@
          "NBPL-1.0": {
             "compatibility": "Unknown",
             "explanation": "There is insufficient information or knowledge whether the NBPL-1.0 license is compatible with the GPL-2.0-only license or not. Therefore, a general recommendation on the compatibility of the NBPL-1.0 license with the GPL-2.0-only license cannot be given."
+         },
+         "OLFL-1.3": {
+            "compatibility": "Unknown",
+            "explanation": "There is insufficient information or knowledge whether the OLFL-1.3 license is compatible with the GPL-2.0-only license or not. Therefore, a general recommendation on the compatibility of the OLFL-1.3 license with the GPL-2.0-only license cannot be given."
          },
          "OSL-3.0": {
             "compatibility": "No",
@@ -7355,6 +7407,10 @@
             "compatibility": "Unknown",
             "explanation": "There is insufficient information or knowledge whether the NBPL-1.0 license is compatible with the GPL-2.0-only WITH Classpath-exception-2.0 license or not. Therefore, a general recommendation on the compatibility of the NBPL-1.0 license with the GPL-2.0-only WITH Classpath-exception-2.0 license cannot be given."
          },
+         "OLFL-1.3": {
+            "compatibility": "Unknown",
+            "explanation": "There is insufficient information or knowledge whether the OLFL-1.3 license is compatible with the GPL-2.0-only WITH Classpath-exception-2.0 license or not. Therefore, a general recommendation on the compatibility of the OLFL-1.3 license with the GPL-2.0-only WITH Classpath-exception-2.0 license cannot be given."
+         },
          "OSL-3.0": {
             "compatibility": "No",
             "explanation": "Software under a copyleft license such as the OSL-3.0 license normally cannot be redistributed under another copyleft license such as the GPL-2.0-only WITH Classpath-exception-2.0 license, except if it were explicitly permitted in the licenses."
@@ -7565,6 +7621,10 @@
             "compatibility": "Unknown",
             "explanation": "There is insufficient information or knowledge whether the NBPL-1.0 license is compatible with the GPL-2.0-or-later license or not. Therefore, a general recommendation on the compatibility of the NBPL-1.0 license with the GPL-2.0-or-later license cannot be given."
          },
+         "OLFL-1.3": {
+            "compatibility": "Unknown",
+            "explanation": "There is insufficient information or knowledge whether the OLFL-1.3 license is compatible with the GPL-2.0-or-later license or not. Therefore, a general recommendation on the compatibility of the OLFL-1.3 license with the GPL-2.0-or-later license cannot be given."
+         },
          "OSL-3.0": {
             "compatibility": "No",
             "explanation": "Software under a copyleft license such as the OSL-3.0 license normally cannot be redistributed under another copyleft license such as the GPL-2.0-or-later license, except if it were explicitly permitted in the licenses."
@@ -7754,6 +7814,10 @@
          "NBPL-1.0": {
             "compatibility": "Unknown",
             "explanation": "There is insufficient information or knowledge whether the NBPL-1.0 license is compatible with the GPL-3.0-only license or not. Therefore, a general recommendation on the compatibility of the NBPL-1.0 license with the GPL-3.0-only license cannot be given."
+         },
+         "OLFL-1.3": {
+            "compatibility": "Unknown",
+            "explanation": "There is insufficient information or knowledge whether the OLFL-1.3 license is compatible with the GPL-3.0-only license or not. Therefore, a general recommendation on the compatibility of the OLFL-1.3 license with the GPL-3.0-only license cannot be given."
          },
          "OSL-3.0": {
             "compatibility": "No",
@@ -7948,6 +8012,10 @@
          "NBPL-1.0": {
             "compatibility": "Unknown",
             "explanation": "There is insufficient information or knowledge whether the NBPL-1.0 license is compatible with the GPL-3.0-or-later license or not. Therefore, a general recommendation on the compatibility of the NBPL-1.0 license with the GPL-3.0-or-later license cannot be given."
+         },
+         "OLFL-1.3": {
+            "compatibility": "Unknown",
+            "explanation": "There is insufficient information or knowledge whether the OLFL-1.3 license is compatible with the GPL-3.0-or-later license or not. Therefore, a general recommendation on the compatibility of the OLFL-1.3 license with the GPL-3.0-or-later license cannot be given."
          },
          "OSL-3.0": {
             "compatibility": "No",
@@ -8706,6 +8774,10 @@
          "OGC-1.0": {
             "compatibility": "Unknown",
             "explanation": "There is insufficient information or knowledge whether the OGC-1.0 license is compatible with the IPL-1.0 license or not. Therefore, a general recommendation on the compatibility of the OGC-1.0 license with the IPL-1.0 license cannot be given."
+         },
+         "OLFL-1.3": {
+            "compatibility": "Unknown",
+            "explanation": "There is insufficient information or knowledge whether the OLFL-1.3 license is compatible with the IPL-1.0 license or not. Therefore, a general recommendation on the compatibility of the OLFL-1.3 license with the IPL-1.0 license cannot be given."
          },
          "OSL-3.0": {
             "compatibility": "No",
@@ -9489,6 +9561,10 @@
             "compatibility": "Unknown",
             "explanation": "There is insufficient information or knowledge whether the NBPL-1.0 license is compatible with the LGPL-2.0-only license or not. Therefore, a general recommendation on the compatibility of the NBPL-1.0 license with the LGPL-2.0-only license cannot be given."
          },
+         "OLFL-1.3": {
+            "compatibility": "Unknown",
+            "explanation": "There is insufficient information or knowledge whether the OLFL-1.3 license is compatible with the LGPL-2.0-only license or not. Therefore, a general recommendation on the compatibility of the OLFL-1.3 license with the LGPL-2.0-only license cannot be given."
+         },
          "OSL-3.0": {
             "compatibility": "No",
             "explanation": "Software under a copyleft license such as the OSL-3.0 license normally cannot be redistributed under another copyleft license such as the LGPL-2.0-only license, except if it were explicitly permitted in the licenses."
@@ -9727,6 +9803,10 @@
             "compatibility": "Unknown",
             "explanation": "There is insufficient information or knowledge whether the NBPL-1.0 license is compatible with the LGPL-2.0-or-later license or not. Therefore, a general recommendation on the compatibility of the NBPL-1.0 license with the LGPL-2.0-or-later license cannot be given."
          },
+         "OLFL-1.3": {
+            "compatibility": "Unknown",
+            "explanation": "There is insufficient information or knowledge whether the OLFL-1.3 license is compatible with the LGPL-2.0-or-later license or not. Therefore, a general recommendation on the compatibility of the OLFL-1.3 license with the LGPL-2.0-or-later license cannot be given."
+         },
          "OSL-3.0": {
             "compatibility": "No",
             "explanation": "Software under a copyleft license such as the OSL-3.0 license normally cannot be redistributed under another copyleft license such as the LGPL-2.0-or-later license, except if it were explicitly permitted in the licenses."
@@ -9956,6 +10036,10 @@
          "NBPL-1.0": {
             "compatibility": "Unknown",
             "explanation": "There is insufficient information or knowledge whether the NBPL-1.0 license is compatible with the LGPL-2.1-only license or not. Therefore, a general recommendation on the compatibility of the NBPL-1.0 license with the LGPL-2.1-only license cannot be given."
+         },
+         "OLFL-1.3": {
+            "compatibility": "Unknown",
+            "explanation": "There is insufficient information or knowledge whether the OLFL-1.3 license is compatible with the LGPL-2.1-only license or not. Therefore, a general recommendation on the compatibility of the OLFL-1.3 license with the LGPL-2.1-only license cannot be given."
          },
          "OSL-3.0": {
             "compatibility": "No",
@@ -10191,6 +10275,10 @@
             "compatibility": "Unknown",
             "explanation": "There is insufficient information or knowledge whether the NBPL-1.0 license is compatible with the LGPL-2.1-or-later license or not. Therefore, a general recommendation on the compatibility of the NBPL-1.0 license with the LGPL-2.1-or-later license cannot be given."
          },
+         "OLFL-1.3": {
+            "compatibility": "Unknown",
+            "explanation": "There is insufficient information or knowledge whether the OLFL-1.3 license is compatible with the LGPL-2.1-or-later license or not. Therefore, a general recommendation on the compatibility of the OLFL-1.3 license with the LGPL-2.1-or-later license cannot be given."
+         },
          "OSL-3.0": {
             "compatibility": "No",
             "explanation": "Software under a copyleft license such as the OSL-3.0 license normally cannot be redistributed under another copyleft license such as the LGPL-2.1-or-later license, except if it were explicitly permitted in the licenses."
@@ -10409,6 +10497,10 @@
             "compatibility": "Unknown",
             "explanation": "There is insufficient information or knowledge whether the NBPL-1.0 license is compatible with the LGPL-3.0-only license or not. Therefore, a general recommendation on the compatibility of the NBPL-1.0 license with the LGPL-3.0-only license cannot be given."
          },
+         "OLFL-1.3": {
+            "compatibility": "Unknown",
+            "explanation": "There is insufficient information or knowledge whether the OLFL-1.3 license is compatible with the LGPL-3.0-only license or not. Therefore, a general recommendation on the compatibility of the OLFL-1.3 license with the LGPL-3.0-only license cannot be given."
+         },
          "OSL-3.0": {
             "compatibility": "No",
             "explanation": "Software under a copyleft license such as the OSL-3.0 license normally cannot be redistributed under another copyleft license such as the LGPL-3.0-only license, except if it were explicitly permitted in the licenses."
@@ -10626,6 +10718,10 @@
          "NBPL-1.0": {
             "compatibility": "Unknown",
             "explanation": "There is insufficient information or knowledge whether the NBPL-1.0 license is compatible with the LGPL-3.0-or-later license or not. Therefore, a general recommendation on the compatibility of the NBPL-1.0 license with the LGPL-3.0-or-later license cannot be given."
+         },
+         "OLFL-1.3": {
+            "compatibility": "Unknown",
+            "explanation": "There is insufficient information or knowledge whether the OLFL-1.3 license is compatible with the LGPL-3.0-or-later license or not. Therefore, a general recommendation on the compatibility of the OLFL-1.3 license with the LGPL-3.0-or-later license cannot be given."
          },
          "OSL-3.0": {
             "compatibility": "No",
@@ -11783,6 +11879,10 @@
             "compatibility": "Unknown",
             "explanation": "There is insufficient information or knowledge whether the OGC-1.0 license is compatible with the MPL-1.1 license or not. Therefore, a general recommendation on the compatibility of the OGC-1.0 license with the MPL-1.1 license cannot be given."
          },
+         "OLFL-1.3": {
+            "compatibility": "Unknown",
+            "explanation": "There is insufficient information or knowledge whether the OLFL-1.3 license is compatible with the MPL-1.1 license or not. Therefore, a general recommendation on the compatibility of the OLFL-1.3 license with the MPL-1.1 license cannot be given."
+         },
          "OSL-3.0": {
             "compatibility": "No",
             "explanation": "Software under a copyleft license such as the OSL-3.0 license normally cannot be redistributed under another copyleft license such as the MPL-1.1 license, except if it were explicitly permitted in the licenses."
@@ -12044,6 +12144,10 @@
          "OGC-1.0": {
             "compatibility": "Unknown",
             "explanation": "There is insufficient information or knowledge whether the OGC-1.0 license is compatible with the MPL-2.0 license or not. Therefore, a general recommendation on the compatibility of the OGC-1.0 license with the MPL-2.0 license cannot be given."
+         },
+         "OLFL-1.3": {
+            "compatibility": "Unknown",
+            "explanation": "There is insufficient information or knowledge whether the OLFL-1.3 license is compatible with the MPL-2.0 license or not. Therefore, a general recommendation on the compatibility of the OLFL-1.3 license with the MPL-2.0 license cannot be given."
          },
          "OSL-3.0": {
             "compatibility": "No",
@@ -12311,6 +12415,10 @@
             "compatibility": "Unknown",
             "explanation": "There is insufficient information or knowledge whether the OGC-1.0 license is compatible with the MPL-2.0-no-copyleft-exception license or not. Therefore, a general recommendation on the compatibility of the OGC-1.0 license with the MPL-2.0-no-copyleft-exception license cannot be given."
          },
+         "OLFL-1.3": {
+            "compatibility": "Unknown",
+            "explanation": "There is insufficient information or knowledge whether the OLFL-1.3 license is compatible with the MPL-2.0-no-copyleft-exception license or not. Therefore, a general recommendation on the compatibility of the OLFL-1.3 license with the MPL-2.0-no-copyleft-exception license cannot be given."
+         },
          "OSL-3.0": {
             "compatibility": "No",
             "explanation": "Software under a copyleft license such as the OSL-3.0 license normally cannot be redistributed under another copyleft license such as the MPL-2.0-no-copyleft-exception license, except if it were explicitly permitted in the licenses."
@@ -12570,6 +12678,10 @@
             "explanation": "It is unclear whether \"any portion of the software\" assumes code changes and additions that also must be distributed \"only under this license\". In addition, a \"license that complies with this license\" may or may not be interpreted as a copyleft clause. If not, the copyleft condition would depend on the mode of delivery which would require a case-by-case assessment. Therefore, a general recommendation on the compatibility of the MS-PL license can only be given for selected cases. Interpretation: It is unclear whether \"any portion of the software\" assumes code changes and additions that also must be distributed \"only under this license\". In addition, a \"license that complies with this license\" may or may not be interpreted as a copyleft clause. If not, the copyleft condition would depend on the mode of delivery which would require a case-by-case assessment. Therefore, a general recommendation on the compatibility of the MS-PL license can only be given for selected cases."
          },
          "OGC-1.0": {
+            "compatibility": "Unknown",
+            "explanation": "It is unclear whether \"any portion of the software\" assumes code changes and additions that also must be distributed \"only under this license\". In addition, a \"license that complies with this license\" may or may not be interpreted as a copyleft clause. If not, the copyleft condition would depend on the mode of delivery which would require a case-by-case assessment. Therefore, a general recommendation on the compatibility of the MS-PL license can only be given for selected cases. Interpretation: It is unclear whether \"any portion of the software\" assumes code changes and additions that also must be distributed \"only under this license\". In addition, a \"license that complies with this license\" may or may not be interpreted as a copyleft clause. If not, the copyleft condition would depend on the mode of delivery which would require a case-by-case assessment. Therefore, a general recommendation on the compatibility of the MS-PL license can only be given for selected cases."
+         },
+         "OLFL-1.3": {
             "compatibility": "Unknown",
             "explanation": "It is unclear whether \"any portion of the software\" assumes code changes and additions that also must be distributed \"only under this license\". In addition, a \"license that complies with this license\" may or may not be interpreted as a copyleft clause. If not, the copyleft condition would depend on the mode of delivery which would require a case-by-case assessment. Therefore, a general recommendation on the compatibility of the MS-PL license can only be given for selected cases. Interpretation: It is unclear whether \"any portion of the software\" assumes code changes and additions that also must be distributed \"only under this license\". In addition, a \"license that complies with this license\" may or may not be interpreted as a copyleft clause. If not, the copyleft condition would depend on the mode of delivery which would require a case-by-case assessment. Therefore, a general recommendation on the compatibility of the MS-PL license can only be given for selected cases."
          },
@@ -12846,6 +12958,10 @@
          "OGC-1.0": {
             "compatibility": "Unknown",
             "explanation": "There is insufficient information or knowledge whether the OGC-1.0 license is compatible with the MS-RL license or not. Therefore, a general recommendation on the compatibility of the OGC-1.0 license with the MS-RL license cannot be given."
+         },
+         "OLFL-1.3": {
+            "compatibility": "Unknown",
+            "explanation": "There is insufficient information or knowledge whether the OLFL-1.3 license is compatible with the MS-RL license or not. Therefore, a general recommendation on the compatibility of the OLFL-1.3 license with the MS-RL license cannot be given."
          },
          "OSL-3.0": {
             "compatibility": "No",
@@ -13826,6 +13942,136 @@
             "explanation": "Software under a copyleft license such as the Sleepycat license normally cannot be redistributed under a non-copyleft license such as the OLDAP-2.8 license, except if it were explicitly permitted in the licenses."
          }
       },
+      "OLFL-1.3": {
+         "AGPL-3.0-only": {
+            "compatibility": "No",
+            "explanation": "Software under a copyleft license such as the AGPL-3.0-only license normally cannot be redistributed under a non-copyleft license such as the OLFL-1.3 license, except if it were explicitly permitted in the licenses."
+         },
+         "AGPL-3.0-or-later": {
+            "compatibility": "No",
+            "explanation": "Software under a copyleft license such as the AGPL-3.0-or-later license normally cannot be redistributed under a non-copyleft license such as the OLFL-1.3 license, except if it were explicitly permitted in the licenses."
+         },
+         "APSL-2.0": {
+            "compatibility": "No",
+            "explanation": "Software under a copyleft license such as the APSL-2.0 license normally cannot be redistributed under a non-copyleft license such as the OLFL-1.3 license, except if it were explicitly permitted in the licenses."
+         },
+         "CDDL-1.0": {
+            "compatibility": "No",
+            "explanation": "Software under a copyleft license such as the CDDL-1.0 license normally cannot be redistributed under a non-copyleft license such as the OLFL-1.3 license, except if it were explicitly permitted in the licenses."
+         },
+         "CDDL-1.1": {
+            "compatibility": "No",
+            "explanation": "Software under a copyleft license such as the CDDL-1.1 license normally cannot be redistributed under a non-copyleft license such as the OLFL-1.3 license, except if it were explicitly permitted in the licenses."
+         },
+         "CPL-1.0": {
+            "compatibility": "No",
+            "explanation": "Software under a copyleft license such as the CPL-1.0 license normally cannot be redistributed under a non-copyleft license such as the OLFL-1.3 license, except if it were explicitly permitted in the licenses."
+         },
+         "EPL-1.0": {
+            "compatibility": "No",
+            "explanation": "Software under a copyleft license such as the EPL-1.0 license normally cannot be redistributed under a non-copyleft license such as the OLFL-1.3 license, except if it were explicitly permitted in the licenses."
+         },
+         "EPL-2.0": {
+            "compatibility": "No",
+            "explanation": "Software under a copyleft license such as the EPL-2.0 license normally cannot be redistributed under a non-copyleft license such as the OLFL-1.3 license, except if it were explicitly permitted in the licenses."
+         },
+         "EUPL-1.1": {
+            "compatibility": "No",
+            "explanation": "Software under a copyleft license such as the EUPL-1.1 license normally cannot be redistributed under a non-copyleft license such as the OLFL-1.3 license, except if it were explicitly permitted in the licenses."
+         },
+         "EUPL-1.2": {
+            "compatibility": "No",
+            "explanation": "Software under a copyleft license such as the EUPL-1.2 license normally cannot be redistributed under a non-copyleft license such as the OLFL-1.3 license, except if it were explicitly permitted in the licenses."
+         },
+         "GPL-1.0-only": {
+            "compatibility": "No",
+            "explanation": "Software under a copyleft license such as the GPL-1.0-only license normally cannot be redistributed under a non-copyleft license such as the OLFL-1.3 license, except if it were explicitly permitted in the licenses."
+         },
+         "GPL-1.0-or-later": {
+            "compatibility": "No",
+            "explanation": "Software under a copyleft license such as the GPL-1.0-or-later license normally cannot be redistributed under a non-copyleft license such as the OLFL-1.3 license, except if it were explicitly permitted in the licenses."
+         },
+         "GPL-2.0-only": {
+            "compatibility": "No",
+            "explanation": "Software under a copyleft license such as the GPL-2.0-only license normally cannot be redistributed under a non-copyleft license such as the OLFL-1.3 license, except if it were explicitly permitted in the licenses."
+         },
+         "GPL-2.0-only WITH Classpath-exception-2.0": {
+            "compatibility": "No",
+            "explanation": "Software under a copyleft license such as the GPL-2.0-only WITH Classpath-exception-2.0 license normally cannot be redistributed under a non-copyleft license such as the OLFL-1.3 license, except if it were explicitly permitted in the licenses."
+         },
+         "GPL-2.0-or-later": {
+            "compatibility": "No",
+            "explanation": "Software under a copyleft license such as the GPL-2.0-or-later license normally cannot be redistributed under a non-copyleft license such as the OLFL-1.3 license, except if it were explicitly permitted in the licenses."
+         },
+         "GPL-3.0-only": {
+            "compatibility": "No",
+            "explanation": "Software under a copyleft license such as the GPL-3.0-only license normally cannot be redistributed under a non-copyleft license such as the OLFL-1.3 license, except if it were explicitly permitted in the licenses."
+         },
+         "GPL-3.0-or-later": {
+            "compatibility": "No",
+            "explanation": "Software under a copyleft license such as the GPL-3.0-or-later license normally cannot be redistributed under a non-copyleft license such as the OLFL-1.3 license, except if it were explicitly permitted in the licenses."
+         },
+         "IPL-1.0": {
+            "compatibility": "No",
+            "explanation": "Software under a copyleft license such as the IPL-1.0 license normally cannot be redistributed under a non-copyleft license such as the OLFL-1.3 license, except if it were explicitly permitted in the licenses."
+         },
+         "LGPL-2.0-only": {
+            "compatibility": "No",
+            "explanation": "Software under a copyleft license such as the LGPL-2.0-only license normally cannot be redistributed under a non-copyleft license such as the OLFL-1.3 license, except if it were explicitly permitted in the licenses."
+         },
+         "LGPL-2.0-or-later": {
+            "compatibility": "No",
+            "explanation": "Software under a copyleft license such as the LGPL-2.0-or-later license normally cannot be redistributed under a non-copyleft license such as the OLFL-1.3 license, except if it were explicitly permitted in the licenses."
+         },
+         "LGPL-2.1-only": {
+            "compatibility": "No",
+            "explanation": "Software under a copyleft license such as the LGPL-2.1-only license normally cannot be redistributed under a non-copyleft license such as the OLFL-1.3 license, except if it were explicitly permitted in the licenses."
+         },
+         "LGPL-2.1-or-later": {
+            "compatibility": "No",
+            "explanation": "Software under a copyleft license such as the LGPL-2.1-or-later license normally cannot be redistributed under a non-copyleft license such as the OLFL-1.3 license, except if it were explicitly permitted in the licenses."
+         },
+         "LGPL-3.0-only": {
+            "compatibility": "No",
+            "explanation": "Software under a copyleft license such as the LGPL-3.0-only license normally cannot be redistributed under a non-copyleft license such as the OLFL-1.3 license, except if it were explicitly permitted in the licenses."
+         },
+         "LGPL-3.0-or-later": {
+            "compatibility": "No",
+            "explanation": "Software under a copyleft license such as the LGPL-3.0-or-later license normally cannot be redistributed under a non-copyleft license such as the OLFL-1.3 license, except if it were explicitly permitted in the licenses."
+         },
+         "MPL-1.1": {
+            "compatibility": "No",
+            "explanation": "Software under a copyleft license such as the MPL-1.1 license normally cannot be redistributed under a non-copyleft license such as the OLFL-1.3 license, except if it were explicitly permitted in the licenses."
+         },
+         "MPL-2.0": {
+            "compatibility": "No",
+            "explanation": "Software under a copyleft license such as the MPL-2.0 license normally cannot be redistributed under a non-copyleft license such as the OLFL-1.3 license, except if it were explicitly permitted in the licenses."
+         },
+         "MPL-2.0-no-copyleft-exception": {
+            "compatibility": "No",
+            "explanation": "Software under a copyleft license such as the MPL-2.0-no-copyleft-exception license normally cannot be redistributed under a non-copyleft license such as the OLFL-1.3 license, except if it were explicitly permitted in the licenses."
+         },
+         "MS-PL": {
+            "compatibility": "Unknown",
+            "explanation": "It is unclear whether \"any portion of the software\" assumes code changes and additions that also must be distributed \"only under this license\". In addition, a \"license that complies with this license\" may or may not be interpreted as a copyleft clause. If not, the copyleft condition would depend on the mode of delivery which would require a case-by-case assessment. Therefore, a general recommendation on the compatibility of the MS-PL license can only be given for selected cases. Interpretation: It is unclear whether \"any portion of the software\" assumes code changes and additions that also must be distributed \"only under this license\". In addition, a \"license that complies with this license\" may or may not be interpreted as a copyleft clause. If not, the copyleft condition would depend on the mode of delivery which would require a case-by-case assessment. Therefore, a general recommendation on the compatibility of the MS-PL license can only be given for selected cases."
+         },
+         "MS-RL": {
+            "compatibility": "No",
+            "explanation": "Software under a copyleft license such as the MS-RL license normally cannot be redistributed under a non-copyleft license such as the OLFL-1.3 license, except if it were explicitly permitted in the licenses."
+         },
+         "OSL-3.0": {
+            "compatibility": "No",
+            "explanation": "Software under a copyleft license such as the OSL-3.0 license normally cannot be redistributed under a non-copyleft license such as the OLFL-1.3 license, except if it were explicitly permitted in the licenses."
+         },
+         "OpenSSL": {
+            "compatibility": "Unknown",
+            "explanation": "The final statement of the appended SSLeay License \"The licence and distribution terms for any publically available version or derivative of this code cannot be changed\" normally must be interpreted as a copyleft clause, but there is no general consensus on this interpretation. Therefore, a recommendation on the compatibility of the OpenSSL license can only be given for selected cases. Interpretation: The final statement of the appended SSLeay License \"The licence and distribution terms for any publically available version or derivative of this code cannot be changed\" normally must be interpreted as a copyleft clause, but there is no general consensus on this interpretation. Therefore, a recommendation on the compatibility of the OpenSSL license can only be given for selected cases."
+         },
+         "Sleepycat": {
+            "compatibility": "No",
+            "explanation": "Software under a copyleft license such as the Sleepycat license normally cannot be redistributed under a non-copyleft license such as the OLFL-1.3 license, except if it were explicitly permitted in the licenses."
+         }
+      },
       "OSL-3.0": {
          "AFL-2.0": {
             "compatibility": "Unknown",
@@ -14026,6 +14272,10 @@
          "OGC-1.0": {
             "compatibility": "Unknown",
             "explanation": "There is insufficient information or knowledge whether the OGC-1.0 license is compatible with the OSL-3.0 license or not. Therefore, a general recommendation on the compatibility of the OGC-1.0 license with the OSL-3.0 license cannot be given."
+         },
+         "OLFL-1.3": {
+            "compatibility": "Unknown",
+            "explanation": "There is insufficient information or knowledge whether the OLFL-1.3 license is compatible with the OSL-3.0 license or not. Therefore, a general recommendation on the compatibility of the OLFL-1.3 license with the OSL-3.0 license cannot be given."
          },
          "OpenSSL": {
             "compatibility": "Unknown",
@@ -14286,6 +14536,10 @@
             "explanation": "The final statement of the appended SSLeay License \"The licence and distribution terms for any publically available version or derivative of this code cannot be changed\" normally must be interpreted as a copyleft clause, but there is no general consensus on this interpretation. Therefore, a recommendation on the compatibility of the OpenSSL license can only be given for selected cases. Interpretation: The final statement of the appended SSLeay License \"The licence and distribution terms for any publically available version or derivative of this code cannot be changed\" normally must be interpreted as a copyleft clause, but there is no general consensus on this interpretation. Therefore, a recommendation on the compatibility of the OpenSSL license can only be given for selected cases."
          },
          "OGC-1.0": {
+            "compatibility": "Unknown",
+            "explanation": "The final statement of the appended SSLeay License \"The licence and distribution terms for any publically available version or derivative of this code cannot be changed\" normally must be interpreted as a copyleft clause, but there is no general consensus on this interpretation. Therefore, a recommendation on the compatibility of the OpenSSL license can only be given for selected cases. Interpretation: The final statement of the appended SSLeay License \"The licence and distribution terms for any publically available version or derivative of this code cannot be changed\" normally must be interpreted as a copyleft clause, but there is no general consensus on this interpretation. Therefore, a recommendation on the compatibility of the OpenSSL license can only be given for selected cases."
+         },
+         "OLFL-1.3": {
             "compatibility": "Unknown",
             "explanation": "The final statement of the appended SSLeay License \"The licence and distribution terms for any publically available version or derivative of this code cannot be changed\" normally must be interpreted as a copyleft clause, but there is no general consensus on this interpretation. Therefore, a recommendation on the compatibility of the OpenSSL license can only be given for selected cases. Interpretation: The final statement of the appended SSLeay License \"The licence and distribution terms for any publically available version or derivative of this code cannot be changed\" normally must be interpreted as a copyleft clause, but there is no general consensus on this interpretation. Therefore, a recommendation on the compatibility of the OpenSSL license can only be given for selected cases."
          },
@@ -15996,6 +16250,10 @@
          "OGC-1.0": {
             "compatibility": "Unknown",
             "explanation": "There is insufficient information or knowledge whether the OGC-1.0 license is compatible with the Sleepycat license or not. Therefore, a general recommendation on the compatibility of the OGC-1.0 license with the Sleepycat license cannot be given."
+         },
+         "OLFL-1.3": {
+            "compatibility": "Unknown",
+            "explanation": "There is insufficient information or knowledge whether the OLFL-1.3 license is compatible with the Sleepycat license or not. Therefore, a general recommendation on the compatibility of the OLFL-1.3 license with the Sleepycat license cannot be given."
          },
          "OSL-3.0": {
             "compatibility": "No",

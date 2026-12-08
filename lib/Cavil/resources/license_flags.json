@@ -240,6 +240,9 @@
       "BSD-3-Clause-flex": {
          "osi": false
       },
+      "BSD-3-Clause-pos-unchanged": {
+         "osi": false
+      },
       "BSD-4-Clause": {
          "fsf": true,
          "osi": false
@@ -297,6 +300,9 @@
          "osi": true
       },
       "BUSL-1.1": {
+         "osi": false
+      },
+      "BaKoMa": {
          "osi": false
       },
       "Baekmuk": {
@@ -999,6 +1005,9 @@
       "HPND-UC-export-US": {
          "osi": false
       },
+      "HPND-X11": {
+         "osi": false
+      },
       "HPND-doc": {
          "osi": false
       },
@@ -1282,6 +1291,9 @@
          "osi": false
       },
       "MIT-feh": {
+         "osi": false
+      },
+      "MIT-kdevelop-ideal": {
          "osi": false
       },
       "MIT-open-group": {
@@ -1640,6 +1652,9 @@
          "osi": false
       },
       "PDDL-1.0": {
+         "osi": false
+      },
+      "PDL-Japan-1.0": {
          "osi": false
       },
       "PHP-3.0": {

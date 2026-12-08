@@ -7939,6 +7939,10 @@
             }
          }
       },
+      "OLFL-1.3": {
+         "copyleft": "No",
+         "source_disclosure": "No"
+      },
       "OSL-3.0": {
          "copyleft": "Yes",
          "patent_hints": "Yes",

@@ -156,6 +156,7 @@ asn1
 aspell-ru
 aswf-digital-assets-1.0
 aswf-digital-assets-1.1
+atc-game
 ati-eula
 atkinson-hyperlegible-font
 atl-1.0
@@ -259,6 +260,7 @@ bsd-3-clause-no-military
 bsd-3-clause-no-nuclear-warranty
 bsd-3-clause-no-trademark
 bsd-3-clause-open-mpi
+bsd-3-clause-openwebui
 bsd-3-clause-sun
 bsd-3-clause-tso
 bsd-4-clause-shortened
@@ -266,6 +268,7 @@ bsd-ack
 bsd-ack-carrot2
 bsd-advertising-acknowledgement
 bsd-artwork
+bsd-ask-to-endorse
 bsd-atmel
 bsd-axis-nomod
 bsd-credit
@@ -296,6 +299,7 @@ bsd-simplified
 bsd-simplified-darwin
 bsd-simplified-intel
 bsd-simplified-source
+bsd-source-alt-gpl
 bsd-source-code
 bsd-systemics
 bsd-systemics-w3works
@@ -311,6 +315,7 @@ bsla
 bsla-no-advert
 buddy
 budibase-sqs-2023
+bugroff
 bugsense-sdk
 bytemark
 bzip2-libbzip-1.0.4
@@ -361,6 +366,7 @@ cc-by-nc-2.0
 cc-by-nc-2.5
 cc-by-nc-3.0
 cc-by-nc-3.0-de
+cc-by-nc-3.0-igo
 cc-by-nc-4.0
 cc-by-nc-nd-1.0
 cc-by-nc-nd-2.0
@@ -704,6 +710,7 @@ fatfs
 fbm
 fcl-1.0-apache-2.0
 fcl-1.0-mit
+fdk-mpeg-h
 ferguson-twofish
 ffsl-1
 fftpack-2004
@@ -908,6 +915,7 @@ hippocratic-1.2
 hippocratic-2.0
 hippocratic-2.1
 hippocratic-3.0
+hippocratic-3.0-core
 historical
 historical-ntp
 homebrewed
@@ -990,6 +998,7 @@ info-zip-2005-02
 info-zip-2007-03
 info-zip-2009-01
 infonode-1.1
+informatica
 initial-developer-public
 inner-net-2.0
 inno-setup
