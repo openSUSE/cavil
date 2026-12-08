@@ -12,7 +12,6 @@
   % my $should_reindex_js = $should_reindex ? 'true' : 'false';
   % my $is_obsolete = $package->{obsolete} ? 'true' : 'false';
   cavil.setupLegalReport(<%= $id %>, <%= $has_manager_role %>, <%= $has_admin_role %>, <%= $has_lawyer_role %>, <%= $has_contributor_role %>, '<%= $reindex_url %>', <%= $should_reindex_js %>, <%= $is_obsolete %>);
-  cavil.fromNow();
 % end
 
 <a id="back-to-top" href="#" class="btn btn-primary btn-lg back-to-top"

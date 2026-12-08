@@ -307,7 +307,6 @@ sub _check_form_keys ($form, @required) {
 
 sub _bad       ($message) { return {message => $message, status => 400} }
 sub _forbidden ($message) { return {message => $message, status => 403} }
-sub _conflict  ($message) { return {message => $message, status => 409} }
 
 sub _validate_action ($self, $a, $can_curate) {
   return _bad('Missing action kind')        unless ref $a eq 'HASH' && defined(my $kind = $a->{kind});

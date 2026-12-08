@@ -1061,13 +1061,11 @@ false positives stay out of the queue.
 ### Caches
 
 Re-reading and re-tokenising every pattern from the database for each of the thousands of `index_batch` jobs would be far
-too expensive, so two files are kept in Cavil's cache directory. Their names identify the engine that produced them,
-since the two formats are not interchangeable, so switching engines never reads a cache the other one wrote:
+too expensive, so two files are kept in Cavil's cache directory:
 
 * The compiled prefix tree of all patterns, which is what indexing jobs load instead of rebuilding it. It is
-  written once and then reused. The default engine maps the file into memory read-only, so however many indexing
-  workers run on a host, they all share a single physical copy of it; the `spooky` engine instead gives each worker its
-  own copy on the heap.
+  written once and then reused. The file is mapped into memory read-only, so however many indexing workers run on a
+  host, they all share a single physical copy of it.
 * A serialised "bag of patterns" similarity model, used for the closest-match lookups described below.
 
 Both caches are discarded whenever any pattern is created or edited, which also schedules a background job to rebuild the
@@ -1318,18 +1316,13 @@ Because the prefix tree keeps scanning speed roughly independent of pattern coun
 29,000 patterns (about 5.7 million words, a roughly 128 MB cache). The limits that matter are therefore about memory and a
 few count-sensitive side paths, not the core matching loop. Roughly in the order they will be felt:
 
-1. **Memory per worker - no longer the practical ceiling.** With the `spooky` engine every indexing worker loads its own
-   full copy of the pattern tree, so the memory needed grows in step with the total amount of pattern text, multiplied by
-   how many workers run at once. As a rough extrapolation from today's ~128 MB cache (~0.3 GB resident per worker): about
-   1 GB per worker at 100k patterns, ~3 GB at 250k, and 10–15 GB at 1M - somewhere near **one million patterns** a fleet
-   of workers stops fitting on ordinary hardware. The default engine removes that multiplication by memory-mapping its
-   index read-only, so all workers on a host share one physical copy and the cost is paid once per machine rather than
-   once per worker.
+1. **Memory per worker - no longer the practical ceiling.** The pattern tree is memory-mapped read-only, so all workers
+   on a host share one physical copy and its cost (~128 MB today) is paid once per machine rather than once per worker.
 
 2. **Rebuilding the caches on every change - felt first.** Any pattern edit throws away both caches and triggers a full
    rebuild, so the cost of those rebuilds rises with the pattern count, and bulk imports can have several workers
    rebuilding at the same time. This is the first thing likely to become annoying, and it is a software issue rather than
-   a fundamental limit. The default engine is built to fix it: its index format is a set of segments with a manifest, so a
+   a fundamental limit. The matcher is built to fix it: its index format is a set of segments with a manifest, so a
    new pattern can be compiled into its own small segment and a removed one hidden behind a tombstone, with occasional
    compaction in the background. Cavil does not use that yet - it still compiles one artifact and rebuilds it whenever a
    pattern changes - so this limit stands until it does.

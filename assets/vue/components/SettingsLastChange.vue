@@ -7,7 +7,7 @@
 </template>
 
 <script>
-import moment from 'moment';
+import {fromNow} from '../helpers/time.js';
 
 export default {
   name: 'SettingsLastChange',
@@ -17,7 +17,7 @@ export default {
   },
   computed: {
     when() {
-      return moment(this.change.created_epoch * 1000).fromNow();
+      return fromNow(this.change.created_epoch);
     }
   }
 };

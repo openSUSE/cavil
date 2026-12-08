@@ -16,9 +16,9 @@ use Mojo::DOM;
 use Mojo::JSON qw(from_json);
 use Mojo::File qw(path tempfile);
 use POSIX 'ceil';
+use Cavil::Matcher;
 use Cavil::PatternEngine;
 use Text::Glob 'glob_to_regex';
-use Try::Tiny;
 
 our @EXPORT_OK = (
   qw(buckets checkout_path decode_name document_writer encode_name expand_spec_macros file_and_checksum file_glob),
@@ -33,7 +33,7 @@ our @EXPORT_OK = (
   qw(in_package_tree parse_service_file pattern_checksum pattern_matches pattern_contains_redundant_skip pattern_contains_skip),
   qw(read_lines run_cmd safe_string),
   qw(request_id_from_external_link),
-  qw(external_link_data license_link snippet_checksum spdx_identifiers spdx_link spdx_only_expression),
+  qw(external_link_data license_link spdx_identifiers spdx_link spdx_only_expression),
   qw(ssh_sign text_shingles),
   qw(text_shingle_ids),
   qw(validate_tags tags_from_request),
@@ -441,7 +441,7 @@ sub file_and_checksums ($path, $ranges) {
 
   my @results;
   for my $range (@$ranges) {
-    my $ctx  = Cavil::PatternEngine::init_hash(0, 0);
+    my $ctx  = Cavil::Matcher::init_hash(0, 0);
     my $text = '';
     for my $n ($range->[0] .. $range->[1]) {
       next unless defined(my $line = $text{$n});
@@ -458,9 +458,9 @@ sub file_and_checksums ($path, $ranges) {
 }
 
 sub pattern_checksum ($text) {
-  Cavil::PatternEngine::init_matcher();
-  my $a   = Cavil::PatternEngine::parse_tokens($text);
-  my $ctx = Cavil::PatternEngine::init_hash(0, 0);
+  Cavil::Matcher::init_matcher();
+  my $a   = Cavil::Matcher::parse_tokens($text);
+  my $ctx = Cavil::Matcher::init_hash(0, 0);
   for my $n (@$a) {
 
     # map the skips to each other
@@ -477,24 +477,10 @@ sub run_cmd ($dir, $cmd) {
   chdir $dir;
   my $guard = Mojo::Util::scope_guard sub { chdir $cwd };
 
-  try {
-    my ($stdin, $stdout, $stderr) = ('', '', '');
-    my $success = IPC::Run::run($cmd, \$stdin, \$stdout, \$stderr);
-    my $status  = $?;
-    return {status => $success, exit_code => $status >> 8, stdout => $stdout, stderr => $stderr};
-  }
-  catch {
-    return {status => 0, exit_code => undef, stdout => '', stderr => $_ // 'Unknown error'};
-  }
-  finally {
-    undef $guard;
-  };
-}
-
-sub snippet_checksum ($text) {
-  my $ctx = Cavil::PatternEngine::init_hash(0, 0);
-  $ctx->add($text);
-  return $ctx->hex;
+  my ($stdin, $stdout, $stderr, $success) = ('', '', '');
+  return {status => 0, exit_code => undef, stdout => '', stderr => $@ || 'Unknown error'}
+    unless eval { $success = IPC::Run::run($cmd, \$stdin, \$stdout, \$stderr); 1 };
+  return {status => $success, exit_code => $? >> 8, stdout => $stdout, stderr => $stderr};
 }
 
 # Similarity normalization follows SPDX matching principles and is not for pattern storage.
@@ -526,8 +512,8 @@ sub normalize_license_text ($text) {
 
 # Reuse the matcher tokenizer so shingle and bag vocabularies agree.
 sub text_shingles ($text, $k = 3) {
-  Cavil::PatternEngine::init_matcher();
-  my $toks = Cavil::PatternEngine::parse_tokens(normalize_license_text($text));
+  Cavil::Matcher::init_matcher();
+  my $toks = Cavil::Matcher::parse_tokens(normalize_license_text($text));
 
   my %shingles;
   if (@$toks < $k) {
@@ -549,7 +535,7 @@ sub text_shingle_ids ($text, $k = 3) {
   my $shingles = text_shingles($text, $k);
   my %ids;
   for my $shingle (keys %$shingles) {
-    my $ctx = Cavil::PatternEngine::init_hash(0, 0);
+    my $ctx = Cavil::Matcher::init_hash(0, 0);
     $ctx->add($shingle);
     $ids{hex substr($ctx->hex, 0, 15)} = 1;
   }
@@ -874,8 +860,8 @@ sub legal_review_notices ($content) {
 }
 
 sub pattern_matches ($pattern, $text) {
-  my $matcher = Cavil::PatternEngine::init_matcher();
-  my $parsed  = Cavil::PatternEngine::parse_tokens($pattern);
+  my $matcher = Cavil::Matcher::init_matcher();
+  my $parsed  = Cavil::Matcher::parse_tokens($pattern);
   $matcher->add_pattern(1, $parsed);
 
   my $file    = tempfile->spew("ABC\n$text\nABC\n", 'UTF-8');

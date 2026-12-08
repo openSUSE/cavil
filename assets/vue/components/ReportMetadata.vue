@@ -667,9 +667,9 @@ import ToastNotifier from './ToastNotifier.vue';
 import {displayName, fileViewUrl, productLink, setupPopoverDelayed} from '../helpers/links.js';
 import {findPlaceholders} from '../helpers/placeholders.js';
 import {riskBadgeClass, riskName} from '../helpers/riskLevels.js';
+import {calendar, clock, fromNow, monthDay, stamp, weekday} from '../helpers/time.js';
 import Refresh from '../mixins/refresh.js';
 import UserAgent from '@mojojs/user-agent';
-import moment from 'moment';
 
 const AI_VERDICT_MESSAGES = {
   ACCEPT: {tone: 'success', before: 'I recommend', phrase: 'accepting', after: 'this review.'},
@@ -682,14 +682,14 @@ const AI_VERDICT_MESSAGES = {
   REJECT: {tone: 'danger', before: 'I recommend', phrase: 'rejecting', after: 'this review.'}
 };
 
-const chatTime = time => ({
-  created: time.calendar({
-    sameDay: '[today at] HH:mm',
-    lastDay: '[yesterday]',
-    lastWeek: 'dddd',
-    sameElse: 'MMM D, YYYY'
+const chatTime = epoch => ({
+  created: calendar(epoch, {
+    sameDay: date => `today at ${clock(date)}`,
+    lastDay: () => 'yesterday',
+    lastWeek: date => weekday(date, 'long'),
+    sameElse: date => monthDay(date, true)
   }),
-  timestamp: time.format('YYYY-MM-DD HH:mm')
+  timestamp: stamp(epoch)
 });
 
 const DOCUMENT_EXAMPLES = [
@@ -965,7 +965,7 @@ export default {
               label,
               epoch: null,
               done: true,
-              title: `Last ${label.toLowerCase()} ${moment(epoch * 1000).format('YYYY-MM-DD HH:mm')}`
+              title: `Last ${label.toLowerCase()} ${stamp(epoch)}`
             }
           : {label, epoch};
       const redone = epoch => decided !== null && t.reviewed !== null && epoch > t.reviewed;
@@ -1256,11 +1256,11 @@ export default {
       this.canViewAudit = data.can_view_audit === true;
       if (this.canEditTags && this.knownTags.length === 0) this.loadKnownTags();
       this.pkgEphemeral = data.ephemeral;
-      this.ephemeralDelete = data.ephemeral_delete ? moment(data.ephemeral_delete * 1000).fromNow() : '';
+      this.ephemeralDelete = data.ephemeral_delete ? fromNow(data.ephemeral_delete) : '';
       this.pkgAiAssisted = data.ai_assisted;
       const rec = data.ai_recommendation;
       this.aiRecommendation = rec
-        ? {...rec, ...AI_VERDICT_MESSAGES[rec.verdict], ...chatTime(moment(rec.created_epoch * 1000))}
+        ? {...rec, ...AI_VERDICT_MESSAGES[rec.verdict], ...chatTime(rec.created_epoch)}
         : null;
 
       this.pkgChecksum = data.package_checksum;
@@ -1275,7 +1275,7 @@ export default {
       // A product link would only repeat the Products row
       this.links = data.links.filter(link => !data.products.includes(link.text));
 
-      if (data.reviewed !== null) this.reviewed = moment(data.reviewed * 1000).fromNow();
+      if (data.reviewed !== null) this.reviewed = fromNow(data.reviewed);
       this.reviewingUser = data.reviewing_user;
       this.searchUrl = `/search?q=${encodeURIComponent(this.pkgName)}`;
 

@@ -20,8 +20,6 @@ export function getParams(defaults = {}) {
 
 export function setParam(name, value) {
   const url = new URL(window.location);
-  const params = new URLSearchParams(window.location.search);
-  params.set(name, value);
-  url.search = params.toString();
+  url.searchParams.set(name, value);
   window.history.replaceState({}, '', url);
 }

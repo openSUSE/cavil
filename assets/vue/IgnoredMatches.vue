@@ -21,7 +21,7 @@
       :start="start"
       :total="total"
       :total-pages="totalPages"
-      @filter-submit="filterNow"
+      @filter-submit="reload"
       @goto-page="gotoPage"
       @update:filter="filter = $event"
     >
@@ -102,14 +102,15 @@ import CavilNoticePanel from './components/CavilNoticePanel.vue';
 import EmptyState from './components/EmptyState.vue';
 import LegalLoading from './components/LegalLoading.vue';
 import {packageLink} from './helpers/links.js';
-import {genParamWatchers, getParams, setParam} from './helpers/params.js';
-import Refresh from './mixins/refresh.js';
+import {getParams} from './helpers/params.js';
+import {fromNow} from './helpers/time.js';
+import Pagination from './mixins/pagination.js';
 import UserAgent from '@mojojs/user-agent';
-import moment from 'moment';
 
 export default {
   name: 'IgnoredMatches',
-  mixins: [Refresh],
+  mixins: [Pagination],
+  pageRows: 'matches',
   components: {CavilListLayout, CavilNoticePanel, EmptyState, LegalLoading},
   data() {
     const params = getParams({
@@ -119,22 +120,11 @@ export default {
     });
 
     return {
-      end: 0,
       matches: null,
       params,
       refreshUrl: '/pagination/matches/ignored',
-      filter: params.filter,
-      start: 0,
-      total: 0
+      filter: params.filter
     };
-  },
-  computed: {
-    totalPages() {
-      return Math.ceil(this.total / this.params.limit);
-    },
-    currentPage() {
-      return Math.ceil(this.end / this.params.limit);
-    }
   },
   methods: {
     async deleteMatch(match) {
@@ -142,18 +132,7 @@ export default {
       await ua.post(match.removeUrl, {query: {_method: 'DELETE'}});
       this.doApiRefresh();
     },
-    gotoPage(num) {
-      this.cancelApiRefresh();
-      const limit = this.params.limit;
-      this.params.offset = num * limit - limit;
-      this.matches = null;
-      this.doApiRefresh();
-    },
-    refreshData(data) {
-      this.start = data.start;
-      this.end = data.end;
-      this.total = data.total;
-
+    refreshPage(data) {
       const matches = [];
       for (const match of data.page) {
         matches.push({
@@ -162,7 +141,7 @@ export default {
           package: packageLink({name: match.packname}),
           matches: match.matches,
           packages: match.packages,
-          created: moment(match.created_epoch * 1000).fromNow(),
+          created: fromNow(match.created_epoch),
           contributor_login: match.contributor_login,
           owner_login: match.owner_login,
           searchUrl: `/search?ignore=${match.id}`,
@@ -171,19 +150,6 @@ export default {
         });
       }
       this.matches = matches;
-    },
-    filterNow() {
-      this.cancelApiRefresh();
-      this.matches = null;
-      this.doApiRefresh();
-    }
-  },
-  watch: {
-    ...genParamWatchers('limit', 'offset'),
-    filter: function (val) {
-      this.params.filter = val;
-      this.params.offset = 0;
-      setParam('filter', val);
     }
   }
 };

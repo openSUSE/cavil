@@ -22,7 +22,7 @@
       :total="total"
       :total-pages="totalPages"
       class="known-licenses-list"
-      @filter-submit="filterNow"
+      @filter-submit="reload"
       @goto-page="gotoPage"
       @update:filter="filter = $event"
     >
@@ -96,13 +96,14 @@ import CavilNoticePanel from './components/CavilNoticePanel.vue';
 import EmptyState from './components/EmptyState.vue';
 import LegalLoading from './components/LegalLoading.vue';
 import {licenseLink} from './helpers/links.js';
-import {genParamWatchers, getParams, setParam} from './helpers/params.js';
+import {genParamWatchers, getParams} from './helpers/params.js';
 import {riskBadgeClass} from './helpers/riskLevels.js';
-import Refresh from './mixins/refresh.js';
+import Pagination from './mixins/pagination.js';
 
 export default {
   name: 'KnownLicenses',
-  mixins: [Refresh],
+  mixins: [Pagination],
+  pageRows: 'licenses',
   components: {CavilListLayout, CavilNoticePanel, EmptyState, LegalLoading},
   data() {
     const params = getParams({
@@ -113,37 +114,15 @@ export default {
     });
 
     return {
-      end: 0,
       licenses: null,
       params,
       refreshUrl: '/pagination/licenses/known',
-      filter: params.filter,
-      start: 0,
-      total: 0
+      filter: params.filter
     };
-  },
-  computed: {
-    totalPages() {
-      return Math.ceil(this.total / this.params.limit);
-    },
-    currentPage() {
-      return Math.ceil(this.end / this.params.limit);
-    }
   },
   methods: {
     riskBadgeClass,
-    gotoPage(num) {
-      this.cancelApiRefresh();
-      const limit = this.params.limit;
-      this.params.offset = num * limit - limit;
-      this.licenses = null;
-      this.doApiRefresh();
-    },
-    refreshData(data) {
-      this.start = data.start;
-      this.end = data.end;
-      this.total = data.total;
-
+    refreshPage(data) {
       const licenses = [];
       for (const license of data.page) {
         licenses.push({
@@ -154,24 +133,10 @@ export default {
         });
       }
       this.licenses = licenses;
-    },
-    filterNow() {
-      this.cancelApiRefresh();
-      this.licenses = null;
-      this.doApiRefresh();
-    },
-    toggleFilter(name) {
-      this.params[name] = !this.params[name];
-      this.gotoPage(1);
     }
   },
   watch: {
-    ...genParamWatchers('limit', 'offset', 'unrated'),
-    filter: function (val) {
-      this.params.filter = val;
-      this.params.offset = 0;
-      setParam('filter', val);
-    }
+    ...genParamWatchers('unrated')
   }
 };
 </script>

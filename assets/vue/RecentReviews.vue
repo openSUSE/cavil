@@ -12,7 +12,7 @@
     :start="start"
     :total="total"
     :total-pages="totalPages"
-    @filter-submit="filterNow"
+    @filter-submit="reload"
     @goto-page="gotoPage"
     @update:filter="filter = $event"
   >
@@ -125,13 +125,14 @@ import ExternalLink from './components/ExternalLink.vue';
 import LegalLoading from './components/LegalLoading.vue';
 import PriorityBadge from './components/PriorityBadge.vue';
 import {packageLink, reportLink, setupPopoverDelayed} from './helpers/links.js';
-import {genParamWatchers, getParams, setParam} from './helpers/params.js';
-import Refresh from './mixins/refresh.js';
-import moment from 'moment';
+import {genParamWatchers, getParams} from './helpers/params.js';
+import {fromNow} from './helpers/time.js';
+import Pagination from './mixins/pagination.js';
 
 export default {
   name: 'RecentReviews',
-  mixins: [Refresh],
+  mixins: [Pagination],
+  pageRows: 'reviews',
   components: {CavilListLayout, CveBadge, EmptyState, ExternalLink, LegalLoading, PriorityBadge},
   data() {
     const params = getParams({
@@ -144,36 +145,14 @@ export default {
     });
 
     return {
-      end: 0,
       params,
       reviews: null,
       refreshUrl: '/pagination/reviews/recent',
-      filter: params.filter,
-      start: 0,
-      total: 0
+      filter: params.filter
     };
   },
-  computed: {
-    totalPages() {
-      return Math.ceil(this.total / this.params.limit);
-    },
-    currentPage() {
-      return Math.ceil(this.end / this.params.limit);
-    }
-  },
   methods: {
-    gotoPage(num) {
-      this.cancelApiRefresh();
-      const limit = this.params.limit;
-      this.params.offset = num * limit - limit;
-      this.reviews = null;
-      this.doApiRefresh();
-    },
-    refreshData(data) {
-      this.start = data.start;
-      this.end = data.end;
-      this.total = data.total;
-
+    refreshPage(data) {
       const reviews = [];
       for (const review of data.page) {
         const login = [];
@@ -184,8 +163,8 @@ export default {
 
         reviews.push({
           externalLink: review.external_link_data ?? review.external_link,
-          imported: review.imported_epoch ? moment(review.imported_epoch * 1000).fromNow() : '',
-          reviewed: moment(review.reviewed_epoch * 1000).fromNow(),
+          imported: review.imported_epoch ? fromNow(review.imported_epoch) : '',
+          reviewed: fromNow(review.reviewed_epoch),
           package: packageLink(review),
           priority: review.priority,
           report: reportLink(review),
@@ -197,30 +176,10 @@ export default {
       }
       this.reviews = reviews;
       setupPopoverDelayed();
-    },
-    toggleFilter(name) {
-      this.params[name] = !this.params[name];
-      this.gotoPage(1);
-    },
-    filterNow() {
-      this.cancelApiRefresh();
-      this.reviews = null;
-      this.doApiRefresh();
-    },
-    applyFilter(val) {
-      // filterNow must run after the `filter` watcher has copied the value into params, or the refresh
-      // fires with the old filter and the table does not actually change.
-      this.filter = val;
-      this.$nextTick(this.filterNow);
     }
   },
   watch: {
-    ...genParamWatchers('limit', 'offset', 'byUser', 'aiAssisted', 'unresolvedMatches'),
-    filter: function (val) {
-      this.params.filter = val;
-      this.params.offset = 0;
-      setParam('filter', val);
-    }
+    ...genParamWatchers('byUser', 'aiAssisted', 'unresolvedMatches')
   }
 };
 </script>

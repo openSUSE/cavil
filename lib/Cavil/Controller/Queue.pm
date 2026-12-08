@@ -299,12 +299,6 @@ sub update_product ($self) {
   $self->render(json => {updated => $obj->{id}});
 }
 
-sub _errors_to_markdown (@errors) {
-  my $markdown = '';
-  $markdown .= "* $_\n" for @errors;
-  return $markdown;
-}
-
 sub _log ($self, $message, $api, $project, $pkg, $rev, $error) {
   my $target = "api=$api, project=$project, package=$pkg" . ($rev ? ", rev=$rev" : '');
   $self->app->log->error("$message ($target): $error");

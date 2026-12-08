@@ -24,7 +24,7 @@
       :start="start"
       :total="total"
       :total-pages="totalPages"
-      @filter-submit="filterNow"
+      @filter-submit="reload"
       @goto-page="gotoPage"
       @update:filter="filter = $event"
     >
@@ -119,14 +119,15 @@ import CavilListLayout from './components/CavilListLayout.vue';
 import CavilNoticePanel from './components/CavilNoticePanel.vue';
 import EmptyState from './components/EmptyState.vue';
 import LegalLoading from './components/LegalLoading.vue';
-import {genParamWatchers, getParams, setParam} from './helpers/params.js';
-import Refresh from './mixins/refresh.js';
+import {getParams} from './helpers/params.js';
+import {fromNow} from './helpers/time.js';
+import Pagination from './mixins/pagination.js';
 import UserAgent from '@mojojs/user-agent';
-import moment from 'moment';
 
 export default {
   name: 'IgnoredFiles',
-  mixins: [Refresh],
+  mixins: [Pagination],
+  pageRows: 'globs',
   components: {CavilListLayout, CavilNoticePanel, EmptyState, LegalLoading},
   data() {
     const params = getParams({
@@ -137,23 +138,12 @@ export default {
 
     return {
       addGlobUrl: '/ignored-files',
-      end: 0,
       globs: null,
       globToAdd: '',
       params,
       refreshUrl: '/pagination/files/ignored',
-      filter: params.filter,
-      start: 0,
-      total: 0
+      filter: params.filter
     };
-  },
-  computed: {
-    totalPages() {
-      return Math.ceil(this.total / this.params.limit);
-    },
-    currentPage() {
-      return Math.ceil(this.end / this.params.limit);
-    }
   },
   methods: {
     async addGlob() {
@@ -166,43 +156,19 @@ export default {
       await ua.post(glob.removeUrl, {query: {_method: 'DELETE'}});
       this.doApiRefresh();
     },
-    gotoPage(num) {
-      this.cancelApiRefresh();
-      const limit = this.params.limit;
-      this.params.offset = num * limit - limit;
-      this.globs = null;
-      this.doApiRefresh();
-    },
-    refreshData(data) {
-      this.start = data.start;
-      this.end = data.end;
-      this.total = data.total;
-
+    refreshPage(data) {
       const globs = [];
       for (const glob of data.page) {
         globs.push({
           id: glob.id,
           glob: glob.glob,
-          created: moment(glob.created_epoch * 1000).fromNow(),
+          created: fromNow(glob.created_epoch),
           login: glob.login,
           contributor: glob.contributor_login ?? '',
           removeUrl: `/ignored-files/${glob.id}`
         });
       }
       this.globs = globs;
-    },
-    filterNow() {
-      this.cancelApiRefresh();
-      this.globs = null;
-      this.doApiRefresh();
-    }
-  },
-  watch: {
-    ...genParamWatchers('limit', 'offset'),
-    filter: function (val) {
-      this.params.filter = val;
-      this.params.offset = 0;
-      setParam('filter', val);
     }
   }
 };

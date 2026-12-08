@@ -98,8 +98,8 @@ import BackToTop from './components/BackToTop.vue';
 import CavilNoticePanel from './components/CavilNoticePanel.vue';
 import LegalLoading from './components/LegalLoading.vue';
 import {genParamWatchers, getParams} from './helpers/params.js';
+import {fromNow} from './helpers/time.js';
 import UserAgent from '@mojojs/user-agent';
-import moment from 'moment';
 
 export default {
   name: 'RecentPatterns',
@@ -150,7 +150,7 @@ export default {
           lines.push({num: num++, text: line});
         }
         pattern.lines = lines;
-        pattern.created = moment(pattern.created_epoch * 1000).fromNow();
+        pattern.created = fromNow(pattern.created_epoch);
         query.before = pattern.id;
       }
 

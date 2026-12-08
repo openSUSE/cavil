@@ -12,7 +12,7 @@ use List::Util qw(max min sum);
 use Mojo::File qw(path tempfile);
 use Mojo::JSON qw(true false);
 use Mojo::Util qw(md5_sum);
-use Cavil::PatternEngine;
+use Cavil::Matcher;
 
 # Bounds of the cavil_test_pattern dry run (also run on every AI pattern proposal)
 use constant TEST_PATTERN_CANDIDATES => 1000;
@@ -37,11 +37,6 @@ sub matcher_cache_file ($self) {
 
 sub bag_cache_file ($self) {
   return path($self->cache, 'cavil.pattern.bag.cavil');
-}
-
-sub _all_cache_files ($self) {
-  my $cache = path($self->cache);
-  return map { $cache->child($_) } qw(cavil.matcher cavil.pattern.bag.cavil);
 }
 
 use constant LICENSE_DETAIL_MATCH_LIMIT   => 10_000;
@@ -115,7 +110,7 @@ sub closest_match ($self, $text) { $self->closest_matches($text, 1)->[0] }
 sub closest_matches ($self, $text, $num) {
   my $cache = $self->bag_cache_file;
   return [] unless -r $cache;
-  my $bag = Cavil::PatternEngine::init_bag_of_patterns;
+  my $bag = Cavil::Matcher::init_bag_of_patterns;
   $bag->load($cache);
   return $bag->best_for($text, $num);
 }
@@ -539,11 +534,9 @@ sub backfill_spdx_identifiers ($self) {
 
 sub expire_cache ($self) {
 
-  # Drop every engine's matcher and bag caches, so stale caches are never used until they are rebuilt -
-  # and so invalidation stays correct no matter which engine is active, and after switching engines. The
-  # similarity tables are maintained incrementally in the pattern write path (sync_pattern_shingles), so
-  # nothing to invalidate there.
-  unlink $_->to_string for $self->_all_cache_files;
+  # The similarity tables are maintained incrementally in the pattern write path (sync_pattern_shingles), so
+  # only the file caches need dropping
+  unlink $_->to_string for $self->matcher_cache_file, $self->bag_cache_file;
 
   # A waiting rebuild reads the patterns when it runs, so it already covers this change - bulk removals would
   # otherwise queue one full rebuild per pattern
@@ -575,7 +568,7 @@ sub load_matcher ($self, $matcher) {
   }
 
   my $rows = $self->pg->db->select('license_patterns', ['id', 'pattern']);
-  while (my $row = $rows->array) { $matcher->add_pattern($row->[0], Cavil::PatternEngine::parse_tokens($row->[1])) }
+  while (my $row = $rows->array) { $matcher->add_pattern($row->[0], Cavil::Matcher::parse_tokens($row->[1])) }
 
   my $tmp = $cachefile->sibling($cachefile->basename . ".tmp.$$")->to_string;
   $matcher->dump($tmp);
@@ -723,7 +716,7 @@ sub _verdict ($rows) {
 }
 
 sub _contained_in ($self, $text) {
-  my $matcher = Cavil::PatternEngine::init_matcher();
+  my $matcher = Cavil::Matcher::init_matcher();
   $self->load_matcher($matcher);
   my $file = tempfile->spew("ABC\n$text\nABC\n", 'UTF-8');
 
@@ -778,8 +771,8 @@ sub _similar_to ($self, $text, @always) {
 
 # Token shingles without the scoring normalization; $SKIP tokens (encoded as their small width) are dropped
 sub _raw_shingles ($text) {
-  Cavil::PatternEngine::init_matcher();
-  my @toks = grep { $_ >= 100 } @{Cavil::PatternEngine::parse_tokens($text)};
+  Cavil::Matcher::init_matcher();
+  my @toks = grep { $_ >= 100 } @{Cavil::Matcher::parse_tokens($text)};
   my $k    = SIMILARITY_SHINGLE_SIZE;
   return {map { $_                                  => 1 } @toks} if @toks < $k;
   return {map { join(',', @toks[$_ .. $_ + $k - 1]) => 1 } 0 .. @toks - $k};
@@ -789,8 +782,8 @@ sub _raw_shingles ($text) {
 # check a long pattern without reading it. Same token semantics as the matcher ($SKIPn = 1..n words), found
 # by a depth-first walk that tries the shortest skips first. Returns undef when the pattern does not match.
 sub align ($self, $pattern, $text) {
-  Cavil::PatternEngine::init_matcher();
-  my @p = @{Cavil::PatternEngine::parse_tokens($pattern)};
+  Cavil::Matcher::init_matcher();
+  my @p = @{Cavil::Matcher::parse_tokens($pattern)};
   my @t = @{Cavil::Matcher::normalize($text)};
   return undef unless @p && @t && $p[0] >= 100;
 
@@ -840,7 +833,7 @@ sub align ($self, $pattern, $text) {
 # what its $SKIPs swallow there. Candidates are prefiltered by full-text search on up to 16 of the pattern's longest
 # literal words, then confirmed with the real matcher. Embargoed, obsolete and ephemeral packages never show.
 sub test_pattern ($self, $pattern, %opts) {
-  Cavil::PatternEngine::init_matcher();
+  Cavil::Matcher::init_matcher();
   (my $literal = $pattern) =~ s/\$SKIP\d+/ /g;
   my %seen;
   my @words = grep { !$seen{$_}++ } map { $_->[1] } @{Cavil::Matcher::normalize($literal)};
@@ -889,8 +882,8 @@ sub _test_pattern_queries ($self, $db, $pattern, $words, $package_id) {
   my $capped = @$candidates > $cap;
   pop @$candidates if $capped;
 
-  my $matcher = Cavil::PatternEngine::init_matcher();
-  $matcher->add_pattern(1, Cavil::PatternEngine::parse_tokens($pattern));
+  my $matcher = Cavil::Matcher::init_matcher();
+  $matcher->add_pattern(1, Cavil::Matcher::parse_tokens($pattern));
   my @matched;
   for my $snippet (@$candidates) {
     my $file = tempfile->spew("ABC\n$snippet->{text}\nABC\n", 'UTF-8');
@@ -966,9 +959,9 @@ sub find ($self, $id) {
 }
 
 sub checksum ($self, $pattern) {
-  Cavil::PatternEngine::init_matcher();
-  my $a   = Cavil::PatternEngine::parse_tokens($pattern);
-  my $ctx = Cavil::PatternEngine::init_hash(0, 0);
+  Cavil::Matcher::init_matcher();
+  my $a   = Cavil::Matcher::parse_tokens($pattern);
+  my $ctx = Cavil::Matcher::init_hash(0, 0);
   for my $n (@$a) {
 
     # map the skips to each other
@@ -982,8 +975,8 @@ sub checksum ($self, $pattern) {
 
 sub for_license ($self, $license) {
   my $patterns = $self->pg->db->query(
-    'SELECT lp.*, bu1.login AS owner_login, bu2.login AS contributor_login,
-       NULL AS matches, NULL AS matches_capped,
+    'SELECT lp.*, EXTRACT(EPOCH FROM lp.created) AS created_epoch, bu1.login AS owner_login,
+       bu2.login AS contributor_login, NULL AS matches, NULL AS matches_capped,
        NULL AS packages, NULL AS packages_capped
      FROM license_patterns lp LEFT JOIN bot_users bu1 ON (bu1.id = lp.owner)
        LEFT JOIN bot_users bu2 ON (bu2.id = lp.contributor)

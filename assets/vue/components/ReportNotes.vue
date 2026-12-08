@@ -65,16 +65,16 @@
               <a
                 class="report-note-permalink"
                 :href="permalink(c)"
-                :title="formatExact(c.created_epoch)"
+                :title="stamp(c.created_epoch)"
                 data-note-permalink
-                >{{ formatRelative(c.created_epoch) }}</a
+                >{{ fromNow(c.created_epoch) }}</a
               >
               <span
                 v-if="c.edited_epoch"
                 class="report-note-edited"
-                :title="`Edited ${formatExact(c.edited_epoch)}`"
+                :title="`Edited ${stamp(c.edited_epoch)}`"
                 data-note-edited
-                >· edited {{ formatRelative(c.edited_epoch) }}</span
+                >· edited {{ fromNow(c.edited_epoch) }}</span
               >
               <span v-if="showNoteName(c)">
                 for
@@ -237,8 +237,8 @@ import LegalLoading from './LegalLoading.vue';
 import MarkdownComposer from './MarkdownComposer.vue';
 import SegmentedControl from './SegmentedControl.vue';
 import TagInput from './TagInput.vue';
+import {fromNow, stamp} from '../helpers/time.js';
 import UserAgent from '@mojojs/user-agent';
-import moment from 'moment';
 
 export default {
   name: 'ReportNotes',
@@ -372,12 +372,8 @@ export default {
       if (!c.package_name) return false;
       return this.showPackageName || (this.packageName !== null && c.package_name !== this.packageName);
     },
-    formatRelative(epoch) {
-      return moment(epoch * 1000).fromNow();
-    },
-    formatExact(epoch) {
-      return moment(epoch * 1000).format('YYYY-MM-DD HH:mm');
-    },
+    fromNow,
+    stamp,
     initial(c) {
       return (c.author.login || '?').charAt(0).toUpperCase();
     },

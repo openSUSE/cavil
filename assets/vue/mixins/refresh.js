@@ -19,7 +19,6 @@ export default {
       const ua = new UserAgent({baseURL: window.location.href});
       const res = await ua.get(this.refreshUrl, {query: this.params});
       const data = await res.json();
-      this.$emit('last-updated', data.last_updated);
       this.refreshData(data);
       if (this.refreshDelay > 0) this.refreshTimer = setTimeout(this.doApiRefresh, this.refreshDelay);
     },

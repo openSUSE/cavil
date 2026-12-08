@@ -52,7 +52,7 @@
       :start="start"
       :total="total"
       :total-pages="totalPages"
-      @filter-submit="filterNow"
+      @filter-submit="reload"
       @goto-page="gotoPage"
       @update:filter="filter = $event"
     >
@@ -131,39 +131,31 @@ import EmptyState from './EmptyState.vue';
 import LegalLoading from './LegalLoading.vue';
 import SettingsLastChange from './SettingsLastChange.vue';
 import ToastNotifier from './ToastNotifier.vue';
-import {genParamWatchers, getParams, setParam} from '../helpers/params.js';
-import Refresh from '../mixins/refresh.js';
+import {getParams} from '../helpers/params.js';
+import {fromNow} from '../helpers/time.js';
+import Pagination from '../mixins/pagination.js';
 import UserAgent from '@mojojs/user-agent';
-import moment from 'moment';
 
 export default {
   name: 'SettingsExcludedFiles',
-  mixins: [Refresh],
+  mixins: [Pagination],
+  pageRows: 'exclusions',
   components: {CavilListLayout, EmptyState, LegalLoading, SettingsLastChange, ToastNotifier},
   data() {
     const params = getParams({limit: 10, offset: 0, filter: ''});
     return {
       adding: false,
-      end: 0,
       exclusions: null,
       filter: params.filter,
       lastChange: null,
       params,
       refreshUrl: '/pagination/settings/excluded-files',
-      rule: {package_glob: '', file: '', reason: ''},
-      start: 0,
-      total: 0
+      rule: {package_glob: '', file: '', reason: ''}
     };
   },
   computed: {
     canAdd() {
       return this.rule.package_glob.trim() !== '' && this.rule.file.trim() !== '';
-    },
-    currentPage() {
-      return Math.ceil(this.end / this.params.limit);
-    },
-    totalPages() {
-      return Math.ceil(this.total / this.params.limit);
     }
   },
   methods: {
@@ -178,43 +170,20 @@ export default {
       this.adding = false;
       this.rule = {package_glob: '', file: '', reason: ''};
       this.$refs.toaster.notify('Excluded file added.');
-      this.refreshNow();
+      this.reload();
     },
-    filterNow() {
-      this.refreshNow();
-    },
-    gotoPage(num) {
-      this.params.offset = num * this.params.limit - this.params.limit;
-      this.refreshNow();
-    },
-    refreshData(data) {
-      this.start = data.start;
-      this.end = data.end;
-      this.total = data.total;
+    refreshPage(data) {
       this.exclusions = data.page.map(exclusion => ({
         ...exclusion,
-        created: moment(exclusion.created_epoch * 1000).fromNow()
+        created: fromNow(exclusion.created_epoch)
       }));
       this.lastChange = data.last_change;
-    },
-    refreshNow() {
-      this.cancelApiRefresh();
-      this.exclusions = null;
-      this.doApiRefresh();
     },
     async remove(exclusion) {
       if (!window.confirm(`Stop excluding "${exclusion.file}" for "${exclusion.package_glob}"?`)) return;
       const ua = new UserAgent({baseURL: window.location.href});
       await ua.post(`/settings/excluded-files/${exclusion.id}`, {query: {_method: 'DELETE'}});
-      this.refreshNow();
-    }
-  },
-  watch: {
-    ...genParamWatchers('limit', 'offset'),
-    filter(val) {
-      this.params.filter = val;
-      this.params.offset = 0;
-      setParam('filter', val);
+      this.reload();
     }
   }
 };

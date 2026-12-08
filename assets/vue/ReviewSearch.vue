@@ -14,7 +14,7 @@
     :start="start"
     :total="total"
     :total-pages="totalPages"
-    @filter-submit="filterNow"
+    @filter-submit="reload"
     @goto-page="gotoPage"
     @update:filter="filter = $event"
   >
@@ -117,13 +117,14 @@ import ExternalLink from './components/ExternalLink.vue';
 import LegalLoading from './components/LegalLoading.vue';
 import PackageName from './components/PackageName.vue';
 import {reportLink, setupPopoverDelayed} from './helpers/links.js';
-import {genParamWatchers, getParams, setParam} from './helpers/params.js';
-import Refresh from './mixins/refresh.js';
-import moment from 'moment';
+import {genParamWatchers, getParams} from './helpers/params.js';
+import {fromNow} from './helpers/time.js';
+import Pagination from './mixins/pagination.js';
 
 export default {
   name: 'ReviewSearch',
-  mixins: [Refresh],
+  mixins: [Pagination],
+  pageRows: 'reviews',
   components: {CavilListLayout, EmptyState, ExternalLink, LegalLoading, PackageName},
   data() {
     const params = getParams({
@@ -134,38 +135,17 @@ export default {
     });
 
     return {
-      end: 0,
       params,
       family: null,
       lookup: false,
       reviews: null,
       refreshUrl: `/pagination/search/${encodeURIComponent(this.currentPackage)}`,
-      filter: params.filter,
-      start: 0,
-      total: 0
+      filter: params.filter
     };
   },
-  computed: {
-    totalPages() {
-      return Math.ceil(this.total / this.params.limit);
-    },
-    currentPage() {
-      return Math.ceil(this.end / this.params.limit);
-    }
-  },
   methods: {
-    gotoPage(num) {
-      this.cancelApiRefresh();
-      const limit = this.params.limit;
-      this.params.offset = num * limit - limit;
-      this.reviews = null;
-      this.doApiRefresh();
-    },
-    refreshData(data) {
+    refreshPage(data) {
       this.family = data.family ?? null;
-      this.start = data.start;
-      this.end = data.end;
-      this.total = data.total;
       this.lookup = data.lookup !== null;
 
       const number = data.lookup ?? '';
@@ -181,7 +161,7 @@ export default {
           })),
           obsolete: review.obsolete,
           comment: review.comment,
-          imported: review.imported_epoch ? moment(review.imported_epoch * 1000).fromNow() : '',
+          imported: review.imported_epoch ? fromNow(review.imported_epoch) : '',
           family: review.family,
           package: review.package,
           report: reportLink(review),
@@ -191,24 +171,10 @@ export default {
       }
       this.reviews = reviews;
       setupPopoverDelayed();
-    },
-    toggleFilter(name) {
-      this.params[name] = !this.params[name];
-      this.gotoPage(1);
-    },
-    filterNow() {
-      this.cancelApiRefresh();
-      this.reviews = null;
-      this.doApiRefresh();
     }
   },
   watch: {
-    ...genParamWatchers('limit', 'offset', 'notObsolete'),
-    filter: function (val) {
-      this.params.filter = val;
-      this.params.offset = 0;
-      setParam('filter', val);
-    }
+    ...genParamWatchers('notObsolete')
   }
 };
 </script>

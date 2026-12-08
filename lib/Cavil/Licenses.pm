@@ -57,16 +57,6 @@ sub is_canonical ($self) {
   return !($self->error || $self->normalized);
 }
 
-sub is_part_of ($first, $second) {
-  return undef unless defined $first->tree && defined $second->tree;
-  return _walk($first->tree, $second->tree);
-}
-
-sub is_similar_to ($first, $second) {
-  return undef unless defined $first->tree && defined $second->tree;
-  return $first->canonicalize->to_string eq $second->canonicalize->to_string;
-}
-
 sub lic (@args) { __PACKAGE__->new(@args) }
 
 # BSI TR-03183-2 requires licences that are not defined by SPDX to be referred to by their ScanCode
@@ -128,15 +118,6 @@ sub _example ($tree) {
   return $tree->{license};
 }
 
-sub _match ($main, $sub) {
-
-  return defined $sub->{license} && $main->{license} eq $sub->{license} if defined $main->{license};
-
-  return undef unless defined $main->{op} && defined $sub->{op} && $main->{op} eq $sub->{op};
-
-  return _match($main->{left}, $sub->{left}) || _match($main->{left}, $sub->{right});
-}
-
 sub _parse (@tokens) {
 
   # An empty token list means a malformed expression (leading/duplicate operator, empty group);
@@ -159,11 +140,6 @@ sub _parse (@tokens) {
 
   my $right = _parse(@tokens);
   return {right => $right, op => $op, left => $left};
-}
-
-sub _single ($main, $sub) {
-  return _single($main->{left}, $sub) || _single($main->{right}, $sub) if $main->{op} && $main->{op} eq 'and';
-  return _match($main, $sub);
 }
 
 sub _sorted_tree ($tree) {
@@ -246,11 +222,6 @@ sub _tree_to_string ($tree) {
   }
 
   return $tree->{license};
-}
-
-sub _walk ($main, $sub) {
-  return _walk($main, $sub->{left}) && _walk($main, $sub->{right}) if $sub->{op} && $sub->{op} eq 'and';
-  return _single($main, $sub);
 }
 
 sub _wrap_mixed ($tree, $op, $str) {

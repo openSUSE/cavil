@@ -115,9 +115,9 @@ import EmptyState from './EmptyState.vue';
 import LegalLoading from './LegalLoading.vue';
 import SettingsLastChange from './SettingsLastChange.vue';
 import ToastNotifier from './ToastNotifier.vue';
+import {fromNow} from '../helpers/time.js';
 import Refresh from '../mixins/refresh.js';
 import UserAgent from '@mojojs/user-agent';
-import moment from 'moment';
 
 export default {
   name: 'SettingsBotTokens',
@@ -148,7 +148,7 @@ export default {
     },
     refreshData(data) {
       this.lastChange = data.last_change;
-      this.tokens = data.tokens.map(item => ({...item, created: moment(item.created_epoch * 1000).fromNow()}));
+      this.tokens = data.tokens.map(item => ({...item, created: fromNow(item.created_epoch)}));
     },
     refreshNow() {
       this.cancelApiRefresh();

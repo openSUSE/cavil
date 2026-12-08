@@ -43,7 +43,7 @@
       :start="start"
       :total="total"
       :total-pages="totalPages"
-      @filter-submit="filterNow"
+      @filter-submit="reload"
       @goto-page="gotoPage"
       @update:filter="filter = $event"
     >
@@ -131,15 +131,16 @@ import CommentEditor from './CommentEditor.vue';
 import EmptyState from './EmptyState.vue';
 import LegalLoading from './LegalLoading.vue';
 import ToastNotifier from './ToastNotifier.vue';
-import {genParamWatchers, getParams, setParam} from '../helpers/params.js';
+import {getParams} from '../helpers/params.js';
 import {findPlaceholders} from '../helpers/placeholders.js';
-import Refresh from '../mixins/refresh.js';
+import {fromNow} from '../helpers/time.js';
+import Pagination from '../mixins/pagination.js';
 import UserAgent from '@mojojs/user-agent';
-import moment from 'moment';
 
 export default {
   name: 'SettingsCommentTemplates',
-  mixins: [Refresh],
+  mixins: [Pagination],
+  pageRows: 'templates',
   components: {CavilListLayout, CommentEditor, EmptyState, LegalLoading, ToastNotifier},
   data() {
     const params = getParams({
@@ -150,21 +151,15 @@ export default {
 
     return {
       editing: null,
-      end: 0,
       params,
       refreshUrl: '/pagination/comment-templates',
       filter: params.filter,
-      start: 0,
-      templates: null,
-      total: 0
+      templates: null
     };
   },
   computed: {
     canSave() {
       return this.editing !== null && this.editing.name.trim() !== '' && this.editing.body.trim() !== '';
-    },
-    currentPage() {
-      return Math.ceil(this.end / this.params.limit);
     },
     // Confirmation that the placeholder syntax parsed the way the author meant it to
     placeholderSummary() {
@@ -172,9 +167,6 @@ export default {
       const found = findPlaceholders(this.editing.body);
       if (found.length === 0) return 'No placeholders';
       return found.length === 1 ? '1 placeholder' : `${found.length} placeholders`;
-    },
-    totalPages() {
-      return Math.ceil(this.total / this.params.limit);
     }
   },
   methods: {
@@ -189,23 +181,7 @@ export default {
       this.$refs.toaster?.notify(`Deleted ${template.name}`);
       this.doApiRefresh();
     },
-    filterNow() {
-      this.cancelApiRefresh();
-      this.templates = null;
-      this.doApiRefresh();
-    },
-    gotoPage(num) {
-      this.cancelApiRefresh();
-      const limit = this.params.limit;
-      this.params.offset = num * limit - limit;
-      this.templates = null;
-      this.doApiRefresh();
-    },
-    refreshData(data) {
-      this.start = data.start;
-      this.end = data.end;
-      this.total = data.total;
-
+    refreshPage(data) {
       const templates = [];
       for (const template of data.page) {
         templates.push({
@@ -216,8 +192,8 @@ export default {
           preview: template.body.replace(/\n{2,}/g, '\n'),
           // Templates that shipped with Cavil have no author
           author: template.login ?? 'system',
-          created: moment(template.created_epoch * 1000).fromNow(),
-          edited: template.edited_epoch === null ? '' : moment(template.edited_epoch * 1000).fromNow()
+          created: fromNow(template.created_epoch),
+          edited: template.edited_epoch === null ? '' : fromNow(template.edited_epoch)
         });
       }
       this.templates = templates;
@@ -252,14 +228,6 @@ export default {
     },
     startEdit(template) {
       this.editing = {id: template.id, name: template.name, body: template.body};
-    }
-  },
-  watch: {
-    ...genParamWatchers('limit', 'offset'),
-    filter: function (val) {
-      this.params.filter = val;
-      this.params.offset = 0;
-      setParam('filter', val);
     }
   }
 };

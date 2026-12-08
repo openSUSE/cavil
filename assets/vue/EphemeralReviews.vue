@@ -12,7 +12,7 @@
     :start="start"
     :total="total"
     :total-pages="totalPages"
-    @filter-submit="filterNow"
+    @filter-submit="reload"
     @goto-page="gotoPage"
     @update:filter="filter = $event"
   >
@@ -78,55 +78,34 @@ import ExternalLink from './components/ExternalLink.vue';
 import LegalLoading from './components/LegalLoading.vue';
 import PriorityBadge from './components/PriorityBadge.vue';
 import {packageLink, reportLink, setupPopoverDelayed} from './helpers/links.js';
-import {genParamWatchers, getParams, setParam} from './helpers/params.js';
-import Refresh from './mixins/refresh.js';
-import moment from 'moment';
+import {getParams} from './helpers/params.js';
+import {fromNow} from './helpers/time.js';
+import Pagination from './mixins/pagination.js';
 
 export default {
   name: 'EphemeralReviews',
-  mixins: [Refresh],
+  mixins: [Pagination],
+  pageRows: 'reviews',
   components: {CavilListLayout, EmptyState, ExternalLink, LegalLoading, PriorityBadge},
   data() {
     const params = getParams({limit: 10, offset: 0, filter: ''});
 
     return {
-      end: 0,
       params,
       reviews: null,
       refreshUrl: '/pagination/reviews/ephemeral',
-      filter: params.filter,
-      start: 0,
-      total: 0
+      filter: params.filter
     };
   },
-  computed: {
-    totalPages() {
-      return Math.ceil(this.total / this.params.limit);
-    },
-    currentPage() {
-      return Math.ceil(this.end / this.params.limit);
-    }
-  },
   methods: {
-    gotoPage(num) {
-      this.cancelApiRefresh();
-      const limit = this.params.limit;
-      this.params.offset = num * limit - limit;
-      this.reviews = null;
-      this.doApiRefresh();
-    },
-    refreshData(data) {
-      this.start = data.start;
-      this.end = data.end;
-      this.total = data.total;
-
+    refreshPage(data) {
       const reviews = [];
       for (const review of data.page) {
         reviews.push({
           id: review.id,
           externalLink: review.external_link_data ?? review.external_link,
-          uploaded: review.created_epoch ? moment(review.created_epoch * 1000).fromNow() : '',
-          deletes: review.ephemeral_delete ? moment(review.ephemeral_delete * 1000).fromNow() : '',
+          uploaded: review.created_epoch ? fromNow(review.created_epoch) : '',
+          deletes: review.ephemeral_delete ? fromNow(review.ephemeral_delete) : '',
           package: packageLink(review),
           priority: review.priority,
           report: reportLink(review),
@@ -136,19 +115,6 @@ export default {
       }
       this.reviews = reviews;
       setupPopoverDelayed();
-    },
-    filterNow() {
-      this.cancelApiRefresh();
-      this.reviews = null;
-      this.doApiRefresh();
-    }
-  },
-  watch: {
-    ...genParamWatchers('limit', 'offset'),
-    filter: function (val) {
-      this.params.filter = val;
-      this.params.offset = 0;
-      setParam('filter', val);
     }
   }
 };

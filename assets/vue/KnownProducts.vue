@@ -13,7 +13,7 @@
     :start="start"
     :total="total"
     :total-pages="totalPages"
-    @filter-submit="filterNow"
+    @filter-submit="reload"
     @goto-page="gotoPage"
     @update:filter="filter = $event"
   >
@@ -97,13 +97,14 @@ import CavilListLayout from './components/CavilListLayout.vue';
 import EmptyState from './components/EmptyState.vue';
 import LegalLoading from './components/LegalLoading.vue';
 import {productLink} from './helpers/links.js';
-import {genParamWatchers, getParams, setParam} from './helpers/params.js';
-import Refresh from './mixins/refresh.js';
-import moment from 'moment';
+import {genParamWatchers, getParams} from './helpers/params.js';
+import {fromNow} from './helpers/time.js';
+import Pagination from './mixins/pagination.js';
 
 export default {
   name: 'KnownProducts',
-  mixins: [Refresh],
+  mixins: [Pagination],
+  pageRows: 'products',
   components: {CavilListLayout, EmptyState, LegalLoading},
   data() {
     const params = getParams({
@@ -114,63 +115,27 @@ export default {
     });
 
     return {
-      end: 0,
       products: null,
       params,
       refreshUrl: '/pagination/products/known',
-      filter: params.filter,
-      start: 0,
-      total: 0
+      filter: params.filter
     };
   },
-  computed: {
-    totalPages() {
-      return Math.ceil(this.total / this.params.limit);
-    },
-    currentPage() {
-      return Math.ceil(this.end / this.params.limit);
-    }
-  },
   methods: {
-    gotoPage(num) {
-      this.cancelApiRefresh();
-      const limit = this.params.limit;
-      this.params.offset = num * limit - limit;
-      this.products = null;
-      this.doApiRefresh();
-    },
-    refreshData(data) {
-      this.start = data.start;
-      this.end = data.end;
-      this.total = data.total;
-
+    refreshPage(data) {
       const products = [];
       for (const product of data.page) {
         products.push({
           link: productLink(product),
-          updated: moment(product.updated_epoch * 1000).fromNow(),
+          updated: fromNow(product.updated_epoch),
           ...product
         });
       }
       this.products = products;
-    },
-    filterNow() {
-      this.cancelApiRefresh();
-      this.products = null;
-      this.doApiRefresh();
-    },
-    toggleFilter(name) {
-      this.params[name] = !this.params[name];
-      this.gotoPage(1);
     }
   },
   watch: {
-    ...genParamWatchers('limit', 'offset', 'grouped'),
-    filter: function (val) {
-      this.params.filter = val;
-      this.params.offset = 0;
-      setParam('filter', val);
-    }
+    ...genParamWatchers('grouped')
   }
 };
 </script>

@@ -131,15 +131,17 @@ import CopyableText from './CopyableText.vue';
 import EmptyState from './EmptyState.vue';
 import LegalLoading from './LegalLoading.vue';
 import ToastNotifier from './ToastNotifier.vue';
+import {fromNow, stamp} from '../helpers/time.js';
 import Refresh from '../mixins/refresh.js';
 import UserAgent from '@mojojs/user-agent';
-import moment from 'moment';
 
 export default {
   name: 'SettingsApiKeys',
   components: {CopyableText, EmptyState, LegalLoading, ToastNotifier},
   mixins: [Refresh],
   data() {
+    const expires = new Date();
+    expires.setDate(expires.getDate() + 365);
     return {
       adding: false,
       addApiKeyUrl: '/api_keys',
@@ -147,7 +149,7 @@ export default {
       apiKeyDescription: 'User API Key',
       apiKeyType: 'read-only',
       apiKeyCanFinalizeReviews: false,
-      apiKeyExpires: new moment().add(365, 'days').format('YYYY-MM-DDTHH:mm'),
+      apiKeyExpires: stamp(expires / 1000).replace(' ', 'T'),
       refreshUrl: '/api_keys/meta'
     };
   },
@@ -188,7 +190,7 @@ export default {
           description: key.description,
           type: key.write_access ? 'read-write' : 'read-only',
           canFinalizeReviews: !!key.can_finalize_reviews,
-          expires: moment(key.expires_epoch * 1000).fromNow(),
+          expires: fromNow(key.expires_epoch),
           removeUrl: `/api_keys/${key.id}`
         });
       }

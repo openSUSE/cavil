@@ -8,7 +8,6 @@ use Cavil::Bom::Registry;
 use Cavil::Checkout;
 use Cavil::Declarations qw(is_root_file single_root);
 use Cavil::FileIndexer;
-use Cavil::PatternEngine;
 use Cavil::Util qw(fs_bytes original_filename);
 use Time::HiRes 'time';
 

@@ -6,26 +6,6 @@ use Mojo::Base -strict;
 use Test::More;
 use Cavil::Licenses 'lic';
 
-sub is_part_of {
-  my ($first, $second) = @_;
-  ok(lic($first)->is_part_of(lic($second)), qq{"$second" is part of "$first"});
-}
-
-sub isnt_part_of {
-  my ($first, $second) = @_;
-  ok !lic($first)->is_part_of(lic($second)), qq{"$second" is not part of "$first"};
-}
-
-sub is_similar_to {
-  my ($first, $second) = @_;
-  ok(lic($first)->is_similar_to(lic($second)), qq{"$second" is similar to "$first"});
-}
-
-sub isnt_similar_to {
-  my ($first, $second) = @_;
-  ok !lic($first)->is_similar_to(lic($second)), qq{"$second" is not similar to "$first"};
-}
-
 sub is_example {
   my ($first, $second) = @_;
   is(lic($first)->example, $second, qq{example out of "$first" is "$second"});
@@ -226,24 +206,6 @@ ok !$l->normalized, 'not normalized';
 is $l->error, 'Invalid license expression: %{license_apache2} AND %{license_mit}', 'right error';
 is_deeply $l->tree, undef, 'no structure';
 
-is_part_of 'Apache-1.0 AND Apache-2.0',            'Apache-1.0';
-is_part_of 'Apache-1.0 AND Apache-2.0',            'Apache-2.0';
-is_part_of 'Apache-1.0 AND Apache-2.0',            'Apache-2.0 AND Apache-1.0';
-is_part_of 'Apache-1.0 OR Apache-2.0',             'Apache-1.0 OR Apache-2.0';
-is_part_of 'Apache-1.0 OR Apache-2.0 AND GPL-1.0', 'Apache-1.0 OR Apache-2.0';
-is_part_of 'Apache-1.0 OR Apache-2.0 AND Ruby',    'Apache-1.0 OR Apache-2.0 AND Ruby';
-
-isnt_part_of 'Apache-1.0', 'Apache-2.0';
-isnt_part_of 'Apache-1.0', 'Ruby';
-isnt_part_of 'Apache-1.0', 'Apache-1.0 AND Apache-2.0';
-
-is_similar_to 'Apache-1.0', 'Apache-1.0';
-isnt_similar_to 'Apache-1.0', 'Apache-2.0';
-isnt_similar_to 'Apache-1.0', 'Apache-1.0 AND Apache-2.0';
-is_similar_to 'Apache-1.0 AND Apache-2.0',                      'Apache-1.0 AND Apache-2.0';
-is_similar_to 'Apache-2.0 AND Apache-1.0',                      'Apache-1.0 AND Apache-2.0';
-is_similar_to 'Ruby AND GPL-1.0+ OR Artistic-1.0 and AGPL-3.0', ' (AGPL-3.0 and Artistic-1.0) OR (Ruby AND GPL-1.0+)';
-
 is_example 'MIT',                            'MIT';
 is_example 'GPL-1.0+ OR Artistic-1.0',       'Artistic-1.0';
 is_example 'Artistic-1.0 AND GPL-1.0+',      'Artistic-1.0';
@@ -275,17 +237,6 @@ subtest 'invalid input is handled without dying or warning' => sub {
     ok !$@, qq{no death from canonicalize/example on "$c"};
     is scalar(@warnings), 0, qq{no warnings emitted for "$c"} or diag join '', @warnings;
   }
-};
-
-subtest 'is_part_of / is_similar_to are warning-free on compound vs leaf' => sub {
-  my @warnings;
-  local $SIG{__WARN__} = sub { push @warnings, $_[0] };
-  ok lic('GPL-2.0-only AND (GPL-2.0-only OR GPL-3.0-only)')->is_part_of(lic('GPL-2.0-only')),
-    'leaf is part of a compound expression';
-  ok !lic('MIT')->is_part_of(lic('GPL-2.0-only OR GPL-3.0-only')),      'compound is not part of a leaf';
-  ok lic('MIT OR Apache-2.0')->is_similar_to(lic('Apache-2.0 OR MIT')), 'order-independent similarity';
-  ok !lic('MIT')->is_similar_to(lic('MIT AND Apache-2.0')),             'leaf not similar to compound';
-  is scalar(@warnings), 0, 'comparing leaves against operator nodes never warns' or diag join '', @warnings;
 };
 
 subtest 'is_valid vs is_canonical' => sub {

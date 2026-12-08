@@ -184,8 +184,8 @@ import PatternEditor from './components/PatternEditor.vue';
 import {PATTERN_FLAGS} from './components/PatternFlags.vue';
 import ToastNotifier from './components/ToastNotifier.vue';
 import {RISK_OPTIONS, riskBadgeClass} from './helpers/riskLevels.js';
+import {fromNow} from './helpers/time.js';
 import UserAgent from '@mojojs/user-agent';
-import moment from 'moment';
 
 export default {
   name: 'LicenseDetails',
@@ -325,8 +325,7 @@ export default {
       return visible.map((text, idx) => ({num: idx + 1, text}));
     },
     createdFromNow(pattern) {
-      const value = pattern.created_epoch ? pattern.created_epoch * 1000 : pattern.created;
-      return moment(value).fromNow();
+      return fromNow(pattern.created_epoch);
     },
     toggleExpanded(id) {
       const next = new Set(this.expandedIds);

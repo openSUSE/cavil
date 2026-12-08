@@ -4,9 +4,8 @@
 package Cavil::Task::Classify;
 use Mojo::Base 'Mojolicious::Plugin', -signatures;
 
-use Cavil::Checkout;
-use Mojo::File 'path';
 use Mojo::Util qw(dumper);
+use Cavil::Matcher;
 use Cavil::PatternEngine;
 
 sub register ($self, $app, $config) {
@@ -26,7 +25,7 @@ sub _classify ($job) {
 
   my $patterns = $app->patterns;
   my $cache    = $patterns->bag_cache_file;
-  my $bag      = Cavil::PatternEngine::init_bag_of_patterns;
+  my $bag      = Cavil::Matcher::init_bag_of_patterns;
   $bag->load($cache);
 
   # Classify in batches to allow for a complete re-evaluation with newer ML models

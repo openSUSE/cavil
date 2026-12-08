@@ -12,7 +12,7 @@
     :start="start"
     :total="total"
     :total-pages="totalPages"
-    @filter-submit="filterNow"
+    @filter-submit="reload"
     @goto-page="gotoPage"
     @update:filter="filter = $event"
   >
@@ -109,10 +109,10 @@
 import CavilListLayout from './components/CavilListLayout.vue';
 import EmptyState from './components/EmptyState.vue';
 import LegalLoading from './components/LegalLoading.vue';
-import {genParamWatchers, getParams, setParam} from './helpers/params.js';
+import {genParamWatchers, getParams} from './helpers/params.js';
 import {riskName} from './helpers/riskLevels.js';
-import Refresh from './mixins/refresh.js';
-import moment from 'moment';
+import {fromNow, stamp} from './helpers/time.js';
+import Pagination from './mixins/pagination.js';
 
 const clip = text => (text.length > 300 ? `${text.slice(0, 300)}…` : text);
 const lines = (...parts) => parts.filter(part => part != null && part !== '').join('\n');
@@ -239,73 +239,37 @@ const fallback = (data, event) => ({summary: event.type, detail: JSON.stringify(
 
 export default {
   name: 'AuditLog',
-  mixins: [Refresh],
+  mixins: [Pagination],
+  pageRows: 'events',
   components: {CavilListLayout, EmptyState, LegalLoading},
   data() {
     const params = getParams({limit: 25, offset: 0, byUser: false, category: '', filter: ''});
 
     return {
-      end: 0,
       events: null,
       params,
       refreshDelay: 0,
       refreshUrl: '/pagination/audit',
-      filter: params.filter,
-      start: 0,
-      total: 0
+      filter: params.filter
     };
   },
-  computed: {
-    totalPages() {
-      return Math.ceil(this.total / this.params.limit);
-    },
-    currentPage() {
-      return Math.ceil(this.end / this.params.limit);
-    }
-  },
   methods: {
-    gotoPage(num) {
-      this.cancelApiRefresh();
-      const limit = this.params.limit;
-      this.params.offset = num * limit - limit;
-      this.events = null;
-      this.doApiRefresh();
-    },
-    refreshData(data) {
-      this.start = data.start;
-      this.end = data.end;
-      this.total = data.total;
-
+    refreshPage(data) {
       this.events = data.page.map(event => {
-        const created = moment(event.created_epoch * 1000);
         const login = event.login ?? 'Cavil';
         return {
           id: event.id,
-          time: created.format('YYYY-MM-DD HH:mm:ss Z'),
-          ago: created.fromNow(),
+          time: stamp(event.created_epoch, true),
+          ago: fromNow(event.created_epoch),
           packageName: event.package_name,
           actor: event.data.ai_assisted ? `${login} (AI assistant)` : login,
           ...(formatters[event.type] ?? fallback)(event.data, event)
         };
       });
-    },
-    toggleFilter(name) {
-      this.params[name] = !this.params[name];
-      this.gotoPage(1);
-    },
-    filterNow() {
-      this.cancelApiRefresh();
-      this.events = null;
-      this.doApiRefresh();
     }
   },
   watch: {
-    ...genParamWatchers('limit', 'offset', 'byUser', 'category'),
-    filter: function (val) {
-      this.params.filter = val;
-      this.params.offset = 0;
-      setParam('filter', val);
-    }
+    ...genParamWatchers('byUser', 'category')
   }
 };
 </script>

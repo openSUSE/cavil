@@ -7,7 +7,6 @@ use Mojo::Base 'Mojolicious', -signatures;
 use Mojo::Pg;
 use Cavil::Classifier;
 use Cavil::Git;
-use Cavil::PatternEngine;
 use Cavil::Role qw(roles_with_capability);
 use Cavil::Model::CommentTemplates;
 use Cavil::Model::Notes;
@@ -97,7 +96,8 @@ sub startup ($self) {
 
   $self->plugin('Cavil::Plugin::Helpers');
 
-  $self->plugin('Webpack');
+  # The default makes MOJO_WEBPACK_BUILD npm install babel and terser, which webpack.config.js does not use
+  $self->plugin(Webpack => {process => []});
 
   $self->helper(pg => sub { state $pg = Mojo::Pg->new($config->{pg})->max_connections(1) });
   $self->plugin(Minion => {Pg => $self->pg});

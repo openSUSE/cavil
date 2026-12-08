@@ -7,6 +7,7 @@ use Mojo::Base -base, -signatures;
 use Encode qw(find_encoding from_to);
 use Mojo::File 'path';
 use Mojo::JSON qw(from_json);
+use Cavil::Matcher;
 use Cavil::PatternEngine;
 use Cavil::Checkout;
 use Cavil::Declarations;
@@ -430,7 +431,7 @@ sub _check_ignores {
         }
       }
       else {
-        my $ctx = Cavil::PatternEngine::init_hash(0, 0);
+        my $ctx = Cavil::Matcher::init_hash(0, 0);
         $ctx->add("$lastline\n");
         $ctx->add("$line->[2]\n");
         while ($line = shift @clines) {

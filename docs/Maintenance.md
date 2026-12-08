@@ -37,15 +37,6 @@ Each rule has three parts. The package it applies to can use `*` and `?` to cove
 package. The reason is free text; write down why the file is excluded, so whoever looks at the list next can tell a
 zip bomb from a performance workaround. Every rule added or removed is recorded in the audit log.
 
-Instances that still have a `cavil.exclude` file from older versions of Cavil can import it once. Each `#` comment
-becomes the reason for the rules below it, and rules that already exist are skipped, so running it twice is harmless.
-Rules the Settings page would refuse, such as a package pattern with an unclosed bracket, are listed and skipped, and
-everything imported shows up in the audit log under the user you name:
-
-```sh
-script/cavil exclusions --import /etc/cavil/cavil.exclude --user <your-login>
-```
-
 One thing to keep in mind: exclusions are applied when a package is **unpacked**, not during pattern matching. A normal
 reindex (`script/cavil rindex`) re-runs the matcher against the files already on disk, so it will **not** drop files you
 have just added to the list. Those changes only take effect the next time a package is unpacked, which for a single

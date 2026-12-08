@@ -2,7 +2,6 @@ import '@fortawesome/fontawesome-free/css/fontawesome.css';
 import '@fortawesome/fontawesome-free/css/regular.css';
 import '@fortawesome/fontawesome-free/css/solid.css';
 import '@fortawesome/fontawesome-free/css/brands.css';
-import '@fortawesome/fontawesome-free/css/v4-shims.css';
 import './css/app.css';
 import 'bootstrap/dist/css/bootstrap.css';
 import 'bootstrap';
@@ -13,7 +12,7 @@ import CavilStatistics from './vue/CavilStatistics.vue';
 import ClassifySnippets from './vue/ClassifySnippets.vue';
 import LicenseDialog from './vue/components/LicenseDialog.vue';
 import PackageSearch from './vue/components/PackageSearch.vue';
-import EditPattern from './vue/EditPattern.vue';
+import PatternEditor from './vue/components/PatternEditor.vue';
 import EditSnippet from './vue/EditSnippet.vue';
 import EphemeralReviews from './vue/EphemeralReviews.vue';
 import FileBrowser from './vue/FileBrowser.vue';
@@ -32,7 +31,6 @@ import RecentPatterns from './vue/RecentPatterns.vue';
 import RecentReviews from './vue/RecentReviews.vue';
 import ReviewSearch from './vue/ReviewSearch.vue';
 import SettingsPage from './vue/SettingsPage.vue';
-import moment from 'moment';
 import {createApp} from 'vue';
 
 function updateBackToTopVisibility() {
@@ -44,12 +42,10 @@ function updateBackToTopVisibility() {
 window.addEventListener('scroll', updateBackToTopVisibility, {passive: true});
 document.addEventListener('DOMContentLoaded', updateBackToTopVisibility);
 
-function fromNow(selector = '.from-now') {
-  document.querySelectorAll(selector).forEach(el => {
-    const epoch = Number(el.textContent);
-    const value = Number.isFinite(epoch) ? epoch * 1000 : el.getAttribute('datetime') || el.textContent;
-    el.textContent = moment(value).fromNow();
-  });
+function mount(component, target, globals = null, props = null) {
+  const app = createApp(component, props);
+  Object.assign(app.config.globalProperties, globals);
+  return app.mount(target);
 }
 
 function parseJsonData(el, name, fallback) {
@@ -63,7 +59,7 @@ window.cavil = {
     const el = document.getElementById('cavil-menubar');
     if (!el) return;
 
-    createApp(CavilMenu, {
+    mount(CavilMenu, el, null, {
       currentUser: el.dataset.currentUser,
       canCurate: el.dataset.canCurate === '1',
       canInfra: el.dataset.canInfra === '1',
@@ -71,68 +67,51 @@ window.cavil = {
       initialStats: parseJsonData(el, 'stats', {missing: 0, proposals: 0}),
       roles: parseJsonData(el, 'roles', []),
       urls: parseJsonData(el, 'urls', {})
-    }).mount(el);
+    });
   },
 
   setupProposedPatterns(currentUser, hasAdminRole) {
-    const app = createApp(ProposedPatterns);
-    app.config.globalProperties.currentUser = currentUser;
-    app.config.globalProperties.hasAdminRole = hasAdminRole;
-    app.mount('#proposed-patterns');
+    mount(ProposedPatterns, '#proposed-patterns', {currentUser, hasAdminRole});
   },
 
   setupMissingLicenses(currentUser, hasAdminRole, hasContributorRole) {
-    const app = createApp(MissingLicenses);
-    app.config.globalProperties.currentUser = currentUser;
-    app.config.globalProperties.hasAdminRole = hasAdminRole;
-    app.config.globalProperties.hasContributorRole = hasContributorRole;
-    app.mount('#missing-licenses');
+    mount(MissingLicenses, '#missing-licenses', {currentUser, hasAdminRole, hasContributorRole});
   },
 
   setupClassifySnippets(hasClassifierRole) {
-    const app = createApp(ClassifySnippets);
-    app.config.globalProperties.hasClassifierRole = hasClassifierRole;
-    app.mount('#classify-snippets');
+    mount(ClassifySnippets, '#classify-snippets', {hasClassifierRole});
   },
 
-  setupEditSnippet(snippet, hasContributorRole, hasAdminRole) {
-    const app = createApp(EditSnippet);
-    app.config.globalProperties.currentSnippet = snippet;
-    app.config.globalProperties.hasContributorRole = hasContributorRole;
-    app.config.globalProperties.hasAdminRole = hasAdminRole;
-    app.mount('#edit-snippet');
+  setupEditSnippet(currentSnippet, hasContributorRole, hasAdminRole) {
+    mount(EditSnippet, '#edit-snippet', {currentSnippet, hasContributorRole, hasAdminRole});
   },
 
   setupEditPattern(pattern) {
-    const app = createApp(EditPattern);
-    app.config.globalProperties.currentPattern = pattern;
-    app.mount('#edit-pattern');
+    mount(PatternEditor, '#edit-pattern', null, {pattern});
   },
 
   setupIgnoredMatches() {
-    createApp(IgnoredMatches).mount('#ignored-matches');
+    mount(IgnoredMatches, '#ignored-matches');
   },
 
   setupIgnoredFiles() {
-    createApp(IgnoredFiles).mount('#ignored-files');
+    mount(IgnoredFiles, '#ignored-files');
   },
 
   setupSettings(section, canInfra, canCurate) {
-    createApp(SettingsPage, {section, canInfra, canCurate}).mount('#settings');
+    mount(SettingsPage, '#settings', null, {section, canInfra, canCurate});
   },
 
   setupKnownLicenses() {
-    createApp(KnownLicenses).mount('#known-licenses');
+    mount(KnownLicenses, '#known-licenses');
   },
 
   setupKnownProducts() {
-    createApp(KnownProducts).mount('#known-products');
+    mount(KnownProducts, '#known-products');
   },
 
   setupLicenseDetails(licenseName) {
-    const app = createApp(LicenseDetails);
-    app.config.globalProperties.licenseName = licenseName;
-    app.mount('#license-details');
+    mount(LicenseDetails, '#license-details', {licenseName});
   },
 
   // Some license-links are rendered with v-html by the server, so there is no component to hang a click
@@ -140,7 +119,7 @@ window.cavil = {
   setupSpdxViewer() {
     const el = document.createElement('div');
     document.body.appendChild(el);
-    const viewer = createApp(LicenseDialog).mount(el);
+    const viewer = mount(LicenseDialog, el);
 
     document.addEventListener('click', event => {
       const link = event.target.closest('.license-link');
@@ -153,54 +132,50 @@ window.cavil = {
   },
 
   setupRecentPatterns(hasAdminRole) {
-    const app = createApp(RecentPatterns);
-    app.config.globalProperties.hasAdminRole = hasAdminRole;
-    app.mount('#recent-patterns');
+    mount(RecentPatterns, '#recent-patterns', {hasAdminRole});
   },
 
   setupAuditLog() {
-    createApp(AuditLog).mount('#audit-log');
+    mount(AuditLog, '#audit-log');
   },
 
   setupEphemeralReviews() {
-    createApp(EphemeralReviews).mount('#ephemeral-reviews');
+    mount(EphemeralReviews, '#ephemeral-reviews');
   },
 
   setupOpenReviews() {
-    createApp(OpenReviews).mount('#open-reviews');
+    mount(OpenReviews, '#open-reviews');
   },
 
   setupPackageSearch() {
     const el = document.getElementById('cavil-package-search');
     if (!el) return;
 
-    const app = createApp(PackageSearch);
-    app.config.globalProperties.searchUrl = el.dataset.searchUrl;
-    app.config.globalProperties.autocompleteUrl = el.dataset.autocompleteUrl;
-    app.config.globalProperties.initialQuery = el.dataset.query ?? '';
-    app.mount(el);
+    mount(PackageSearch, el, {
+      searchUrl: el.dataset.searchUrl,
+      autocompleteUrl: el.dataset.autocompleteUrl,
+      initialQuery: el.dataset.query ?? ''
+    });
   },
 
-  setupProductReviews(product) {
-    const app = createApp(ProductReviews);
+  setupProductReviews(currentProduct) {
     const el = document.querySelector('#product-reviews');
-    app.config.globalProperties.currentProduct = product;
-    app.config.globalProperties.canCurate = el.dataset.canCurate === '1';
-    app.config.globalProperties.isCodestream = el.dataset.codestream === '1';
-    app.config.globalProperties.annotation = el.dataset.annotation ?? '';
-    app.config.globalProperties.priority = el.dataset.priority ?? '';
-    app.config.globalProperties.members = JSON.parse(el.dataset.members || '[]');
-    app.mount(el);
+    mount(ProductReviews, el, {
+      currentProduct,
+      canCurate: el.dataset.canCurate === '1',
+      isCodestream: el.dataset.codestream === '1',
+      annotation: el.dataset.annotation ?? '',
+      priority: el.dataset.priority ?? '',
+      members: parseJsonData(el, 'members', [])
+    });
   },
 
   setupRecentReviews() {
-    createApp(RecentReviews).mount('#recent-reviews');
+    mount(RecentReviews, '#recent-reviews');
   },
 
   setupRecentNotes(canSeeLawyerOnly) {
-    const app = createApp(RecentNotes);
-    app.config.globalProperties.canSeeLawyerOnly = canSeeLawyerOnly;
-    app.mount('#recent-notes');
+    mount(RecentNotes, '#recent-notes', {canSeeLawyerOnly});
   },
 
   setupLegalReport(
@@ -213,43 +188,31 @@ window.cavil = {
     shouldReindex,
     isObsolete = false
   ) {
-    const app = createApp(LegalReport);
-    app.config.globalProperties.pkgId = pkgId;
-    app.config.globalProperties.hasManagerRole = hasManagerRole;
-    app.config.globalProperties.hasAdminRole = hasAdminRole;
-    app.config.globalProperties.hasLawyerRole = hasLawyerRole;
-    app.config.globalProperties.hasContributorRole = hasContributorRole;
-    app.config.globalProperties.reindexUrl = reindexUrl;
-    app.config.globalProperties.shouldReindex = shouldReindex;
-    app.config.globalProperties.isObsolete = isObsolete;
-    app.mount('#legal-report');
+    mount(LegalReport, '#legal-report', {
+      pkgId,
+      hasManagerRole,
+      hasAdminRole,
+      hasLawyerRole,
+      hasContributorRole,
+      reindexUrl,
+      shouldReindex,
+      isObsolete
+    });
   },
 
-  setupReviewSearch(pkg) {
-    const app = createApp(ReviewSearch);
-    app.config.globalProperties.currentPackage = pkg;
-    app.mount('#review-search');
+  setupReviewSearch(currentPackage) {
+    mount(ReviewSearch, '#review-search', {currentPackage});
   },
 
-  setupFileBrowser(pkgId, initialPath, hasAdminRole, hasContributorRole) {
-    const app = createApp(FileBrowser);
-    app.config.globalProperties.pkgId = pkgId;
-    app.config.globalProperties.fileBrowserInitialPath = initialPath;
-    app.config.globalProperties.hasAdminRole = hasAdminRole;
-    app.config.globalProperties.hasContributorRole = hasContributorRole;
-    app.mount('#file-browser');
+  setupFileBrowser(pkgId, fileBrowserInitialPath, hasAdminRole, hasContributorRole) {
+    mount(FileBrowser, '#file-browser', {pkgId, fileBrowserInitialPath, hasAdminRole, hasContributorRole});
   },
 
   setupStatistics() {
-    createApp(CavilStatistics).mount('#statistics');
+    mount(CavilStatistics, '#statistics');
   },
 
   setupArchiveUpload(storeUrl, ephemeralOnly) {
-    const app = createApp(ArchiveUpload);
-    app.config.globalProperties.storeUrl = storeUrl;
-    app.config.globalProperties.ephemeralOnly = ephemeralOnly;
-    app.mount('#archive-upload');
-  },
-
-  fromNow
+    mount(ArchiveUpload, '#archive-upload', {storeUrl, ephemeralOnly});
+  }
 };

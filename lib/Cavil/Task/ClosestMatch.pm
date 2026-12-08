@@ -4,8 +4,7 @@
 package Cavil::Task::ClosestMatch;
 use Mojo::Base 'Mojolicious::Plugin', -signatures;
 
-use Cavil::PatternEngine;
-use Mojo::File qw(path);
+use Cavil::Matcher;
 
 sub register ($self, $app, $config) {
   $app->minion->add_task(pattern_stats => \&_pattern_stats);
@@ -22,12 +21,11 @@ sub _pattern_stats ($job) {
 
   my $rows = $db->select('license_patterns', 'id,pattern')->hashes;
 
-  my $bag = Cavil::PatternEngine::init_bag_of_patterns;
+  my $bag = Cavil::Matcher::init_bag_of_patterns;
   my %patterns;
   $patterns{$_->{id}} = $_->{pattern} for $rows->each;
   $bag->set_patterns(\%patterns);
 
-  # Cache filenames track the active engine's format.
   my $bagfile = $app->patterns->bag_cache_file;
   my $cache   = $bagfile->sibling($bagfile->basename . '.new.' . $job->id);
   $bag->dump($cache);

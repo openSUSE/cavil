@@ -9,8 +9,8 @@ FROM registry.opensuse.org/opensuse/tumbleweed
 RUN zypper -n in --no-recommends \
       perl-Mojolicious perl-Mojolicious-Plugin-Webpack perl-Mojo-Pg perl-Minion perl-File-Unpack2 perl-HTML-Parser \
       perl-Cpanel-JSON-XS perl-Cavil-Matcher perl-Mojolicious-Plugin-OAuth2 perl-Mojo-JWT perl-BSD-Resource \
-      perl-Term-ProgressBar perl-Text-Glob perl-IPC-Run perl-Try-Tiny perl-MCP perl-CommonMark perl-CryptX \
-      perl-Algorithm-Diff perl-IO-Socket-SSL perl-Text-Diff perl-YAML-LibYAML perl-JSON-Schema-Tiny perl-Digest-SHA1 \
+      perl-Term-ProgressBar perl-Text-Glob perl-IPC-Run perl-MCP perl-CommonMark perl-CryptX \
+      perl-IO-Socket-SSL perl-YAML-LibYAML perl-JSON-Schema-Tiny \
       git git-lfs tar xz cpio rpm unzip binutils gzip bzip2 sharutils poppler-tools mkisofs 7zip cabextract lzip \
       zstd lha upx file shared-mime-info curl perl-App-cpanminus make \
     && zypper clean -a \

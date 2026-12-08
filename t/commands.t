@@ -19,13 +19,6 @@ subtest 'doctor' => sub {
   like $cmd->usage, qr/doctor/, 'has usage information';
 };
 
-subtest 'exclusions' => sub {
-  require Cavil::Command::exclusions;
-  my $cmd = Cavil::Command::exclusions->new;
-  ok $cmd->description, 'has a description';
-  like $cmd->usage, qr/exclusions/, 'has usage information';
-};
-
 subtest 'git' => sub {
   require Cavil::Command::git;
   my $cmd = Cavil::Command::git->new;

@@ -13,8 +13,6 @@ use Cavil::Util qw(file_and_checksum);
 
 # Cavil::Matcher returns whole physical lines, so the app caps them centrally in
 # Cavil::PatternEngine::read_lines.
-plan skip_all => 'Cavil::Matcher is not installed' unless eval { require Cavil::Matcher; 1 };
-
 my $cap = Cavil::PatternEngine::MAX_LINE_SIZE;
 
 # One physical line far larger than the cap, then a short line.
