@@ -258,6 +258,11 @@ sub _unpacker ($destdir, $log) {
   # Zstandard, requires zstd
   $u->mime_helper('application=zstd', qr{(?:zst)}, [qw(/usr/bin/zstd -d -c -f %(src)s)], qw(> %(destfile)s));
 
+  # File::Unpack2 2.04 added --delay-directory-restore, which fails chromium's tarball ("Directory
+  # renamed before its status could be extracted") and any tar error discards the whole tree. Remove once
+  # File::Unpack2 is fixed; until then archives with u-x directories out of tree order fail as before 2.04.
+  $u->mime_helper('application=tar', qr{(?:tar|gem)}, [qw(/usr/bin/tar --force-local --no-unquote -xf %(src)s)]);
+
   $u->exclude(vcs => 1);
 
   return $u;
