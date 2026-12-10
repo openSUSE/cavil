@@ -304,6 +304,7 @@ t.test('Cavil UI - admin browsing', skipUnlessOnline, async t => {
 
       const accept = row('test#3').locator('.cavil-list-notes.is-ai');
       t.equal((await accept.innerText()).trim(), 'no issues', 'an accept recommendation stands out as an easy review');
+      t.equal(await accept.locator('.fa-circle-check').count(), 1, 'with a check mark instead of the robot');
       t.equal((await robot.locator('.cavil-list-notes.is-ai').innerText()).trim(), 'AI review', 'others stay generic');
 
       await Promise.all([

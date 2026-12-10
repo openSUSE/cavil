@@ -96,8 +96,7 @@ export function setupPopoverDelayed() {
 }
 
 // Lawyers triage by "has a review been written yet, and by whom", so one element swaps its glyph
-// through these states. Deliberately no check mark anywhere: a review note carries findings, not a
-// verdict, and the accept/reject decision is one click away.
+// through these states.
 const NOTE_STATES = {
   limitation: ['fa-solid fa-triangle-exclamation', 'limitations', 'Limitations apply to this package'],
   ai_review: ['fa-solid fa-robot', 'AI review', 'An AI-assisted review note applies to this report'],
@@ -105,8 +104,8 @@ const NOTE_STATES = {
   note: ['fa-regular fa-note-sticky', 'note', 'A note applies to this report, but no review note yet']
 };
 
-// The easiest reviews of all, still without a check mark (see above)
-const AI_ACCEPT = ['fa-solid fa-robot', 'no issues', 'An AI-assisted review note recommends accepting this report'];
+// The only check mark: an AI recommendation, not a decision, so it says "no issues" rather than "accepted"
+const AI_ACCEPT = ['fa-solid fa-circle-check', 'no issues', 'An AI-assisted review note recommends accepting this report'];
 
 function notesLink(review) {
   const accept = review.relevant_note === 'ai_review' && review.ai_verdict === 'ACCEPT';
