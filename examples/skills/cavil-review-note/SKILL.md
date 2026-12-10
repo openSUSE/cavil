@@ -26,7 +26,8 @@ legal decision.
   `group=text` aggregates identical snippets by impact.
 - `cavil_get_file(package_id, file_path, start_line, end_line)` - File content (max 1000 lines per call).
 - `cavil_list_files(package_id, glob?)` - Files in a package, with optional glob filter.
-- `cavil_create_note(package_id, body, tags?, skip_if_existing_tag?)` - Create a public AI-assisted note (see Step 6).
+- `cavil_create_note(package_id, body, tags?, skip_if_existing_tag?)` - Create a public AI-assisted note, tagged
+  `review` and, unless you recommend ACCEPT, with an `issue:` tag (see Step 6).
 
 ## WORKFLOW
 
@@ -411,7 +412,7 @@ Otherwise **ACCEPT** as defined above. When uncertain between two outcomes, choo
 lawyer decide what to inspect next, it does not replace the lawyer's judgment.
 
 ### Step 6 - Create a concise note
-Always call it exactly like this:
+Always call it like this (plus the issue tag described below):
 
 ```
 cavil_create_note(package_id, body, tags=["review"], skip_if_existing_tag="review")
@@ -422,6 +423,20 @@ this report, the server creates nothing and returns a message starting with `Ski
 and move on, never retry or reword to force the write. The `review` tag is what the Step 2 probe and this guard key on.
 Add any extra tags the user asked for alongside it (e.g. `tags=["review", "model:gemini-3.5-flash"]`). Omit
 `skip_if_existing_tag` only when the user explicitly asked to add a note even though one exists.
+
+**Issue tag (NEEDS HUMAN REVIEW and REJECT only).** Add one `issue:` tag naming the main open issue, so reviewers can
+see at a glance who has to act. Check this list in order and take the first one that applies to your note:
+1. `issue:license-policy` - a license that ships and needs a lawyer's acceptance ruling (non-open-source terms, AGPL,
+   BSD-4-Clause, data licenses, risk 5-7 in shipped code, legal documents with unknown lines).
+2. `issue:compatibility` - flagged license pairs, or a combined-work conflict, that you did not show to be separate.
+3. `issue:does-it-ship` - a risky license in tests, docs, vendored code, caches, build files or a large bundled tree,
+   and you left open whether it ends up in the shipped package.
+4. `issue:pkg-fix` - the packaging needs fixing (spec file, Dockerfile, chart or `debian/copyright`): the declared
+   license is wrong or incomplete (only/or-later, invalid SPDX, missing components), or the package's own license
+   text is not shipped (no `%license`).
+
+If none of them clearly applies, add no `issue:` tag; a missing tag is fine, a wrong one is not. Never add one to an
+ACCEPT note. Example: `tags=["review", "issue:pkg-fix"]`.
 
 Aim for 5-10 lines; a compatibility verification trail may run longer. Format:
 

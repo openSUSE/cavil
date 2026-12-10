@@ -8,7 +8,7 @@ const tooltip = `
   data-bs-title="Error"
   data-bs-content="Error during report generation, please contact an administrator."
 >
-  <i class="fa-solid fa-circle-exclamation"></i>
+  <i class="fa-solid fa-circle-exclamation"></i> error
 </a>
 `;
 
@@ -75,8 +75,9 @@ export function reportLink(review) {
   if (!review.unpacked_epoch) return progressLink(review, 'not yet unpacked');
   if (!review.indexed_epoch) return progressLink(review, 'not yet indexed');
   if (review.checksum) {
+    const license = review.checksum.match(/^(.+)-\d+:[^:]+$/)?.[1] ?? review.checksum;
     return linkWithContext(
-      `<a class="report-${id}" href="/reviews/details/${review.id}">${review.checksum}</a>`,
+      `<a class="report-${id}" href="/reviews/details/${id}" title="${review.checksum}">${license}</a>`,
       review
     );
   }
@@ -98,38 +99,53 @@ export function setupPopoverDelayed() {
 // through these states. Deliberately no check mark anywhere: a review note carries findings, not a
 // verdict, and the accept/reject decision is one click away.
 const NOTE_STATES = {
-  limitation: ['fa-solid fa-triangle-exclamation', 'Limitations apply to this package'],
-  ai_review: ['fa-solid fa-robot', 'An AI-assisted review note applies to this report'],
-  review: ['fa-solid fa-note-sticky', 'A review note applies to this report'],
-  note: ['fa-regular fa-note-sticky', 'A note applies to this report, but no review note yet']
+  limitation: ['fa-solid fa-triangle-exclamation', 'limitations', 'Limitations apply to this package'],
+  ai_review: ['fa-solid fa-robot', 'AI review', 'An AI-assisted review note applies to this report'],
+  review: ['fa-solid fa-note-sticky', 'review note', 'A review note applies to this report'],
+  note: ['fa-regular fa-note-sticky', 'note', 'A note applies to this report, but no review note yet']
 };
 
+// The easiest reviews of all, still without a check mark (see above)
+const AI_ACCEPT = ['fa-solid fa-robot', 'no issues', 'An AI-assisted review note recommends accepting this report'];
+
 function notesLink(review) {
-  const state = NOTE_STATES[review.relevant_note];
+  const accept = review.relevant_note === 'ai_review' && review.ai_verdict === 'ACCEPT';
+  const state = accept ? AI_ACCEPT : NOTE_STATES[review.relevant_note];
   if (!state) return '';
-  const [icon, label] = state;
-  const muted = {note: '', limitation: ' is-limitation'}[review.relevant_note] ?? ' is-review';
-  // No whitespace around the link: the gap is CSS, so the cell's text stays exactly the report name
-  return `<a class="cavil-list-notes${muted}" href="/reviews/details/${review.id}#notes"
-    title="${label}" aria-label="${label}"><i class="${icon}"></i></a>`;
+  const [icon, text, title] = state;
+  const kind = {note: '', limitation: ' is-limitation', ai_review: ' is-ai'}[review.relevant_note] ?? ' is-review';
+  return `<a class="cavil-list-notes${kind}" href="/reviews/details/${review.id}#notes"
+    title="${title}"><i class="${icon}"></i> ${text}</a>`;
 }
 
+const ISSUE_OWNERS = {
+  packager: ['fa-solid fa-cube', 'Packager'],
+  lawyer: ['fa-solid fa-scale-balanced', 'Lawyer']
+};
+
+// Deliberately muted: CVE is the priority signal, the issue label only informs
+export function issueLabel(issue, href = null) {
+  const owner = issue ? ISSUE_OWNERS[issue.owner] : null;
+  if (!owner) return '';
+  const tag = href ? 'a' : 'span';
+  const link = href ? ` href="${href}"` : '';
+  const title = `${owner[1]} to resolve: ${issue.label} (from the AI-assisted review note)`;
+  return `<${tag} class="cavil-issue-label is-${issue.owner}"${link}
+    title="${title}"><i class="${owner[0]}"></i> ${issue.label}</${tag}>`;
+}
+
+// The link names the report, a muted line below says what kind of review it will be
 function linkWithContext(html, review) {
-  html = `${html}${notesLink(review)}`;
+  // A known issue is the specific version of the robot, so it takes its place
+  const issue = issueLabel(review.ai_issue, `/reviews/details/${review.id}#notes`);
+  const marker = issue && review.relevant_note === 'ai_review' ? '' : notesLink(review);
+  const parts = marker || issue ? [[marker, issue].filter(Boolean).join(' ')] : [];
+  if (review.unresolved_matches) parts.push(`${review.unresolved_matches} unresolved`);
 
-  const unresolved = review.unresolved_matches;
-  if (unresolved !== 0) html = `${html} <div class="badge cavil-risk-unknown-badge">${unresolved}</div>`;
+  if ((review.failed_jobs ?? 0) > 0) parts.push(tooltip);
+  else if ((review.active_jobs ?? 0) > 0) parts.push('<i class="fa-solid fa-rotate fa-spin"></i> processing');
 
-  const activeJobs = review.active_jobs ?? 0;
-  const failedJobs = review.failed_jobs ?? 0;
-
-  if (activeJobs === 0 && failedJobs === 0) return html;
-
-  if (failedJobs > 0) {
-    return `${html} ${tooltip}`;
-  } else {
-    return `${html} <i class="fa-solid fa-rotate fa-spin"></i>`;
-  }
+  return parts.length ? `${html}<div class="cavil-report-meta">${parts.join(' · ')}</div>` : html;
 }
 
 function progressLink(review, state) {

@@ -459,7 +459,7 @@ sub _package_summary ($c, $id) {
     ? $pkg->{created_epoch} + $c->settings->value('hours_to_keep_ephemeral_packages') * 3600
     : undef,
     ai_assisted          => $pkg->{ai_assisted} ? true : false,
-    ai_recommendation    => $c->notes->ai_recommendation($pkg->{name}, $id, $pkg->{checksum}),
+    ai_recommendation    => $c->notes->ai_recommendations([$id])->{$id},
     external_link        => $pkg->{external_link},
     id                   => $pkg->{id},
     legal_review_notices => \@legal_review_notices,

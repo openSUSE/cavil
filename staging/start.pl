@@ -437,6 +437,30 @@ EULA
   $pkgs->update($compat_lab);
   $pkgs->unpack($pkg_id);
 
+  # Issue labels on open reviews, one for each side that has to act
+  my $agent_id = $app->users->find_or_create(login => 'review-bot', roles => ['user', 'agent'])->{id};
+  $notes->add($ceph->{id}, 'ceph-image', $agent_id, <<'EOF', 0, 1, ['review', 'issue:pkg-fix']);
+AI-assisted review recommendation: NEEDS HUMAN REVIEW
+
+Issues for legal reviewer:
+- Declared license (`LGPL-2.1-or-later`) vs found: mismatch, the image also ships `GPL-2.0-only` tools.
+
+**Suggested next step:** Ask the packager to update the declared license.
+
+**Confidence:** High - read the Dockerfile and the license files.
+EOF
+  $notes->add($compat_lab->{id}, 'cavil-compatibility-lab', $agent_id,
+    <<'EOF', 0, 1, ['review', 'issue:compatibility']);
+AI-assisted review recommendation: NEEDS HUMAN REVIEW
+
+Issues for legal reviewer:
+- Flagged combination `GPL-2.0-only` + `Apache-2.0` [mutual] in the same source directory, not shown to be separate.
+
+**Suggested next step:** Lawyer to decide whether the components form a combined work.
+
+**Confidence:** Medium - 2 of 12 flagged pairs opened.
+EOF
+
   # Update products
   my $products   = $app->products;
   my $factory_id = $products->find_or_create('openSUSE:Factory')->{id};

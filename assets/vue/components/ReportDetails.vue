@@ -363,6 +363,7 @@
           <br />
         </div>
         <PendingActionsWidget v-if="isAdminOrContributor && pendingActions.length > 0" :read-only="reindexing" />
+        <ToastNotifier />
         <GlobProposalModal ref="globProposalModal" @submit="onGlobProposalSubmit" />
         <HelpDialog ref="unresolvedHelp" title="Unresolved matches">
           <p>
@@ -584,13 +585,15 @@ import ReportArtifacts from './ReportArtifacts.vue';
 import ReportFileActions from './ReportFileActions.vue';
 import ReportMatchPanel from './ReportMatchPanel.vue';
 import ReportNotes from './ReportNotes.vue';
+import ToastNotifier from './ToastNotifier.vue';
 import {displayName, fileViewUrl} from '../helpers/links.js';
 import {riskBadgeClass} from '../helpers/riskLevels.js';
 import {
   ignorePendingAction,
   resolveMatchChecksum,
   resolveSnippetFromFile,
-  submitSnippetDecisions
+  submitSnippetDecisions,
+  submittedMessage
 } from '../helpers/snippetDecisions.js';
 import Refresh from '../mixins/refresh.js';
 import UserAgent from '@mojojs/user-agent';
@@ -623,7 +626,8 @@ export default {
     ReportArtifacts,
     ReportFileActions,
     ReportMatchPanel,
-    ReportNotes
+    ReportNotes,
+    ToastNotifier
   },
   mixins: [Refresh],
   emits: ['rebuild-finished'],
@@ -1434,7 +1438,7 @@ export default {
       }
 
       if (res.isSuccess && data && data.ok) {
-        // All actions committed - reload to show fresh report.
+        sessionStorage.setItem('cavil-toast', submittedMessage(queue.length));
         window.location.reload();
         return;
       }

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: SUSE LLC
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-use Mojo::Base -strict;
+use Mojo::Base -strict, -signatures;
 
 use FindBin;
 use lib "$FindBin::Bin/lib";
@@ -73,6 +73,28 @@ subtest 'open reviews tag filter' => sub {
   is_deeply $names->('tag:CVE plain'), [],                       'residual text excludes the tagged package';
   is_deeply $names->('foo:bar'),       [],                       'unknown field folds into a substring search';
   is_deeply $names->('plain'),         ['plain-pkg'],            'plain text search is unchanged';
+};
+
+subtest 'open reviews issue filter' => sub {
+  my $notes  = $t->app->notes;
+  my $lawyer = $t->app->users->find_or_create(login => 'issue_lawyer', roles => ['lawyer'])->{id};
+  my $rec    = sub ($id, $name, @tags) {
+    $notes->add($id, $name, $lawyer, "AI-assisted review recommendation: NEEDS HUMAN REVIEW\n", 0, 1,
+      ['review', @tags]);
+  };
+  my @notes = ($rec->($cve_id, 'cve-pkg', 'issue:pkg-fix'), $rec->($plain, 'plain-pkg', 'issue:license-policy'));
+
+  is_deeply $names->('issue:pkg-fix'),        ['cve-pkg'],   'issue name';
+  is_deeply $names->('issue=License-Policy'), ['plain-pkg'], 'case insensitive';
+  is_deeply $names->('issue:packager'),       ['cve-pkg'],   'packager owner';
+  is_deeply $names->('issue:lawyer'),         ['plain-pkg'], 'lawyer owner';
+  is_deeply $names->('issue:lawyer cve'),     [],            'combined with free text';
+  is_deeply $names->('issue:made-up'),        [],            'unknown value matches nothing';
+
+  push @notes, $rec->($plain, 'plain-pkg');
+  is_deeply $names->('issue:lawyer'), [], 'the newest recommendation decides';
+
+  $notes->remove($_->{id}) for @notes;
 };
 
 subtest 'recent reviews tag filter' => sub {

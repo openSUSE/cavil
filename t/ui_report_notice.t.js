@@ -47,6 +47,17 @@ t.test('Cavil UI - new unresolved matches badges', skipUnlessOnline, async t => 
       await popup.close();
     });
 
+    await t.test('an AI recommendation names the issue and who resolves it', async t => {
+      await page.goto(`${url}/reviews/details/1`);
+      const label = page.locator('#ai-recommendation .cavil-issue-label.is-lawyer');
+      await label.waitFor();
+      t.equal((await label.innerText()).trim(), 'compatibility', 'issue in the meta line');
+      t.equal(await label.locator('.fa-scale-balanced').count(), 1, 'with the lawyer glyph');
+      await page.goto(`${url}/reviews/details/2`);
+      await page.waitForSelector('#ai-recommendation');
+      t.equal(await page.locator('#ai-recommendation .cavil-issue-label').count(), 0, 'none without an issue tag');
+    });
+
     await t.test('an AI recommendation below the box leads to its note', async t => {
       const rec = page.locator('#ai-recommendation');
       t.match(await rec.innerText(), /I recommend\s+accepting\s+this review/, 'verdict in a sentence');

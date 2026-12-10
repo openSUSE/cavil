@@ -1262,7 +1262,10 @@ is also shown on the report page itself, right below the reason it needs review,
 by accounts with the `recommend` capability count there (people who can review packages themselves, and bot
 accounts): any API key with write access can post an AI note, and a recommendation shown that prominently has to come
 from an account trusted for it. A note whose
-first line is not the skill's fixed recommendation line is left in the Notes tab only.
+first line is not the skill's fixed recommendation line is left in the Notes tab only. The same note can name the main
+open issue (`issue:` tag); the review listings show it as a label of who has to act, packager or lawyer, which makes
+it triage only, never a decision. Labels are read from the recommendation note alone, so they follow the same trust
+rule and the newest note wins.
 
 Notes are shared across every review of a package family (see *Package Families*), which makes them the natural home for
 context that outlives a single version - but only if the context survives the churn. A note ages out two ways: newer

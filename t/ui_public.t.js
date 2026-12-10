@@ -58,7 +58,7 @@ t.test('Cavil UI - public browsing', skipUnlessOnline, async t => {
       t.equal(await page.innerText('#open-reviews tbody > tr:nth-child(4) > td:nth-child(2)'), 'test#1');
       t.equal(await page.innerText('#open-reviews tbody > tr:nth-child(4) > td:nth-child(3)'), '');
       t.equal(await page.innerText('#open-reviews tbody > tr:nth-child(4) > td:nth-child(4)'), 'perl-UI-Test1');
-      t.equal(await page.innerText('#open-reviews tbody > tr:nth-child(4) > td:nth-child(5)'), 'not yet imported');
+      t.equal(await page.innerText('#open-reviews tbody > tr:nth-child(4) > td:nth-child(5) > a:first-child'), 'not yet imported');
       t.equal(await page.innerText('#open-reviews tbody > tr:nth-child(10) > td:nth-child(2)'), 'test#6');
       t.equal(await page.innerText('#open-reviews tbody > tr:nth-child(10) > td:nth-child(3)'), '');
       t.equal(await page.innerText('#open-reviews tbody > tr:nth-child(10) > td:nth-child(4)'), 'perl-UI-Test6');
@@ -100,7 +100,7 @@ t.test('Cavil UI - public browsing', skipUnlessOnline, async t => {
       t.equal(await page.innerText('#open-reviews tbody > tr:nth-child(4) > td:nth-child(2)'), 'test#1');
       t.equal(await page.innerText('#open-reviews tbody > tr:nth-child(4) > td:nth-child(3)'), '');
       t.equal(await page.innerText('#open-reviews tbody > tr:nth-child(4) > td:nth-child(4)'), 'perl-UI-Test1');
-      t.equal(await page.innerText('#open-reviews tbody > tr:nth-child(4) > td:nth-child(5)'), 'not yet imported');
+      t.equal(await page.innerText('#open-reviews tbody > tr:nth-child(4) > td:nth-child(5) > a:first-child'), 'not yet imported');
       t.equal(await page.innerText('#open-reviews tbody > tr:nth-child(10) > td:nth-child(2)'), 'test#6');
       t.equal(await page.innerText('#open-reviews tbody > tr:nth-child(10) > td:nth-child(3)'), '');
       t.equal(await page.innerText('#open-reviews tbody > tr:nth-child(10) > td:nth-child(4)'), 'perl-UI-Test6');

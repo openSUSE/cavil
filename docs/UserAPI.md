@@ -231,7 +231,8 @@ Create a public note for a specific package, marked as AI-assisted.
 
 A note tagged `review` whose first line is `AI-assisted review recommendation: ACCEPT` (or `NEEDS HUMAN REVIEW`,
 `REJECT`) is shown as the recommendation on the report, when its author has the `manager`, `admin`, `lawyer` or `agent`
-role.
+role. An `issue:` tag on that note (`issue:pkg-fix`, `issue:does-it-ship`, `issue:compatibility` or
+`issue:license-policy`) becomes its issue label in the review listings.
 
 #### cavil_get_notes
 
@@ -471,6 +472,22 @@ bubble below "why this needs review" (for example "I recommend accepting this re
 note. It shows the newest review note that applies to this exact report, written on it or on another review with an
 identical license report, and only if it was written by someone who can review packages themselves (the `manager`,
 `admin` and `lawyer` roles) or by a bot account (the `agent` role). Notes from anyone else stay in the Notes tab.
+
+**What you'll see in the review listings.** When the skill does not recommend accepting, it also names the main open
+issue, and the listings show it instead of "AI review" in the grey line under the report link, with a glyph for who
+has to act:
+
+| Label | Who acts | Meaning |
+|---|---|---|
+| packaging fix | packager (cube) | The declared license is wrong or incomplete, or the license text is not shipped |
+| shipping check | packager (cube) | A risky license in tests, vendored code or build files, and it is unclear whether it ships; the packager answers with a legal review notice |
+| compatibility | lawyer (scales) | Licenses that may not be combined, not shown to be separate |
+| license policy | lawyer (scales) | A shipped license that needs a lawyer's ruling, such as AGPL or non-open-source terms |
+
+Only reviews that are still open get a label, and only from a note that also shows as the recommendation on the report,
+whose speech bubble repeats it. Reviews the skill recommends accepting show "no issues" instead, the easiest reviews in
+the queue, and "AI review" marks any other AI-assisted review note. Type `issue:lawyer` or `issue:packager` (or one
+issue name like `issue:pkg-fix`) into the open reviews filter to see one side's work.
 
 If a note turns out to matter beyond the review it was written on - a standing decision about the package, a caveat
 for whoever picks up the next version - lawyers and admins can **pin** it with the thumbtack in the note header.

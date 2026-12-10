@@ -8,12 +8,23 @@ use Cavil::Role            qw(roles_with_capability);
 use Cavil::Util            qw(family_of paginate FAMILY_OF);
 use Exporter 'import';
 
-our @EXPORT_OK = qw(NOTE_BODY_MAX_LENGTH REVIEW_TAG relevance_predicate);
+our @EXPORT_OK = qw(NOTE_BODY_MAX_LENGTH REVIEW_TAG recommendation_sql relevance_predicate review_issue_names);
 use constant NOTE_BODY_MAX_LENGTH => 65535;
 
 # Convention, not schema: the tag cavil-review-note writes, its idempotency guard checks, and the
 # review listings key their "the agent has been here" icon on.
 use constant REVIEW_TAG => 'review';
+use constant VERDICT_RE => '^\s*AI-assisted review recommendation:\s*(ACCEPT|NEEDS HUMAN REVIEW|REJECT)\s*(\n|$)';
+
+# The main open issue cavil-review-note tags an escalated review with ("issue:pkg-fix"), and who resolves it, in the
+# order the skill checks them, so the first one wins should a note carry several
+use constant REVIEW_ISSUES => [
+  ['license-policy', 'license policy', 'lawyer'],
+  ['compatibility',  'compatibility',  'lawyer'],
+  ['does-it-ship',   'shipping check', 'packager'],
+  ['pkg-fix',        'packaging fix',  'packager']
+];
+my %ISSUES = map { $_->[0] => $_ } @{REVIEW_ISSUES()};
 
 has 'pg';
 
@@ -274,24 +285,50 @@ sub relevant_tagged_note ($self, $package_name, $package_id, $checksum, $tag, %o
   return $row ? $row->{id} : undef;
 }
 
-# Any user with a write key can post an AI note, so only those by trusted authors speak for the report
-sub ai_recommendation ($self, $package_name, $package_id, $checksum) {
-  my $sql = q{
-    SELECT c.id, substring(c.body FROM ?) AS verdict, u.login AS author_login, 'agent' = ANY(u.roles) AS bot,
-           EXTRACT(EPOCH FROM c.created) AS created_epoch
-      FROM package_notes c
+# Any user with a write key can post an AI note, so only those by trusted authors speak for the report. The newest
+# such note per review, for the reviews matched by $where (on bot_packages r). Shared with the open reviews filter.
+sub recommendation_sql ($db, $where) {
+  my $verdict = $db->dbh->quote(VERDICT_RE);
+  my $roles   = join ',', map { $db->dbh->quote($_) } @{roles_with_capability('recommend')};
+  my $review  = $db->dbh->quote(REVIEW_TAG);
+  my $issues  = join ',', map { $db->dbh->quote($_->[0]) } @{REVIEW_ISSUES()};
+
+  # An accepted review has no open issue, whatever its tags say
+  return qq{
+    SELECT DISTINCT ON (r.id) r.id AS package_id, c.id, substring(c.body FROM $verdict) AS verdict,
+           u.login AS author_login, 'agent' = ANY(u.roles) AS bot, EXTRACT(EPOCH FROM c.created) AS created_epoch,
+           CASE WHEN substring(c.body FROM $verdict) <> 'ACCEPT' THEN
+             (SELECT n FROM unnest(ARRAY[$issues]) WITH ORDINALITY i(n, o) WHERE 'issue:' || n = ANY(c.tags)
+               ORDER BY o LIMIT 1)
+           END AS issue
+      FROM bot_packages r
+      JOIN package_notes c ON c.family = r.family
       JOIN bot_users u ON c.author = u.id
-      LEFT JOIN bot_packages p ON c.package = p.id
-     WHERE c.family = } . FAMILY_OF . q{ AND c.ai_assisted AND NOT c.lawyer_only AND c.tags @> ?::text[]
-       AND u.roles && ?::text[] AND (c.package = ? OR p.checksum = ?) AND c.body ~ ?
-     ORDER BY c.id DESC LIMIT 1
+      LEFT JOIN bot_packages np ON c.package = np.id
+     WHERE $where AND c.ai_assisted AND NOT c.lawyer_only AND c.tags @> ARRAY[$review]
+       AND u.roles && ARRAY[$roles]::text[] AND (c.package = r.id OR np.checksum = r.checksum) AND c.body ~ $verdict
+     ORDER BY r.id, c.id DESC
   };
-  my $verdict = '^\s*AI-assisted review recommendation:\s*(ACCEPT|NEEDS HUMAN REVIEW|REJECT)\s*(\n|$)';
-  return $self->pg->db->query(
-    $sql,         $verdict, family_of($package_name),
-    [REVIEW_TAG], roles_with_capability('recommend'),
-    $package_id,  $checksum, $verdict
-  )->hash;
+}
+
+# Returns {package id => recommendation}, one query for a whole page of reviews
+sub ai_recommendations ($self, $ids) {
+  return {} unless @$ids;
+  my $db   = $self->pg->db;
+  my $recs = $db->query(recommendation_sql($db, 'r.id = ANY(?)'), $ids)->hashes;
+  my %by_id;
+  for my $rec (@$recs) {
+    my $id = delete $rec->{package_id};
+    if (my $issue = $ISSUES{$rec->{issue} // ''}) { @{$rec->{issue} = {}}{qw(name label owner)} = @$issue }
+    $by_id{$id} = $rec;
+  }
+  return \%by_id;
+}
+
+# Issue names an owner (or the name itself) stands for in the open reviews filter
+sub review_issue_names ($value) {
+  return [$value] if $ISSUES{$value};
+  return [map { $_->[0] } grep { $_->[2] eq $value } @{REVIEW_ISSUES()}];
 }
 
 sub remove ($self, $id, $actor = undef) {

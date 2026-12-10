@@ -5,7 +5,7 @@ package Cavil::Model::Packages;
 use Mojo::Base -base, -signatures;
 
 use Cavil::Model::AuditLog qw(audit_event);
-use Cavil::Model::Notes    qw(relevance_predicate);
+use Cavil::Model::Notes    qw(recommendation_sql relevance_predicate review_issue_names);
 use Cavil::Model::Settings;
 use Cavil::Util qw(checkout_path external_link_data file_glob incoming_priority lookup_tokens md5_file paginate),
   qw(family_of package_family parse_list_filter parse_lookup FAMILY_OF),
@@ -793,7 +793,7 @@ sub _annotated_filter ($db, $options, $column = 'id') {
 sub paginate_open_reviews ($self, $options) {
   my $db = $self->pg->db;
 
-  my ($quals, $text) = parse_list_filter($options->{search}, ['tag']);
+  my ($quals, $text) = parse_list_filter($options->{search}, ['tag', 'issue']);
 
   my $search = '';
   if (length($text) > 0) {
@@ -806,6 +806,14 @@ sub paginate_open_reviews ($self, $options) {
   if (defined(my $v = $quals->{tag})) {
     my $quoted = $db->dbh->quote($v);
     $tag = "AND EXISTS (SELECT 1 FROM unnest(tags) t WHERE t ILIKE $quoted)";
+  }
+
+  # Resolved first and matched with IN, like _annotated_filter
+  my $issue = '';
+  if (defined(my $v = $quals->{issue})) {
+    my $names = join ',', map { $db->dbh->quote($_) } @{review_issue_names(lc $v)};
+    my $recs  = recommendation_sql($db, "r.state = 'new' AND NOT r.obsolete");
+    $issue = $names ? "AND id IN (SELECT package_id FROM ($recs) recs WHERE issue IN ($names))" : 'AND FALSE';
   }
 
   my $priority = '';
@@ -832,7 +840,8 @@ sub paginate_open_reviews ($self, $options) {
         EXTRACT(EPOCH FROM unpacked) as unpacked_epoch, EXTRACT(EPOCH FROM indexed) as indexed_epoch, external_link,
         priority, state, checksum, unresolved_matches, tags, COUNT(*) OVER() AS total
       FROM bot_packages
-      WHERE state = 'new' AND obsolete = FALSE AND ephemeral = FALSE $priority $search $tag $progress $embargoed $notes
+      WHERE state = 'new' AND obsolete = FALSE AND ephemeral = FALSE $priority $search $tag $issue $progress $embargoed
+        $notes
       ORDER BY priority DESC, 'CVE' = ANY(tags) DESC, external_link, unresolved_matches, name
       LIMIT ? OFFSET ?
     }, $options->{limit}, $options->{offset}

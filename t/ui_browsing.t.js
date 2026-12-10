@@ -278,20 +278,33 @@ t.test('Cavil UI - admin browsing', skipUnlessOnline, async t => {
       await page.goto(url);
       await page.waitForSelector('#open-reviews tbody > tr:nth-child(10)');
 
-      // One fixture package per state: perl-UI-Test1 an agent review, perl-Mojolicious a human one
-      // (it also has an AI-assisted note, untagged, which must not promote it), harbor-helm a plain note
-      const mojo1 = page.locator('#open-reviews tbody > tr').filter({hasText: 'mojo#1'}).first();
-      const mojo2 = page.locator('#open-reviews tbody > tr').filter({hasText: 'mojo#2'}).first();
-      const harbor = page.locator('#open-reviews tbody > tr').filter({hasText: 'harbor-helm'}).first();
-      const agent = page.locator('#open-reviews tbody > tr').filter({hasText: 'perl-UI-Test1'}).first();
-      t.equal(await agent.locator('.cavil-list-notes.is-review .fa-robot').count(), 1, 'robot for an agent review');
+      // One fixture package per state: perl-UI-Test1 an agent review naming an issue, perl-UI-Test2 one that
+      // does not, perl-Mojolicious a human one (it also has an AI-assisted note, untagged, which must not promote
+      // it), harbor-helm a plain note
+      const row = text => page.locator('#open-reviews tbody > tr').filter({hasText: text}).first();
+      const [mojo1, mojo2, harbor, robot, issue] = ['mojo#1', 'mojo#2', 'harbor-helm', 'test#2', 'test#1'].map(row);
+      t.equal(await robot.locator('.cavil-list-notes.is-ai .fa-robot').count(), 1, 'robot for an agent review');
       t.equal(
         await mojo1.locator('.cavil-list-notes.is-review .fa-note-sticky').count(),
         1,
         'filled note for a human review, an untagged AI note does not make it an agent review'
       );
-      t.equal(await harbor.locator('.cavil-list-notes:not(.is-review)').count(), 1, 'muted note for a plain note');
+      t.equal(
+        await harbor.locator('.cavil-list-notes:not(.is-review, .is-ai)').count(),
+        1,
+        'muted note for a plain note'
+      );
       t.equal(await mojo2.locator('.cavil-list-notes').count(), 0, 'no icon without a relevant note');
+
+      const label = issue.locator('.cavil-issue-label.is-packager');
+      t.equal((await label.innerText()).trim(), 'packaging fix', 'an issue label takes the place of the robot');
+      t.equal(await label.locator('.fa-cube').count(), 1, 'with the packager glyph');
+      t.equal(await issue.locator('.cavil-list-notes').count(), 0, 'and no robot beside it');
+      t.equal(await page.locator('#open-reviews .cavil-issue-label').count(), 1, 'only where the agent named one');
+
+      const accept = row('test#3').locator('.cavil-list-notes.is-ai');
+      t.equal((await accept.innerText()).trim(), 'no issues', 'an accept recommendation stands out as an easy review');
+      t.equal((await robot.locator('.cavil-list-notes.is-ai').innerText()).trim(), 'AI review', 'others stay generic');
 
       await Promise.all([
         page.waitForResponse(
@@ -299,8 +312,12 @@ t.test('Cavil UI - admin browsing', skipUnlessOnline, async t => {
         ),
         page.click('#cavil-pkg-annotated')
       ]);
-      await page.waitForFunction(() => document.querySelectorAll('#open-reviews tbody > tr').length === 3);
-      t.equal(await page.locator('#open-reviews tbody > tr .cavil-list-notes').count(), 3, 'only annotated reviews');
+      await page.waitForFunction(() => document.querySelectorAll('#open-reviews tbody > tr').length === 5);
+      t.equal(
+        await page.locator('#open-reviews tbody > tr').locator('.cavil-list-notes, .cavil-issue-label').count(),
+        5,
+        'only annotated reviews'
+      );
 
       // The icon is a shortcut into the Notes tab of the report, scrolled to, not just switched to
       await page.locator('#open-reviews tbody > tr').first().locator('.cavil-list-notes').click();
@@ -308,6 +325,26 @@ t.test('Cavil UI - admin browsing', skipUnlessOnline, async t => {
       t.equal(await page.innerText('title'), 'Report for perl-Mojolicious');
       await page.waitForFunction(() => document.getElementById('report-tabs').getBoundingClientRect().top < 80);
       t.pass('tab strip scrolled to the top of the viewport');
+    });
+
+    await t.test('Filter by issue', async t => {
+      await page.goto(url);
+      await page.waitForSelector('#open-reviews tbody > tr:nth-child(10)');
+      await Promise.all([
+        page.waitForResponse(resp => /\/pagination\/reviews\/open/.test(resp.url()) && /issue/.test(resp.url())),
+        (async () => {
+          await page.fill('#open-reviews-filter-input', 'issue=packager');
+          await page.press('#open-reviews-filter-input', 'Enter');
+        })()
+      ]);
+      await page.waitForFunction(() => {
+        const rows = document.querySelectorAll('#open-reviews tbody > tr');
+        return rows.length === 1 && rows[0].innerText.includes('perl-UI-Test1');
+      });
+      t.pass('only the packager issue is left');
+
+      const href = await page.getAttribute('#open-reviews .cavil-issue-label', 'href');
+      t.match(href, /^\/reviews\/details\/\d+#notes$/, 'the label leads to the notes of the report');
     });
 
     await t.test('Note icons and the Annotated filter on a product', async t => {

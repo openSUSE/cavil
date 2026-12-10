@@ -669,16 +669,26 @@ sub ui_fixtures ($self, $app) {
   my $bot_id = $app->users->find(login => 'test_bot')->{id};
   my $notes  = $app->notes;
 
-  # One package per note-icon state in the review listings: harbor-helm a plain note, perl-UI-Test1
-  # an agent review, perl-Mojolicious a human review (note 24 below). Seeded before the
-  # perl-Mojolicious block so that package keeps the newest note.
+  # One package per note-icon state in the review listings: harbor-helm a plain note, perl-Mojolicious a human
+  # review (note 24 below), and agent reviews on perl-UI-Test1 (naming an issue), perl-UI-Test2 (not naming one)
+  # and perl-UI-Test3 (recommending accept). Seeded before the perl-Mojolicious block so that package keeps the
+  # newest note.
   $notes->add($app->packages->find_by_name_and_md5('harbor-helm', '4fcfdab0e71b0bebfdf8b5cc3badfec4')->{id},
     'harbor-helm', $bot_id, 'Chart bundles upstream manifests, worth a look.', 0);
-  $notes->add(
-    $app->packages->find_by_name_and_md5('perl-UI-Test1', 'doesnotexist')->{id},
-    'perl-UI-Test1', $bot_id, 'Recommend accepting, MIT throughout.',
-    0,               1,       ['review']
-  );
+  my $agent_id = $app->users->find_or_create(login => 'review-bot', roles => ['user', 'agent'])->{id};
+  for my $rec (
+    ['perl-UI-Test1', 'NEEDS HUMAN REVIEW', 'issue:pkg-fix'],
+    ['perl-UI-Test2', 'NEEDS HUMAN REVIEW'],
+    ['perl-UI-Test3', 'ACCEPT']
+    )
+  {
+    my ($name, $verdict, @tags) = @$rec;
+    $notes->add(
+      $app->packages->find_by_name_and_md5($name, 'doesnotexist')->{id},
+      $name, $agent_id, "AI-assisted review recommendation: $verdict\n\n- Checked.\n",
+      0,     1,         ['review', @tags]
+    );
+  }
 
   # 25 seeded notes so endless scroll must fetch a second page (default
   # page size is 20). The oldest entry doubles as a lawyer-only fixture so
@@ -847,6 +857,9 @@ sub report_notice_fixtures ($self, $app) {
   $app->notes->add($v2, 'report-notice', $ai_id,
     "AI-assisted review recommendation: ACCEPT\n\nIssues for legal reviewer:\n- Declared license matches.\n",
     0, 1, ['review']);
+  $app->notes->add($v1, 'report-notice', $ai_id,
+    "AI-assisted review recommendation: NEEDS HUMAN REVIEW\n\nIssues for legal reviewer:\n- Pairs not separate.\n",
+    0, 1, ['review', 'issue:compatibility']);
 
   # A separate name isolates the no-significant-difference history.
   my $other = 'report-notice-same';

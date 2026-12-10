@@ -297,7 +297,9 @@ sub _mark_active_packages ($self, $page) {
   # One query for the whole page; the review search names the column "package" instead of "name"
   my $rows
     = [map { {id => $_->{id}, name => $_->{name} // $_->{package}, checksum => $_->{checksum}} } @{$page->{page}}];
-  my $notes    = $self->notes->relevant_notes($rows, include_lawyer_only => $self->_can_see_lawyer_only);
+  my $notes = $self->notes->relevant_notes($rows, include_lawyer_only => $self->_can_see_lawyer_only);
+  my $recs  = $self->notes->ai_recommendations(
+    [map { $_->{id} } grep { ($_->{state} // '') eq 'new' && !$_->{obsolete} } @{$page->{page}}]);
   my $products = $self->products->annotations([map { $_->{external_link} } @{$page->{page}}]);
 
   for my $pkg (@{$page->{page}}) {
@@ -306,9 +308,10 @@ sub _mark_active_packages ($self, $page) {
     if (defined(my $product = $products->{$pkg->{external_link} // ''})) {
       @$link{qw(text title)} = ($product, $pkg->{external_link});
     }
-    $pkg->{active_jobs}   = $minion->jobs({states => ['inactive', 'active'], notes => ["pkg_$id"]})->total;
-    $pkg->{failed_jobs}   = $minion->jobs({states => ['failed'], notes => ["pkg_$id"]})->total;
-    $pkg->{relevant_note} = _note_state($notes->{$id});
+    $pkg->{active_jobs}            = $minion->jobs({states => ['inactive', 'active'], notes => ["pkg_$id"]})->total;
+    $pkg->{failed_jobs}            = $minion->jobs({states => ['failed'], notes => ["pkg_$id"]})->total;
+    $pkg->{relevant_note}          = _note_state($notes->{$id});
+    @$pkg{qw(ai_issue ai_verdict)} = @{$recs->{$id} // {}}{qw(issue verdict)};
   }
   return $page;
 }

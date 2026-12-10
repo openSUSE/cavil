@@ -340,6 +340,7 @@ Diff to closest match <strong>573150</strong>
           <div class="ai-recommendation-meta">
             {{ aiRecommendation.bot ? 'Sent' : 'Asked' }} by {{ aiRecommendation.author_login }} &middot;
             <span :title="aiRecommendation.timestamp">{{ aiRecommendation.created }}</span>
+            <span v-if="aiRecommendation.issue" v-html="` &middot; ${issueLabel(aiRecommendation.issue)}`"></span>
           </div>
         </div>
         <span class="ai-recommendation-more">Read note <i class="fa-solid fa-arrow-down"></i></span>
@@ -665,7 +666,7 @@ import TagInput from './TagInput.vue';
 import TemplatePicker from './TemplatePicker.vue';
 import ToastNotifier from './ToastNotifier.vue';
 import dayjs from '../helpers/dayjs.js';
-import {displayName, fileViewUrl, productLink, setupPopoverDelayed} from '../helpers/links.js';
+import {displayName, fileViewUrl, issueLabel, productLink, setupPopoverDelayed} from '../helpers/links.js';
 import {findPlaceholders} from '../helpers/placeholders.js';
 import {riskBadgeClass, riskName} from '../helpers/riskLevels.js';
 import Refresh from '../mixins/refresh.js';
@@ -1021,6 +1022,7 @@ export default {
     if (this.hasAdminRole === true || this.hasManagerRole === true) this.loadTemplates();
   },
   methods: {
+    issueLabel,
     displayName,
     noticeLines(text) {
       return text.split('\n').length;

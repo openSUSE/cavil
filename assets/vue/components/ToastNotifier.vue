@@ -19,6 +19,12 @@ export default {
   data() {
     return {toasts: []};
   },
+  mounted() {
+    const message = sessionStorage.getItem('cavil-toast');
+    if (message === null) return;
+    sessionStorage.removeItem('cavil-toast');
+    this.notify(message);
+  },
   methods: {
     notify(message, variant = 'success', duration = 3000) {
       const id = nextId++;

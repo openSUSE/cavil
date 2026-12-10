@@ -636,22 +636,31 @@ button.cavil-icon-action {
   background-color: var(--cavil-danger);
   color: var(--cavil-on-accent);
 }
-/* Emitted as raw HTML by the listing report cell, so a scoped component style would not reach it.
-   Bare glyph on purpose: the unresolved-match count stays the only boxed thing in that cell. */
-.cavil-list-notes {
-  color: var(--cavil-fg-muted);
-  font-size: 0.8125rem;
-  margin-left: 0.35rem;
+/* Emitted as raw HTML by the listing report cell, so a scoped component style would not reach it */
+.cavil-report-meta {
+  color: var(--cavil-fg-subtle);
+  font-size: 11px;
+  line-height: 1.35;
 }
-.cavil-list-notes.is-review {
-  color: var(--cavil-accent);
+/* The note markers and the issue label annotate the report link, they do not compete with it */
+.cavil-list-table a.cavil-list-notes,
+.cavil-issue-label,
+.cavil-list-table a.cavil-issue-label {
+  color: inherit;
+  font-size: inherit;
+  font-weight: 400;
+  white-space: nowrap;
 }
-.cavil-list-notes.is-limitation {
-  color: var(--cavil-danger);
+.cavil-report-meta i,
+.cavil-issue-label i {
+  font-size: 10px;
+  margin-right: 3px;
 }
-/* The listing underlines links on hover, which an icon cannot carry */
+/* Underlining would cut through the glyph */
 .cavil-list-table a.cavil-list-notes:hover,
-.cavil-list-table a.cavil-list-notes:focus {
+.cavil-list-table a.cavil-list-notes:focus,
+.cavil-list-table a.cavil-issue-label:hover,
+.cavil-list-table a.cavil-issue-label:focus {
   color: var(--cavil-accent-strong);
   text-decoration: none;
 }

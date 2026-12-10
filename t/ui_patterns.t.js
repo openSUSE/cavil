@@ -240,6 +240,8 @@ t.test('Cavil UI - pattern workflows', skipUnlessOnline, async t => {
       await page.locator('#pending-actions-widget .pending-actions-toggle').click();
       const proposeResp = await submitPendingActions(page);
       t.equal(proposeResp.status(), 200, 'propose-pattern submission succeeds');
+      await page.waitForSelector('.toast-item');
+      t.match(await page.innerText('.toast-item'), /1 change submitted/, 'the reloaded report confirms the submit');
 
       // Proposal arrives on the change proposals page with CLA/EULA pre-checked
       await page.goto(`${url}/licenses/proposed`);
@@ -1381,6 +1383,25 @@ t.test('Cavil UI - pattern workflows', skipUnlessOnline, async t => {
       // Cancel closes the inline editor
       await page.locator('#inline-snippet-editor button[data-action="cancel"]').click();
       await waitForInlineSnippetEditorClosed(page);
+    });
+
+    await t.test('Proposing from the snippet editor page lands on the proposals with a toast', async t => {
+      const href = await page.locator('#filelist-snippets a.file-link').last().getAttribute('href');
+      const fileId = href.replace('#file-', '');
+      await expandFileDetails(page, fileId);
+      // The pen opens the inline editor on click, its href is the standalone editor for a new tab
+      const editHref = await page.locator(`#file-details-${fileId} td.quick-actions a`).first().getAttribute('href');
+      const editorPage = await context.newPage();
+      await editorPage.goto(url + editHref);
+      await editorPage.waitForSelector('#edit-snippet button[data-action="propose-ignore"]');
+
+      await editorPage.locator('#edit-snippet button[data-action="propose-ignore"]').click();
+      await editorPage.waitForURL(/\/licenses\/proposed$/);
+      t.match(await editorPage.innerText('.toast-item'), /Proposal submitted/, 'confirmed with a toast');
+      await editorPage.reload();
+      await editorPage.waitForSelector('.change-header');
+      t.equal(await editorPage.locator('.toast-item').count(), 0, 'the toast is shown once');
+      await editorPage.close();
     });
 
     await t.test('Unrated license: grey in the report, curators rate it on the license page', async t => {

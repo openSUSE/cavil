@@ -838,9 +838,27 @@ subtest 'Pagination' => sub {
     $t->get_ok('/pagination/reviews/open?annotated=true')->json_is('/page/0/relevant_note', 'review');
 
     my $agent = $notes->add($open->{id}, $open->{name}, $lawyer_id, 'Agent review', 0, 1, ['review']);
-    $t->get_ok('/pagination/reviews/open?annotated=true')->json_is('/page/0/relevant_note', 'ai_review');
+    $t->get_ok('/pagination/reviews/open?annotated=true')
+      ->json_is('/page/0/relevant_note', 'ai_review')
+      ->json_is('/page/0/ai_issue', undef, 'no issue without a verdict line');
 
-    $notes->remove($_->{id}) for $human, $review, $agent;
+    my $rec
+      = $notes->add($open->{id}, $open->{name}, $lawyer_id,
+      "AI-assisted review recommendation: NEEDS HUMAN REVIEW\n\n- Wrong License tag\n",
+      0, 1, ['review', 'issue:pkg-fix']);
+    $t->get_ok('/pagination/reviews/open?annotated=true')
+      ->json_is('/page/0/ai_issue'   => {name => 'pkg-fix', label => 'packaging fix', owner => 'packager'})
+      ->json_is('/page/0/ai_verdict' => 'NEEDS HUMAN REVIEW');
+
+    my $db = $t->app->pg->db;
+    $db->update('bot_packages', {state => 'acceptable'}, {id => $open->{id}});
+    $t->get_ok("/pagination/search/$open->{name}")->status_is(200);
+    my ($decided) = grep { $_->{id} == $open->{id} } @{$t->tx->res->json('/page')};
+    ok $decided, 'decided review listed';
+    is $decided->{ai_issue}, undef, 'decided reviews carry no issue';
+    $db->update('bot_packages', {state => 'new'}, {id => $open->{id}});
+
+    $notes->remove($_->{id}) for $human, $review, $agent, $rec;
     $t->get_ok('/pagination/reviews/open')->json_is('/total', 3)->json_is('/page/0/relevant_note', undef);
   };
 };

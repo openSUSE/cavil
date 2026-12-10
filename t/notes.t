@@ -1081,17 +1081,25 @@ subtest 'AI recommendation in the report metadata' => sub {
     ->status_is(200)
     ->json_is('/ai_recommendation/id'           => $accept->{id})
     ->json_is('/ai_recommendation/verdict'      => 'ACCEPT')
-    ->json_is('/ai_recommendation/author_login' => 'lawyer_user');
+    ->json_is('/ai_recommendation/author_login' => 'lawyer_user')
+    ->json_is('/ai_recommendation/issue'        => undef, 'no issue tag');
 
   my $manager_id
     = $app->users->find_or_create(login => 'manager_user', email => 'manager@example.com', roles => ['manager'])->{id};
-  my $review = $add->(1, 'perl-Mojolicious', $manager_id, $rec->('NEEDS HUMAN REVIEW'), 0, 1, ['review', 'model:x']);
+  my $review = $add->(
+    1, 'perl-Mojolicious', $manager_id, $rec->('NEEDS HUMAN REVIEW'),
+    0, 1, ['review', 'model:x', 'issue:pkg-fix', 'issue:compat', 'issue:compatibility']
+  );
   $t->get_ok('/reviews/meta/1')
     ->status_is(200)
     ->json_is('/ai_recommendation/id'           => $review->{id})
     ->json_is('/ai_recommendation/verdict'      => 'NEEDS HUMAN REVIEW')
     ->json_is('/ai_recommendation/author_login' => 'manager_user')
-    ->json_is('/ai_recommendation/bot'          => 0, 'a person');
+    ->json_is('/ai_recommendation/bot'          => 0, 'a person')
+    ->json_is(
+    '/ai_recommendation/issue' => {name => 'compatibility', label => 'compatibility', owner => 'lawyer'},
+    'the first issue in the skill order wins, unknown names never do'
+    );
 
   $t->get_ok('/reviews/meta/2')->status_is(200)->json_is('/ai_recommendation/verdict' => 'REJECT');
   $db->update('bot_packages', {checksum => 'rec-A'}, {id => 2});
@@ -1101,12 +1109,13 @@ subtest 'AI recommendation in the report metadata' => sub {
 
   my $bot_id = $app->users->find_or_create(login => 'review-bot', roles => ['user'])->{id};
   $app->users->add_role($bot_id, 'agent');
-  my $bot_note = $add->(1, 'perl-Mojolicious', $bot_id, $rec->('ACCEPT'), 0, 1, ['review']);
+  my $bot_note = $add->(1, 'perl-Mojolicious', $bot_id, $rec->('ACCEPT'), 0, 1, ['review', 'issue:pkg-fix']);
   $t->get_ok('/reviews/meta/1')
     ->status_is(200)
     ->json_is('/ai_recommendation/id'           => $bot_note->{id})
     ->json_is('/ai_recommendation/author_login' => 'review-bot', 'a bot account speaks for the report')
-    ->json_is('/ai_recommendation/bot'          => 1,            'and is flagged as one');
+    ->json_is('/ai_recommendation/bot'          => 1,            'and is flagged as one')
+    ->json_is('/ai_recommendation/issue'        => undef,        'an accept recommendation has no open issue');
   $t->get_ok('/reviews/notes/1')->status_is(200)->json_is('/notes/0/author/badge' => 'bot', 'and is labelled a bot');
   logout($t);
 

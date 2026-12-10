@@ -6,7 +6,7 @@
     filter-aria-label="Open review filters"
     filter-input-id="open-reviews-filter-input"
     filter-label="Filter reviews"
-    filter-placeholder="Filter reviews (try tag=CVE)"
+    filter-placeholder="Filter reviews (try tag=CVE or issue=lawyer)"
     plural="open reviews"
     singular="open review"
     :start="start"

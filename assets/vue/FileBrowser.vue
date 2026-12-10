@@ -116,6 +116,7 @@
         </div>
       </div>
       <PendingActionsWidget v-if="isAdminOrContributor && pendingActions.length > 0" :read-only="reindexing" />
+      <ToastNotifier ref="toaster" />
     </div>
   </div>
 </template>
@@ -126,12 +127,14 @@ import FileSource from './components/FileSource.vue';
 import LegalLoading from './components/LegalLoading.vue';
 import PendingActionsWidget from './components/PendingActionsWidget.vue';
 import ProgressBar from './components/ProgressBar.vue';
+import ToastNotifier from './components/ToastNotifier.vue';
 import {displayName, encodePath, fileViewUrl, pathFromUrl} from './helpers/links.js';
 import {
   ignorePendingAction,
   resolveMatchChecksum,
   resolveSnippetFromFile,
-  submitSnippetDecisions
+  submitSnippetDecisions,
+  submittedMessage
 } from './helpers/snippetDecisions.js';
 
 let openEditorKeySeq = 0;
@@ -146,7 +149,7 @@ const WINDOW_LINES = 2000;
 
 export default {
   name: 'FileBrowser',
-  components: {CavilNoticePanel, FileSource, LegalLoading, PendingActionsWidget, ProgressBar},
+  components: {CavilNoticePanel, FileSource, LegalLoading, PendingActionsWidget, ProgressBar, ToastNotifier},
   provide() {
     return {
       pendingActionsStore: {
@@ -483,6 +486,7 @@ export default {
         this.pendingActions.splice(0, this.pendingActions.length);
         this.closeInlineEditor();
         await this.fetchPath(this.meta.currentPath, {replace: true});
+        this.$refs.toaster.notify(submittedMessage(queue.length));
         return;
       }
 

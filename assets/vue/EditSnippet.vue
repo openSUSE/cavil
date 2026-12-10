@@ -52,7 +52,12 @@ export default {
           window.location.href = `/licenses/edit_pattern/${result.id}`;
           return;
         }
-        window.location.href = '/snippets';
+        const [queue, message] = {
+          proposal: ['/licenses/proposed', 'Proposal submitted'],
+          missing: ['/licenses/missing', 'Missing license reported']
+        }[result.kind] ?? ['/snippets'];
+        if (message !== undefined) sessionStorage.setItem('cavil-toast', message);
+        window.location.href = queue;
         return;
       }
       const result = data && data.results && data.results[0];
