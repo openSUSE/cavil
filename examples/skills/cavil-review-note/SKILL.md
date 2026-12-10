@@ -208,15 +208,14 @@ component, so find the component's own files and check whether they ship. These 
 what to decide.
 
 A `[flags: ...]` suffix is a curated marker a human attached to the pattern:
-- **CLA** - business risk only (upstream could relicense later); note it, never change the recommendation on it alone.
-- **Patent** / **Export restricted** - a non-license compliance consideration (patent clauses; cryptography/export
-  control); surface it, and rely on the flag rather than guessing from file names. The one exception is a Patent flag
-  on `Apache-2.0` or `Apache-2.0 WITH LLVM-exception` itself: that is the license's standard patent grant, so treat it
-  like CLA and never change the recommendation on it alone.
-- **EULA** - read the matched file to see whose EULA it is and say which in the note. A SUSE-owned EULA is no finding;
-  one whose owner you cannot tell is NEEDS HUMAN REVIEW; a third-party one is proprietary code (see "Proprietary code"
-  in the declared-license check).
-- **Trademark** - note for awareness.
+- **CLA**, **Patent**, **Export restricted**, **Trademark** - mention them in one line, never change the recommendation
+  on them alone. A CLA only hints that upstream could relicense later, and Cavil's scan catches an actual change. A
+  patent clause is normally the license's own patent grant (Apache-2.0, MPL-2.0, GPL-3.0), where the license's risk and
+  compatibility decide. Export restrictions are tracked for audits outside the legal review.
+- **EULA** - a real risk, and problems hide in the exact wording. Read the whole matched text, say whose EULA it is,
+  and quote any clause restricting use, redistribution or modification, or adding fees, audits or termination. A
+  SUSE-owned EULA is no finding; one whose owner you cannot tell is NEEDS HUMAN REVIEW; a third-party one is proprietary
+  code (see "Proprietary code" in the declared-license check).
 
 #### Legal documents with unknown lines
 `## Legal Documents` lists the package's own license documents (`LICENSE`, `COPYING`, `NOTICE` and friends, including
@@ -400,7 +399,7 @@ Otherwise **NEEDS HUMAN REVIEW** if any of these applies (never ACCEPT around th
   which. A SUSE-owned EULA is the exception, no finding.
 - A System Notice starting with "Limitation noted", or a `[limitation]` note: a lawyer set conditions for every version
   that the report cannot check. Quote them.
-- Risk 5, a Patent / Export restricted flag (except the Apache-2.0 patent grant), or an EULA of unknown owner.
+- Risk 5, or an EULA of unknown owner.
 - Risk 8 (Unrated), naming the license and the tier you expect from its text. Never REJECT on the number alone.
 - No declared license (unless it is an empty repository or a format without a package-wide declaration), or a
   mismatch that is only fixable metadata (including a declaration broader than reality), with the correction as the
@@ -475,8 +474,8 @@ Bullet order:
 6. Everything else: quoted limitations from a "Limitation noted" notice or `[limitation]` note, a risk level or flag
    that drove the recommendation (cite it, e.g.
    `AGPL-3.0-only (risk 5, network copyleft) in src/server/; confirm deployment model.` or
-   `mmap-License [flags: Patent] - patent clause, flag for non-license review.`), what a NOTICE discloses (e.g.
-   `NOTICE names bundled zlib and a copyright holder not in the report.`), compatibility trails.
+   `vendor/sdk/EULA.txt (EULA, owner unknown): section 4 forbids redistribution outside the product.`), what a NOTICE
+   discloses (e.g. `NOTICE names bundled zlib and a copyright holder not in the report.`), compatibility trails.
 
 A false alarm on a vendored pair:
 
