@@ -33,8 +33,8 @@ small grey line under a link shows whether notes apply to the report and what an
 ("packaging fix", "compatibility", and so on), followed by the number of unresolved keyword matches (for example
 "4 unresolved"). That number is the primary indicator for reports that are of interest to contributors.
 
-The filter box takes plain text plus tokens like `tag:CVE` for security updates and `issue:packager` or `issue:lawyer`
-for reviews the AI-assisted note assigned to one side.
+The filter box takes plain text plus tokens like `tag:CVE` for security updates, `issue:packager` or `issue:lawyer` for
+reviews the AI-assisted note assigned to one side, and `issue:none` for the ones it found no issues with.
 
 ![Open Reviews](images/contrib-2-open-reviews.png)
 

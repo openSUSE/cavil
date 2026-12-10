@@ -487,7 +487,8 @@ has to act:
 Only reviews that are still open get a label, and only from a note that also shows as the recommendation on the report,
 whose speech bubble repeats it. Reviews the skill recommends accepting show "no issues" instead, the easiest reviews in
 the queue, and "AI review" marks any other AI-assisted review note. Type `issue:lawyer` or `issue:packager` (or one
-issue name like `issue:pkg-fix`) into the open reviews filter to see one side's work.
+issue name like `issue:pkg-fix`) into the open reviews filter to see one side's work, or `issue:none` for the reviews
+showing "no issues".
 
 If a note turns out to matter beyond the review it was written on - a standing decision about the package, a caveat
 for whoever picks up the next version - lawyers and admins can **pin** it with the thumbtack in the note header.

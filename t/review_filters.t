@@ -93,6 +93,13 @@ subtest 'open reviews issue filter' => sub {
 
   push @notes, $rec->($plain, 'plain-pkg');
   is_deeply $names->('issue:lawyer'), [], 'the newest recommendation decides';
+  is_deeply $names->('issue:none'),   [], 'no AI acceptance yet';
+
+  push @notes,
+    $notes->add($plain, 'plain-pkg', $lawyer, "AI-assisted review recommendation: ACCEPT\n",
+    0, 1, ['review', 'issue:pkg-fix']);
+  is_deeply $names->('issue:none'),    ['plain-pkg'], 'AI acceptance means no issues';
+  is_deeply $names->('issue:pkg-fix'), ['cve-pkg'],   'tags on an acceptance are ignored';
 
   $notes->remove($_->{id}) for @notes;
 };

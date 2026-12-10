@@ -812,8 +812,9 @@ sub paginate_open_reviews ($self, $options) {
   my $issue = '';
   if (defined(my $v = $quals->{issue})) {
     my $names = join ',', map { $db->dbh->quote($_) } @{review_issue_names(lc $v)};
+    my $match = lc $v eq 'none' ? "verdict = 'ACCEPT'" : $names ? "issue IN ($names)" : undef;
     my $recs  = recommendation_sql($db, "r.state = 'new' AND NOT r.obsolete");
-    $issue = $names ? "AND id IN (SELECT package_id FROM ($recs) recs WHERE issue IN ($names))" : 'AND FALSE';
+    $issue = $match ? "AND id IN (SELECT package_id FROM ($recs) recs WHERE $match)" : 'AND FALSE';
   }
 
   my $priority = '';
