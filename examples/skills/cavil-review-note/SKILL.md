@@ -210,7 +210,9 @@ what to decide.
 A `[flags: ...]` suffix is a curated marker a human attached to the pattern:
 - **CLA** - business risk only (upstream could relicense later); note it, never change the recommendation on it alone.
 - **Patent** / **Export restricted** - a non-license compliance consideration (patent clauses; cryptography/export
-  control); surface it, and rely on the flag rather than guessing from file names.
+  control); surface it, and rely on the flag rather than guessing from file names. The one exception is a Patent flag
+  on `Apache-2.0` or `Apache-2.0 WITH LLVM-exception` itself: that is the license's standard patent grant, so treat it
+  like CLA and never change the recommendation on it alone.
 - **EULA** - read the matched file to see whose EULA it is and say which in the note. A SUSE-owned EULA is no finding;
   one whose owner you cannot tell is NEEDS HUMAN REVIEW; a third-party one is proprietary code (see "Proprietary code"
   in the declared-license check).
@@ -398,7 +400,7 @@ Otherwise **NEEDS HUMAN REVIEW** if any of these applies (never ACCEPT around th
   which. A SUSE-owned EULA is the exception, no finding.
 - A System Notice starting with "Limitation noted", or a `[limitation]` note: a lawyer set conditions for every version
   that the report cannot check. Quote them.
-- Risk 5, a Patent / Export restricted flag, or an EULA of unknown owner.
+- Risk 5, a Patent / Export restricted flag (except the Apache-2.0 patent grant), or an EULA of unknown owner.
 - Risk 8 (Unrated), naming the license and the tier you expect from its text. Never REJECT on the number alone.
 - No declared license (unless it is an empty repository or a format without a package-wide declaration), or a
   mismatch that is only fixable metadata (including a declaration broader than reality), with the correction as the
