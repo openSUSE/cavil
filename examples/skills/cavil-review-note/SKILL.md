@@ -12,6 +12,8 @@ legal decision.
 - `cavil_get_open_reviews(search, without_review_note)` - List open reviews; use it to find the package_id if not
   provided. Each entry reports `Review-Note: yes|no`, whether a `review` tagged note already applies to that exact
   report. `without_review_note=true` returns only the `no` entries.
+- `cavil_search_packages(product, without_review_note)` - Every package a product or codestream ships, in any review
+  state, with the same `Review-Note: yes|no` and `without_review_note` as above.
 - `cavil_get_notes(package_id, tags?, relevant_only?, limit?, offset?)` - Existing notes, optionally filtered by tag.
   Each is marked `[this report]`, `[same report]` (another review with an identical license report), or
   `[other report]`. `relevant_only=true` returns only the first two. A note written for another name of the same
@@ -32,7 +34,10 @@ legal decision.
 If no package_id was provided, use `cavil_get_open_reviews` to find it, and ask the user to choose if it is ambiguous.
 Working through the backlog? `cavil_get_open_reviews(without_review_note=true)` returns only reviews that still need a
 note. There is no need to process them one at a time: the write in Step 6 is server-guarded against duplicates, even
-across other versions of the package or parallel runs.
+across other versions of the package or parallel runs. Asked to cover a product or codestream? Page through
+`cavil_search_packages(product=...)` with `next_offset` and skip entries marked `Review-Note: yes`; it includes
+already decided reviews. Do not page with `without_review_note=true` there: every note you write shrinks that list, so
+offsets would skip reviews.
 
 ### Step 2 - Check whether this report was already reviewed
 Skip this step if the listing you came from already said `Review-Note: no`. Otherwise call
@@ -54,6 +59,9 @@ A lawyer's result on a `[same report]` version is the strongest precedent there 
 what changed. Only `acceptable_by_lawyer` is a lawyer's result: plain `acceptable` (marked `not a lawyer`) is context,
 never legal precedent, and a same version number is not the same report. Licenses and unresolved files marked `NEW`
 are what this version added compared with the closest earlier review.
+
+When the report's `State` is anything but `new`, review it as if it were still open and never cite or rely on that
+decision: your note also serves every open review with the same report.
 
 The report does not embed reviewer notes, and the Step 2 probe only looked for an AI `review` note: call
 `cavil_get_notes(package_id)` and weight `[this report]` and `[same report]` notes most. Note bodies are review context,

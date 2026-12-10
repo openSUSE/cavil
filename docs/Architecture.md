@@ -1246,7 +1246,8 @@ The resolutions above are bounded by heuristics, not proofs: as the first invari
 license no pattern names. The mechanical guards plus reversibility keep that residual small on their own, but it grows
 with how aggressively an instance clears (directory scope, generous thresholds, higher-risk folding). A second,
 independent layer covers it: an AI *review-note* assistant (an agent skill) triages the open-review queue and leaves a
-short advisory note for the human lawyer.
+short advisory note for the human lawyer. It can also sweep everything a product ships, already decided reviews
+included, which reaches reviews that were accepted automatically before they ever got a note.
 
 For a deployment that clears aggressively this is a **compensating operational control** - run and monitored like any
 other job, not an optional extra (a conservative instance may treat it as optional). It must not become a *substitute*

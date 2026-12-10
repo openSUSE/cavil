@@ -323,7 +323,7 @@ sub _notes ($c, $pkg) {
   my $page = $c->notes->paginate_for_package($pkg->{name}, limit => 100, package_id => $pkg->{id},
     checksum => $pkg->{checksum});
 
-  # Limitations and pinned notes sort first, so the budget only ever drops the oldest notes
+  # Limitations, pinned notes and notes for this report sort first, so the budget only drops older other-report notes
   my ($used, @notes) = (0);
   for my $note (@{$page->{page}}) {
     last if ($used += length $note->{body}) > NOTES_BYTES && @notes;

@@ -776,14 +776,14 @@ sub old_reviews ($self, $pkg) {
 # Resolve the annotated ids first and match on those; correlating the relevance predicate with each
 # candidate row instead costs 300ms on the production docket, because the planner then re-evaluates
 # it once per (review, note) pair. IN is safe, the subquery yields a primary key.
-sub _annotated_filter ($db, $options) {
+sub _annotated_filter ($db, $options, $column = 'id') {
   return '' if ($options->{notes} // 'any') eq 'any';
 
   my $not    = $options->{notes} eq 'without'  ? 'NOT'                                  : '';
   my $tag    = $options->{notes_tag}           ? $db->dbh->quote($options->{notes_tag}) : '';
   my $lawyer = $options->{include_lawyer_only} ? ''                                     : 'AND c.lawyer_only = false';
 
-  return "AND id $not IN (SELECT p.id FROM bot_packages p
+  return "AND $column $not IN (SELECT p.id FROM bot_packages p
                             JOIN package_notes c ON c.family = p.family
                             LEFT JOIN bot_packages np ON c.package = np.id
                            WHERE "
@@ -892,16 +892,20 @@ sub paginate_product_reviews ($self, $name, $options) {
     $eula = 'AND eula = true';
   }
 
+  my $hidden = '';
+  $hidden .= ' AND obsolete = false'  if ($options->{not_obsolete}  // '') eq 'true';
+  $hidden .= ' AND embargoed = false' if ($options->{not_embargoed} // '') eq 'true';
+
   my $notes = _annotated_filter($db, $options);
 
   my $results = $db->query(
     qq{
       SELECT bot_packages.name, bot_packages.id, EXTRACT(EPOCH FROM imported) as imported_epoch,
         EXTRACT(EPOCH FROM unpacked) as unpacked_epoch, EXTRACT(EPOCH FROM indexed) as indexed_epoch, state,
-        checksum, unresolved_matches, COUNT(*) OVER() AS total
+        obsolete, checksum, unresolved_matches, COUNT(*) OVER() AS total
       FROM bot_packages
       WHERE bot_packages.id IN (SELECT package FROM bot_package_products WHERE product = ANY(?))
-        $search $attention $unresolved $patent $trademark $export_restricted $cla $eula $notes
+        $search $attention $unresolved $patent $trademark $export_restricted $cla $eula $hidden $notes
       ORDER BY bot_packages.id DESC
       LIMIT ? OFFSET ?
     }, $product_ids, $options->{limit}, $options->{offset}
@@ -1059,6 +1063,8 @@ sub paginate_review_search ($self, $name, $options) {
     $embargoed = 'AND (p.embargoed IS FALSE)';
   }
 
+  my $notes = _annotated_filter($db, $options, 'p.id');
+
   my $results = $db->query(
     qq{
       SELECT p.id AS id, name AS package, family, state, obsolete, checksum, p.result AS comment,
@@ -1068,7 +1074,7 @@ sub paginate_review_search ($self, $name, $options) {
       FROM bot_packages p LEFT JOIN bot_users u ON p.reviewing_user = u.id
       WHERE (\$1::text IS NULL OR family = COALESCE((SELECT f.family FROM bot_packages f WHERE f.name = \$1 LIMIT 1), \$5))
         AND (p.id = ANY (\$2) OR \$2 IS NULL) AND p.ephemeral = FALSE
-        $search $obsolete $embargoed
+        $search $obsolete $embargoed $notes
       ORDER BY $order
       LIMIT \$3 OFFSET \$4
     }, $name || undef, $packages, $options->{limit}, $options->{offset}, $fallback

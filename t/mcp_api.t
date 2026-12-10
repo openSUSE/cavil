@@ -628,6 +628,45 @@ subtest 'MCP' => sub {
         $db->query(q{DELETE FROM bot_requests WHERE external_link = 'obs#9191'});
       };
 
+      subtest 'Search by product' => sub {
+        my $sibling = $t->app->packages->add(
+          %common,
+          name         => 'mcp-search-clean',
+          package      => 'mcp-search-clean',
+          checkout_dir => 'abababababababababababababababab',
+          srcmd5       => 'abababababababababababababababab'
+        );
+        $db->update('bot_packages', {checksum => 'mcp-search-same', state => 'acceptable'}, {id => $sibling});
+        $db->update('bot_packages', {checksum => 'mcp-search-same'}, {id => $clean});
+        my $product = $t->app->products->find_or_create('mcp:product');
+        $t->app->products->update($product->{id}, [$clean, $sibling, $emb, $obs]);
+
+        my $text = $client->call_tool('cavil_search_packages', {product => 'mcp:product', name => 'unrelated'})
+          ->{content}[0]{text};
+        like $text, qr/2 packages found/,                               'product overrides other filters';
+        like $text, qr/product=mcp:product, without_review_note=false/, 'filters shown';
+        like $text, qr/mcp-search-clean \(Id: $sibling, State: acceptable,.*Review-Note: no\)/, 'decided review listed';
+        like $text, qr/mcp-search-clean \(Id: $clean, State: new,.*Review-Note: no\)/,          'open review listed';
+        unlike $text, qr/mcp-search-embargoed/, 'embargoed package hidden';
+        unlike $text, qr/mcp-search-obsolete/,  'obsolete package hidden';
+
+        $t->app->notes->add($sibling, 'mcp-search-clean', $usr, 'AI-assisted review recommendation: ACCEPT',
+          0, 1, ['review']);
+        $text = $client->call_tool('cavil_search_packages', {product => 'mcp:product'})->{content}[0]{text};
+        like $text, qr/mcp-search-clean \(Id: $clean,[^\n]*Review-Note: yes\)/, 'same report shares the note';
+        $text = $client->call_tool('cavil_search_packages', {product => 'mcp:product', without_review_note => true})
+          ->{content}[0]{text};
+        like $text, qr/No packages found/, 'both reports covered by one note';
+        $text = $client->call_tool('cavil_search_packages', {name => 'mcp-search-clean', without_review_note => true})
+          ->{content}[0]{text};
+        like $text, qr/No packages found/, 'name search honours without_review_note too';
+
+        $t->app->products->remove('mcp:product');
+        $db->query('DELETE FROM package_notes WHERE package = ?', $sibling);
+        $db->update('bot_packages', {checksum => undef}, {id => $clean});
+        $db->update('bot_packages', {obsolete => 1},     {id => $sibling});
+      };
+
       subtest 'Embargoed hidden from a plain name search too' => sub {
         my $result = $client->call_tool('cavil_search_packages', {name => 'mcp-search-embargoed'});
         ok !$result->{isError}, 'not an error';

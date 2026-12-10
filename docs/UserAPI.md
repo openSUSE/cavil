@@ -78,7 +78,7 @@ Authorization HTTP header:
 | Tool | Access | Purpose |
 | --- | --- | --- |
 | [`cavil_get_open_reviews`](#cavil_get_open_reviews) | Read-only | List highest-priority open reviews |
-| [`cavil_search_packages`](#cavil_search_packages) | Read-only | Search packages by name, cited id or vendored component |
+| [`cavil_search_packages`](#cavil_search_packages) | Read-only | Search packages by name, cited id, vendored component or product |
 | [`cavil_get_report`](#cavil_get_report) | Read-only | Get a package's legal report |
 | [`cavil_search_snippets`](#cavil_search_snippets) | Read-only | Search and aggregate snippets |
 | [`cavil_search_patterns`](#cavil_search_patterns) | Read-only | Precedent research over curated patterns |
@@ -112,8 +112,9 @@ to its report and listing its tags (including a `CVE` tag for updates that fix a
 
 #### cavil_search_packages
 
-Search all packages (any review state) by name, by any cited id or by a vendored component they ship. Embargoed
-packages are always excluded, obsolete ones unless searching by id.
+Search all packages (any review state) by name, by any cited id, by a vendored component they ship or by product.
+Each result reports whether a `review` tagged note already applies to its report. Embargoed packages are always
+excluded, obsolete ones unless searching by id.
 
 - **Required Roles**: `user` (read-only)
 - `name`: Package name, finds every package of its [family](Architecture.md#package-families). (string, optional)
@@ -121,6 +122,10 @@ packages are always excluded, obsolete ones unless searching by id.
   refer to, with all its links, closed ones marked. (string, optional)
 - `component`: Case-insensitive substring matched against a vendored component's name and its purl, e.g. `lodash` or
   `pkg:npm/lodash@4.17.20`. Matching components are attached to each result. (string, optional)
+- `product`: Product or codestream name, lists every package it currently ships in any review state. Takes precedence
+  over the other filters. (string, optional)
+- `without_review_note`: Only return packages no `review` tagged note applies to yet. Defaults to `false`.
+  (boolean, optional)
 - `limit`: Maximum number of packages to return. Defaults to `25`, maximum `100`. (number, optional)
 - `offset`: Number of packages to skip for pagination. Defaults to `0`. (number, optional)
 
@@ -437,6 +442,16 @@ the highest-priority reviews so you arrive at your desk with a curated reading l
 
 Each new package gets its own advisory note. Packages that already have a `review` note from a previous run are
 skipped, so you can re-issue this command every morning without the agent re-doing work.
+
+**Cover everything a product ships.** The same sweep also works for reviews that were already accepted or rejected,
+for example to get a second look at a whole product before a release:
+
+```
+/cavil-review-note write review notes for all reviews in product openSUSE:Factory that have none yet
+```
+
+Reviews with an identical license report share one note, so the agent writes one per distinct report and a re-run only
+picks up what is new. Run it after the daily backlog run, so open reviews always come first.
 
 **Re-check a package after something changed.** Maybe the package was re-indexed against a freshly added license
 pattern, or you got a smarter model since the last note was written, and you want the AI to take another look:

@@ -662,6 +662,10 @@ subtest 'Relevance: same_report flag and relevant_only filter' => sub {
     ->json_is('/notes/1/body'        => 'relevance native note')
     ->json_is('/notes/1/same_report' => true);
 
+  # For a review, its own notes sort before newer ones from other reports
+  my $page = $app->notes->paginate_for_package('perl-Mojolicious', package_id => 1, checksum => 'rep-IDENT');
+  is $page->{page}[0]{body}, 'relevance native note', 'older relevant note sorts first';
+
   # The relevant count is below the visible total now that a non-relevant note
   # exists, which is what gates the "Only relevant notes" toggle in the UI.
   my $total    = $t->tx->res->json('/total');

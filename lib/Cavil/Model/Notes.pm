@@ -177,6 +177,14 @@ sub paginate_for_package ($self, $package_name, %opts) {
   }
   _relevant_only(\@sql, \@args, \%opts) if $opts{relevant_only};
 
+  # Notes for this report sort before newer ones from other versions, or a busy family pushes them off the page
+  my $relevance = '';
+  my @order;
+  if (defined $opts{package_id}) {
+    $relevance = 'COALESCE(c.package = ? OR p.checksum = ?, false) DESC,';
+    @order     = ($opts{package_id}, $opts{checksum});
+  }
+
   # Offset pagination, so unlike list() this one can just sort pinned notes to
   # the front without breaking a cursor.
   my $sql = qq{
@@ -192,11 +200,11 @@ sub paginate_for_package ($self, $package_name, %opts) {
       JOIN bot_users u ON c.author = u.id
       LEFT JOIN bot_packages p ON c.package = p.id
      WHERE 1 = 1 } . join(' ', @sql) . qq{
-     ORDER BY c.limitation DESC, c.pinned DESC, c.id DESC
+     ORDER BY c.limitation DESC, c.pinned DESC, $relevance c.id DESC
      LIMIT ? OFFSET ?
   };
 
-  my $rows = $self->pg->db->query($sql, @args, $limit, $offset)->hashes->to_array;
+  my $rows = $self->pg->db->query($sql, @args, @order, $limit, $offset)->hashes->to_array;
   return paginate($rows, {offset => $offset});
 }
 

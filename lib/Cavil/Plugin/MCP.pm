@@ -77,15 +77,20 @@ sub register ($self, $app, $config) {
       . ' every package that bundles a vulnerable dependency; it is a case-insensitive substring matched against a'
       . ' component name and its purl, so "lodash" matches all versions and "pkg:npm/lodash@4.17.20" pins one. When'
       . ' searching by component, each result lists the matching components so you see the exact version shipped.'
-      . ' Embargoed packages are always excluded, obsolete ones unless searching by id',
+      . ' "product" lists every package a product or codestream currently ships, in any review state, and with'
+      . ' without_review_note=true only those no "review" tagged note applies to yet. Embargoed packages are always'
+      . ' excluded, obsolete ones unless searching by id',
     input_schema => {
       type       => 'object',
       properties => {
-        name      => {type => 'string',  description => 'Package name, matches its package family'},
-        id        => {type => 'string',  description => 'Any cited id or URL of a package review or request'},
-        component => {type => 'string',  description => 'Vendored component name or purl (case-insensitive substring)'},
-        limit     => {type => 'integer', minimum     => 1, maximum => 100, default => 25},
-        offset    => {type => 'integer', minimum     => 0, default => 0}
+        name      => {type => 'string', description => 'Package name, matches its package family'},
+        id        => {type => 'string', description => 'Any cited id or URL of a package review or request'},
+        component => {type => 'string', description => 'Vendored component name or purl (case-insensitive substring)'},
+        product   => {type => 'string', description => 'Product or codestream name, overrides the other filters'},
+        without_review_note =>
+          {type => 'boolean', default => \0, description => 'Only packages without a relevant "review" tagged note'},
+        limit  => {type => 'integer', minimum => 1, maximum => 100, default => 25},
+        offset => {type => 'integer', minimum => 0, default => 0}
       },
       required => []
     },
@@ -487,41 +492,53 @@ sub tool_cavil_search_packages ($tool, $args) {
   # for a cited id
   my $name      = $args->{name};
   my $component = $args->{component};
-  my $lookup    = defined $args->{id} ? $c->lookup_reviews($args->{id}, not_embargoed => 1) // [] : undef;
-  my $page      = $c->packages->paginate_review_search(
-    $name,
-    {
-      search        => '',
-      component     => $component,
-      lookup        => $lookup,
-      limit         => $limit,
-      offset        => $offset,
-      not_obsolete  => $lookup ? 'false' : 'true',
-      not_embargoed => 'true'
-    }
+  my $product   = $args->{product} // '';
+  my %common    = (
+    search        => '',
+    limit         => $limit,
+    offset        => $offset,
+    not_embargoed => 'true',
+    notes         => $args->{without_review_note} ? 'without' : 'any',
+    notes_tag     => REVIEW_TAG
   );
+  my ($page, $lookup);
+  if (length $product) {
+    my %off = map { $_ => 'false' } qw(attention unresolved_matches patent trademark export_restricted cla eula);
+    $page = $c->packages->paginate_product_reviews($product, {%common, %off, not_obsolete => 'true'});
+    $_->{package} = $_->{name} for @{$page->{page}};
+  }
+  else {
+    $lookup = defined $args->{id} ? $c->lookup_reviews($args->{id}, not_embargoed => 1) // [] : undef;
+    $page   = $c->packages->paginate_review_search($name,
+      {%common, component => $component, lookup => $lookup, not_obsolete => $lookup ? 'false' : 'true'});
+  }
   my $links = $lookup ? $c->review_links([map { $_->{id} } @{$page->{page}}]) : {};
 
   # When searching by component, attach the matching components so a caller sees the exact version shipped
   my @ids        = map { $_->{id} } @{$page->{page}};
   my $components = length($component // '') ? $c->packages->matching_components(\@ids, $component) : {};
 
+  # No include_lawyer_only: an agent must not learn that lawyer-only notes exist
+  my $notes       = $c->notes->relevant_notes($page->{page});
   my $next_offset = $page->{end} < $page->{total} ? $offset + $limit : undef;
   return $c->render_to_string(
     'mcp/packages',
-    format      => 'txt',
-    packages    => $page->{page},
-    components  => $components,
-    total       => $page->{total},
-    start       => $page->{start},
-    end         => $page->{end},
-    limit       => $limit,
-    offset      => $offset,
-    next_offset => $next_offset,
-    name        => $name,
-    id          => $args->{id},
-    links       => $links,
-    component   => $component
+    format              => 'txt',
+    packages            => $page->{page},
+    notes               => $notes,
+    product             => $product,
+    without_review_note => $args->{without_review_note} ? 1 : 0,
+    components          => $components,
+    total               => $page->{total},
+    start               => $page->{start},
+    end                 => $page->{end},
+    limit               => $limit,
+    offset              => $offset,
+    next_offset         => $next_offset,
+    name                => $name,
+    id                  => $args->{id},
+    links               => $links,
+    component           => $component
   );
 }
 
