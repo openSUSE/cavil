@@ -16,9 +16,9 @@
       </dd>
       <dt><code>issue:lawyer</code></dt>
       <dd>
-        Reviews where the AI-assisted note names an issue for <code>lawyer</code> or <code>packager</code>, or one
-        issue: <code>license-change</code>, <code>non-free</code>, <code>license-policy</code>,
-        <code>compatibility</code> or <code>pkg-fix</code>.
+        Reviews where the AI-assisted note names an issue for the <code>lawyer</code> or the <code>packager</code>, or
+        one of these issues:
+        <ReviewIssueList :issues="issues" />
       </dd>
       <template v-if="product">
         <dt><code>state:accepted</code></dt>
@@ -39,9 +39,12 @@
 </template>
 
 <script>
+import ReviewIssueList from './ReviewIssueList.vue';
+
 export default {
   name: 'ReviewFilterHelp',
-  props: {product: {type: Boolean, default: false}}
+  components: {ReviewIssueList},
+  props: {issues: {type: Array, required: true}, product: {type: Boolean, default: false}}
 };
 </script>
 

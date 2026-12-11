@@ -61,11 +61,7 @@
             The issues named by the AI review notes that need a closer look or recommend rejecting. A note can name
             several issues, so a package can be counted in more than one row.
           </p>
-          <p>
-            Lawyers resolve license changes, non-free licenses, other licenses that need a ruling, and license
-            compatibility. Packagers resolve packaging fixes, a wrong or incomplete declared license or a missing
-            license text.
-          </p>
+          <ReviewIssueList :issues="summary.issues" />
         </template>
         <table v-if="hasIssues" class="product-ai-table">
           <thead>
@@ -95,6 +91,7 @@
 <script>
 import CavilNoticePanel from './CavilNoticePanel.vue';
 import LegalLoading from './LegalLoading.vue';
+import ReviewIssueList from './ReviewIssueList.vue';
 import {issueLabel} from '../helpers/links.js';
 
 const VERDICTS = {
@@ -106,7 +103,7 @@ const VERDICTS = {
 
 export default {
   name: 'ProductAiSummary',
-  components: {CavilNoticePanel, LegalLoading},
+  components: {CavilNoticePanel, LegalLoading, ReviewIssueList},
   props: {summary: {type: Object, default: null}},
   emits: ['filter'],
   created() {

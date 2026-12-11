@@ -9,7 +9,10 @@ use lib "$FindBin::Bin/lib";
 use Test::More;
 use Test::Mojo;
 use Cavil::Test;
-use Mojo::JSON qw(true false);
+use Mojo::JSON          qw(true false);
+use Cavil::Model::Notes qw(REVIEW_ISSUES);
+
+my %desc = map { $_->[0] => $_->[3] } @{REVIEW_ISSUES()};
 
 plan skip_all => 'set TEST_ONLINE to enable this test' unless $ENV{TEST_ONLINE};
 
@@ -1127,14 +1130,15 @@ subtest 'AI recommendation in the report metadata' => sub {
     ->json_is('/ai_recommendation/author_login' => 'manager_user')
     ->json_is('/ai_recommendation/bot'          => 0, 'a person')
     ->json_is(
-    '/ai_recommendation/issue' => {name => 'non-free', label => 'non-free', owner => 'lawyer'},
+    '/ai_recommendation/issue' =>
+      {name => 'non-free', label => 'non-free', owner => 'lawyer', description => $desc{'non-free'}},
     'the most severe issue leads'
     )
     ->json_is(
     '/ai_recommendation/issues' => [
-      {name => 'non-free',      label => 'non-free',      owner => 'lawyer'},
-      {name => 'compatibility', label => 'compatibility', owner => 'lawyer'},
-      {name => 'pkg-fix',       label => 'packaging fix', owner => 'packager'}
+      {name => 'non-free',      label => 'non-free',      owner => 'lawyer',   description => $desc{'non-free'}},
+      {name => 'compatibility', label => 'compatibility', owner => 'lawyer',   description => $desc{'compatibility'}},
+      {name => 'pkg-fix',       label => 'packaging fix', owner => 'packager', description => $desc{'pkg-fix'}}
     ],
     'every issue in severity order, unknown names never'
     );

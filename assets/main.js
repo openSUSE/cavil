@@ -144,7 +144,8 @@ window.cavil = {
   },
 
   setupOpenReviews() {
-    mount(OpenReviews, '#open-reviews');
+    const el = document.querySelector('#open-reviews');
+    mount(OpenReviews, el, {reviewIssues: parseJsonData(el, 'reviewIssues', [])});
   },
 
   setupPackageSearch() {
@@ -166,7 +167,8 @@ window.cavil = {
       isCodestream: el.dataset.codestream === '1',
       annotation: el.dataset.annotation ?? '',
       priority: el.dataset.priority ?? '',
-      members: parseJsonData(el, 'members', [])
+      members: parseJsonData(el, 'members', []),
+      reviewIssues: parseJsonData(el, 'reviewIssues', [])
     });
   },
 

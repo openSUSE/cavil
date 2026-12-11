@@ -9,6 +9,9 @@ use lib "$FindBin::Bin/lib";
 use Test::More;
 use Test::Mojo;
 use Cavil::Test;
+use Cavil::Model::Notes qw(REVIEW_ISSUES);
+
+my %desc = map { $_->[0] => $_->[3] } @{REVIEW_ISSUES()};
 
 plan skip_all => 'set TEST_ONLINE to enable this test' unless $ENV{TEST_ONLINE};
 
@@ -179,7 +182,14 @@ subtest 'product reviews AI filters and summary' => sub {
     },
     'every issue of a note counts';
   is_deeply $summary->{issues}[0],
-    {name => 'license-change', label => 'license change', owner => 'lawyer', 'needs-human-review' => 0, reject => 1},
+    {
+    name                 => 'license-change',
+    label                => 'license change',
+    owner                => 'lawyer',
+    description          => $desc{'license-change'},
+    'needs-human-review' => 0,
+    reject               => 1
+    },
     'issues carry label and owner';
 
   my $stream = $products->find_or_create('just:a:test:Update')->{id};

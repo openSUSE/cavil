@@ -15,6 +15,9 @@ use Mojo::File  qw(path tempdir);
 use Mojo::JSON  qw(false true);
 use Mojo::Server::Daemon;
 use Mojolicious;
+use Cavil::Model::Notes qw(REVIEW_ISSUES);
+
+my %desc = map { $_->[0] => $_->[3] } @{REVIEW_ISSUES()};
 
 plan skip_all => 'set TEST_ONLINE to enable this test' unless $ENV{TEST_ONLINE};
 
@@ -845,8 +848,10 @@ subtest 'Pagination' => sub {
     my $rec = $notes->add($open->{id}, $open->{name}, $lawyer_id, "- Wrong License tag\n",
       0, 1, ['review', 'verdict:needs-human-review', 'issue:pkg-fix']);
     $t->get_ok('/pagination/reviews/open?annotated=true')
-      ->json_is('/page/0/ai_issue'   => {name => 'pkg-fix', label => 'packaging fix', owner => 'packager'})
-      ->json_is('/page/0/ai_issues'  => [{name => 'pkg-fix', label => 'packaging fix', owner => 'packager'}])
+      ->json_is('/page/0/ai_issue' =>
+        {name => 'pkg-fix', label => 'packaging fix', owner => 'packager', description => $desc{'pkg-fix'}})
+      ->json_is('/page/0/ai_issues' =>
+        [{name => 'pkg-fix', label => 'packaging fix', owner => 'packager', description => $desc{'pkg-fix'}}])
       ->json_is('/page/0/ai_verdict' => 'needs-human-review');
 
     my $product = $t->app->products->find_or_create('api:summary')->{id};
@@ -865,7 +870,8 @@ subtest 'Pagination' => sub {
     $t->get_ok("/pagination/search/$open->{name}")->status_is(200);
     my ($decided) = grep { $_->{id} == $open->{id} } @{$t->tx->res->json('/page')};
     ok $decided, 'decided review listed';
-    is_deeply $decided->{ai_issue}, {name => 'pkg-fix', label => 'packaging fix', owner => 'packager'},
+    is_deeply $decided->{ai_issue},
+      {name => 'pkg-fix', label => 'packaging fix', owner => 'packager', description => $desc{'pkg-fix'}},
       'decided reviews keep their issue';
     $db->update('bot_packages', {state => 'new'}, {id => $open->{id}});
 

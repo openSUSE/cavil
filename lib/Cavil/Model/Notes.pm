@@ -379,10 +379,11 @@ sub validate_note_tags ($tags, $ai_assisted = 0) {
   return (\@tags, undef);
 }
 
-# Issue names to display objects, worst first
-sub review_issues ($names) {
-  my %want = map { $_ => 1 } @$names;
-  return [map { {name => $_->[0], label => $_->[1], owner => $_->[2]} } grep { $want{$_->[0]} } @{REVIEW_ISSUES()}];
+# Issue names (all without) to display objects, worst first
+sub review_issues ($names = undef) {
+  my %want = map { $_ => 1 } @{$names // [map { $_->[0] } @{REVIEW_ISSUES()}]};
+  return [map { {name => $_->[0], label => $_->[1], owner => $_->[2], description => $_->[3]} }
+    grep { $want{$_->[0]} } @{REVIEW_ISSUES()}];
 }
 
 # Issue names an owner (or the name itself) stands for in the issue filters

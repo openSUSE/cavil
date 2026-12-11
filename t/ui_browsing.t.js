@@ -352,7 +352,17 @@ t.test('Cavil UI - admin browsing', skipUnlessOnline, async t => {
       await page.waitForSelector('.help-modal.show');
       const help = await page.innerText('.help-modal.show');
       t.match(help, /verdict:reject/, 'help lists the verdict token');
-      t.match(help, /license-change, non-free, license-policy, compatibility or pkg-fix/, 'and every issue');
+      t.equal(await page.locator('.help-modal.show [data-issue-help]').count(), 5, 'and every issue');
+      t.match(
+        await page.innerText('.help-modal.show [data-issue-help="non-free"]'),
+        /non-free[\s\S]*Proprietary, non-commercial or source-available terms/,
+        'with what it means'
+      );
+      t.equal(
+        await page.locator('.help-modal.show [data-issue-help="pkg-fix"] .cavil-issue-label.is-packager').count(),
+        1,
+        'and who resolves it'
+      );
       t.notMatch(help, /state:accepted/, 'state is for product pages only');
       await page.locator('.help-modal.show .btn-close').click();
       await page.waitForSelector('.help-modal.show', {state: 'detached'});

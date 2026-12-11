@@ -7,6 +7,7 @@
   data-annotation="<%= $annotation %>"
   data-priority="<%= $priority %>"
   data-members="<%= $members %>"
+  data-review-issues="<%= Mojo::JSON::to_json(Cavil::Model::Notes::review_issues()) %>"
 ></div>
 
 % content_for 'ready_function' => begin

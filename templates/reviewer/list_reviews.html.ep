@@ -5,7 +5,7 @@
   <div class="alert alert-info"><%= $msg %></div>
 % }
 
-<div id="open-reviews"></div>
+<div id="open-reviews" data-review-issues="<%= Mojo::JSON::to_json(Cavil::Model::Notes::review_issues()) %>"></div>
 
 % content_for 'ready_function' => begin
   cavil.setupOpenReviews();

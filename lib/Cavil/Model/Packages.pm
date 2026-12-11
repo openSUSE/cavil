@@ -5,7 +5,7 @@ package Cavil::Model::Packages;
 use Mojo::Base -base, -signatures;
 
 use Cavil::Model::AuditLog qw(audit_event);
-use Cavil::Model::Notes    qw(REVIEW_ISSUES REVIEW_VERDICTS recommendation_sql relevance_predicate review_issue_names);
+use Cavil::Model::Notes    qw(REVIEW_VERDICTS recommendation_sql relevance_predicate review_issue_names review_issues);
 use Cavil::Model::Settings;
 use Cavil::Util qw(checkout_path external_link_data file_glob incoming_priority lookup_tokens md5_file paginate),
   qw(family_of package_family parse_list_filter parse_lookup FAMILY_OF),
@@ -881,9 +881,7 @@ sub product_ai_summary ($self, $name, %opts) {
   my $ids      = _product_ids($db, $name);
   my %verdicts = map { $_ => {verdict => $_, new => 0, accepted => 0, rejected => 0, total => 0} } @{REVIEW_VERDICTS()},
     'none';
-  my %issues
-    = map { $_->[0] => {name => $_->[0], label => $_->[1], owner => $_->[2], 'needs-human-review' => 0, reject => 0} }
-    @{REVIEW_ISSUES()};
+  my %issues = map { $_->{name} => {%$_, 'needs-human-review' => 0, reject => 0} } @{review_issues()};
 
   my $rows = [];
   if (@$ids) {
@@ -911,7 +909,7 @@ sub product_ai_summary ($self, $name, %opts) {
   return {
     packages => scalar @$rows,
     verdicts => [@verdicts{@{REVIEW_VERDICTS()}, 'none'}],
-    issues   => [@issues{map { $_->[0] } @{REVIEW_ISSUES()}}]
+    issues   => [@issues{map { $_->{name} } @{review_issues()}}]
   };
 }
 

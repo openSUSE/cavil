@@ -16,7 +16,7 @@
     @goto-page="gotoPage"
     @update:filter="filter = $event"
   >
-    <template #filter-help><ReviewFilterHelp /></template>
+    <template #filter-help><ReviewFilterHelp :issues="reviewIssues" /></template>
 
     <template #controls>
       <button

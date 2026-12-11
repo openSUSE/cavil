@@ -92,7 +92,7 @@
       <ProductAiSummary v-if="activeTab === 'insights'" :summary="summary" @filter="showFiltered" />
     </template>
 
-    <template #filter-help><ReviewFilterHelp product /></template>
+    <template #filter-help><ReviewFilterHelp :issues="reviewIssues" product /></template>
 
     <template #controls>
       <button
