@@ -360,6 +360,12 @@ running one is as simple as typing a short command at the agent prompt.
   carries the evidence the skill would have fetched, for any AI you can upload a file to. It brings no review method
   of its own; the skill's `SKILL.md` makes a good starting point for your own prompt.
 
+- **[cavil-review-note-batch](../examples/skills/cavil-review-note-batch/)** - runs cavil-review-note over many reviews
+  at once: every open review, or every package of a product (`/cavil-review-note-batch product <name>`), optionally
+  with extra tags such as `model:<name>`. Each review runs in its own subagent, so quality does not drop as the batch
+  grows, and you get back a one-line result per package. It needs an agent that supports subagents and stops if yours
+  does not.
+
 - **[cavil-review](../examples/skills/cavil-review/)** - walks you through a full review of one package end to end, and
   (only if you confirm) actually accepts or rejects it. Use this when you're sitting at your desk working on a single
   package interactively, not for unattended backlog runs.

@@ -32,12 +32,9 @@ legal decision.
 
 ### Step 1 - Identify the package
 If no package_id was provided, use `cavil_get_open_reviews` to find it, and ask the user to choose if it is ambiguous.
-Working through the backlog? `cavil_get_open_reviews(without_review_note=true)` returns only reviews that still need a
-note. There is no need to process them one at a time: the write in Step 6 is server-guarded against duplicates, even
-across other versions of the package or parallel runs. Asked to cover a product or codestream? Page through
-`cavil_search_packages(product=...)` with `next_offset` and skip entries marked `Review-Note: yes`; it includes
-already decided reviews. Do not page with `without_review_note=true` there: every note you write shrinks that list, so
-offsets would skip reviews.
+Asked to cover many reviews (`cavil_get_open_reviews(without_review_note=true)`, or
+`cavil_search_packages(product=...)` skipping `Review-Note: yes`)? Collect every package id with `next_offset` before
+writing any note, because each note you write shrinks those listings and offsets would skip reviews.
 
 ### Step 2 - Check whether this report was already reviewed
 Skip this step if the listing you came from already said `Review-Note: no`. Otherwise call
@@ -374,8 +371,10 @@ beyond the standard checks" is a valid and common outcome; do not manufacture is
 ### Step 5 - Choose a recommendation
 ACCEPT means: the declaration is consistent with the report, the licenses are acceptable, their text obligations are
 checked and met, unresolved matches are low-risk or non-license text, and any pair that met the compatibility check was
-opened and found separate. An empty repository (see the declared-license check) and a recipe or project repository with
-only configuration (see "Packages that are not RPMs") are ACCEPT.
+opened and found separate. Risk 6 or 7 does not prevent ACCEPT when you showed that no file under those terms ships,
+with the reason for each (`not installed: gnulib doc template`, `not built: --with-system-zlib`). An empty repository
+(see the declared-license check) and a recipe or project repository with only configuration (see "Packages that are not
+RPMs") are ACCEPT.
 
 **REJECT** if any of these applies:
 - A license change to non-open-source terms. It is the headline of the note.
@@ -392,8 +391,8 @@ Every REJECT finding must quote at least one line verbatim, with its file path, 
 shows the terms exist. A finding you cannot quote that way is NEEDS HUMAN REVIEW, never REJECT.
 
 Otherwise **NEEDS HUMAN REVIEW** if any of these applies (never ACCEPT around them):
-- Risk 6 or 7 only in license catalog, attribution or build files, or not shipped, or you could not establish that it ships; say
-  which. A SUSE-owned EULA is the exception, no finding.
+- Risk 6 or 7 where you could not establish that its files do not ship; say what is open. A SUSE-owned EULA is no
+  finding.
 - A System Notice starting with "Limitation noted", or a `[limitation]` note: a lawyer set conditions for every version
   that the report cannot check. Quote them.
 - Risk 5, or an EULA of unknown owner.
