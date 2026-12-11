@@ -145,7 +145,9 @@ combines its dependencies. Work it out from the files, never from where code sit
 1. **Is it built?** The spec (listed under `## Package Declarations`) decides: `%prep` deletes, `%build` builds (a
    configure flag such as `--with-system-zlib`, `cargo build -p <member>`, a `--features` list), `%install`/`%files`
    ship, and `Provides: bundled(...)` names third-party libraries compiled in. Manifests and lockfiles name the exact
-   versions used; another version of the same component lying beside it is a download leftover.
+   versions used; another version of the same component lying beside it is a download leftover. `SourceN` scripts
+   (`prepare.sh`) and `_service` files show how the sources were made: code they strip is not in the package, and
+   `cavil_list_files` shows what is.
 2. **Is it combined into what ships?** Statically linked, compiled in or inlined into a bundle means one work with the
    program, and the component's license applies to the binary package like the package's own. Installed as its own
    files means separate but still shipped. A system library from `BuildRequires` is a different package, not this one.
@@ -385,8 +387,9 @@ only configuration (see "Packages that are not RPMs") are ACCEPT.
 - An additional risk (Step 4, "Anything else legally material") that clearly blocks.
 
 Every REJECT finding must quote at least one line verbatim, with its file path, from a file you opened with
-`cavil_get_file` in this review (e.g. `` `src/eula.h`: "may not be redistributed" ``). A finding you cannot quote that way
-is NEEDS HUMAN REVIEW, never REJECT.
+`cavil_get_file` in this review: the shipped file under the problem terms (its own header) or the package's top-level
+`LICENSE` (e.g. `` `src/eula.h`: "may not be redistributed" ``). A license text in a catalog such as `LICENSES/` only
+shows the terms exist. A finding you cannot quote that way is NEEDS HUMAN REVIEW, never REJECT.
 
 Otherwise **NEEDS HUMAN REVIEW** if any of these applies (never ACCEPT around them):
 - Risk 6 or 7 only in license catalog, attribution or build files, or not shipped, or you could not establish that it ships; say
