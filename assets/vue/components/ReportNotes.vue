@@ -139,7 +139,7 @@
               </span>
               <span
                 v-if="verdictOf(c)"
-                :class="`report-note-badge verdict-badge is-${verdictOf(c)}`"
+                class="report-note-badge verdict-badge"
                 title="Review verdict"
                 :data-note-verdict="verdictOf(c)"
                 >{{ verdictOf(c).replaceAll('-', ' ') }}</span
@@ -148,9 +148,10 @@
                 v-for="issue in c.issues || []"
                 :key="issue.name"
                 class="report-note-badge issue-badge"
+                :title="`${issue.owner === 'lawyer' ? 'Lawyer' : 'Packager'} to resolve: ${issue.description}`"
                 :data-note-issue="issue.name"
-                v-html="issueLabel(issue)"
-              ></span>
+                >{{ issue.label }}</span
+              >
               <span
                 v-for="t in visibleTags(c)"
                 :key="t"
@@ -264,7 +265,6 @@ import MarkdownComposer from './MarkdownComposer.vue';
 import SegmentedControl from './SegmentedControl.vue';
 import TagInput from './TagInput.vue';
 import dayjs from '../helpers/dayjs.js';
-import {issueLabel} from '../helpers/links.js';
 import UserAgent from '@mojojs/user-agent';
 
 const TAG_LIMIT = 3;
@@ -397,7 +397,6 @@ export default {
     }
   },
   methods: {
-    issueLabel,
     verdictOf(c) {
       return (c.tags ?? []).find(t => t.startsWith('verdict:'))?.slice(8);
     },
@@ -925,28 +924,20 @@ export default {
   gap: 6px;
   margin-left: auto;
 }
-.report-note-badge.verdict-badge {
-  background: var(--cavil-canvas);
-  border-color: currentColor;
-  text-transform: none;
-}
-.verdict-badge.is-accept {
-  color: var(--cavil-success);
-}
-.verdict-badge.is-needs-human-review {
-  color: var(--cavil-attention-deep);
-}
-.verdict-badge.is-reject {
-  color: var(--cavil-danger);
-}
+.report-note-badges .report-note-tag,
+.report-note-badge.verdict-badge,
 .report-note-badge.issue-badge {
-  background: var(--cavil-neutral-bg);
-  border-color: rgba(var(--cavil-neutral-alt-rgb), 0.25);
-  color: var(--cavil-fg-muted-strong);
+  background: none;
+  border: 1px solid var(--cavil-border);
+  color: var(--cavil-fg-muted);
+  font-weight: 400;
   text-transform: none;
 }
 .report-note-tags-more {
   cursor: pointer;
+}
+.report-note-tags-more:hover {
+  color: var(--cavil-accent);
 }
 .report-note-badge.lawyer-only-badge {
   background: var(--cavil-attention-bg);

@@ -563,7 +563,11 @@ t.test('Cavil UI - notes', skipUnlessOnline, async t => {
         'non-free',
         'issue chip with its label'
       );
-      t.equal(await editTarget.locator('[data-note-issue="non-free"] .fa-scale-balanced').count(), 1, 'owner glyph');
+      t.match(
+        await editTarget.locator('[data-note-issue="non-free"]').getAttribute('title'),
+        /^Lawyer to resolve: Proprietary/,
+        'who resolves it and what it means on hover'
+      );
       t.equal(await editTarget.locator('[data-note-tag]').count(), 3, 'three free tags shown');
       const more = editTarget.locator('[data-note-tags-more]');
       t.equal((await more.innerText()).trim(), '+2', 'the rest behind +N');
