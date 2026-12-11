@@ -9,7 +9,7 @@ use Cavil::Checkout;
 use Cavil::Util
   qw(checkout_path decode_name file_glob in_package_tree name_spellings pattern_matches pattern_contains_redundant_skip read_lines),
   qw(validate_tags @LICENSE_FLAGS);
-use Cavil::Model::Notes qw(NOTE_BODY_MAX_LENGTH REVIEW_TAG);
+use Cavil::Model::Notes qw(NOTE_BODY_MAX_LENGTH REVIEW_ISSUES REVIEW_TAG REVIEW_VERDICTS validate_note_tags);
 use Cavil::Role         qw(capabilities_for);
 use List::Util          qw(max);
 
@@ -147,15 +147,29 @@ sub register ($self, $app, $config) {
   );
   $mcp->tool(
     name        => 'cavil_create_note',
-    description => 'Create a public AI-assisted note for a specific package. Pass skip_if_existing_tag to make '
-      . 'the call idempotent: if a note carrying that tag already applies to this report (it was written on this '
+    description => 'Create a public AI-assisted note for a specific package. A review recommendation passes '
+      . 'verdict, plus every issue that applies unless the verdict is accept; Cavil shows them on the report and '
+      . 'counts them in its statistics, the body is for the human reader. Pass skip_if_existing_tag to make the '
+      . 'call idempotent: if a note carrying that tag already applies to this report (it was written on this '
       . 'report, or on another review with an identical license report), no note is created and the existing one '
       . 'is reported instead.',
     input_schema => {
       type       => 'object',
       properties => {
-        package_id           => {type => 'integer', minimum => 1},
-        body                 => {type => 'string'},
+        package_id => {type => 'integer', minimum => 1},
+        body       => {type => 'string'},
+        verdict    => {
+          type        => 'string',
+          enum        => REVIEW_VERDICTS,
+          description => 'The review recommendation, adds the "review" tag: accept (no open issues), '
+            . 'needs-human-review (a lawyer or packager has to look first), reject (a blocking finding)'
+        },
+        issues => {
+          type        => 'array',
+          items       => {type => 'string', enum => [map { $_->[0] } @{REVIEW_ISSUES()}]},
+          default     => [],
+          description => 'Every open issue that applies: ' . join('; ', map {"$_->[0] = $_->[3]"} @{REVIEW_ISSUES()})
+        },
         tags                 => {type => 'array', items => {type => 'string'}, default => []},
         skip_if_existing_tag => {type => 'string'}
       },
@@ -464,6 +478,7 @@ sub tool_cavil_get_open_reviews ($tool, $args) {
 
   # No include_lawyer_only: an agent must not learn that lawyer-only notes exist
   my $notes       = $c->notes->relevant_notes($reviews->{page});
+  my $recs        = $c->notes->ai_recommendations([map { $_->{id} } @{$reviews->{page}}]);
   my $products    = $c->products->annotations([map { $_->{external_link} } @{$reviews->{page}}]);
   my $next_offset = $reviews->{end} < $reviews->{total} ? $offset + $limit : undef;
   return $c->render_to_string(
@@ -471,6 +486,7 @@ sub tool_cavil_get_open_reviews ($tool, $args) {
     format              => 'txt',
     reviews             => $reviews->{page},
     notes               => $notes,
+    recs                => $recs,
     products            => $products,
     total               => $reviews->{total},
     start               => $reviews->{start},
@@ -521,13 +537,20 @@ sub tool_cavil_search_packages ($tool, $args) {
   my $components = length($component // '') ? $c->packages->matching_components(\@ids, $component) : {};
 
   # No include_lawyer_only: an agent must not learn that lawyer-only notes exist
-  my $notes       = $c->notes->relevant_notes($page->{page});
+  my $notes = $c->notes->relevant_notes($page->{page});
+  my $recs  = $c->notes->ai_recommendations(\@ids);
+  my $summary
+    = length $product
+    && !$offset
+    && $page->{total} ? $c->packages->product_ai_summary($product, not_embargoed => 1, not_obsolete => 1) : undef;
   my $next_offset = $page->{end} < $page->{total} ? $offset + $limit : undef;
   return $c->render_to_string(
     'mcp/packages',
     format              => 'txt',
     packages            => $page->{page},
     notes               => $notes,
+    recs                => $recs,
+    summary             => $summary,
     product             => $product,
     without_review_note => $args->{without_review_note} ? 1 : 0,
     components          => $components,
@@ -737,7 +760,11 @@ sub tool_cavil_create_note ($tool, $args) {
   return $tool->text_result('Note body is required', 1) unless defined $body && length $body;
   return $tool->text_result('Note body is too long', 1) if length($body) > NOTE_BODY_MAX_LENGTH;
 
-  my ($tags, $tag_error) = validate_tags($args->{tags});
+  my @spec = defined $args->{verdict} ? (REVIEW_TAG, "verdict:$args->{verdict}") : ();
+  push @spec, map {"issue:$_"} ref $args->{issues} eq 'ARRAY' ? @{$args->{issues}} : ();
+  my $raw = $args->{tags} // [];
+  $raw = [@$raw, @spec] if ref $raw eq 'ARRAY';
+  my ($tags, $tag_error) = validate_note_tags($raw, 1);
   return $tool->text_result($tag_error, 1) if $tag_error;
 
   # Server-enforced idempotency guard: if a note carrying skip_if_existing_tag

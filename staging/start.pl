@@ -217,8 +217,6 @@ unless ($clean) {
   my $notes = $app->notes;
   $notes->add($mojo_id,  'perl-Mojolicious', $user_id, "Just a note $_", 0) for 1 .. 25;
   $notes->add($mojo3_id, 'perl-Mojolicious', $user_id, 'Another test',   0);
-  $notes->add($mojo_id, 'perl-Mojolicious', $user_id, 'Recommend accepting, Artistic-2.0 throughout.', 0, 1,
-    ['review']);
 
   # "ceph-image" example data
   $pkg_id = $pkgs->add(
@@ -437,11 +435,33 @@ EULA
   $pkgs->update($compat_lab);
   $pkgs->unpack($pkg_id);
 
-  # Issue labels on open reviews, one for each side that has to act
+  # AI review recommendations, one per kind of Insights cell on the openSUSE:Factory product: clean and still open,
+  # clean and decided, each side that has to act, a multi-issue reject on an accepted package, a license change with
+  # enough free tags to overflow the note card, and PackageHub without an AI review. Leap only has packages without
+  # one, to show the empty state.
+  my %pid = map { $_->{name} => $_->{id} }
+    @{$app->pg->db->query(q{SELECT id, name FROM bot_packages WHERE name != 'perl-Mojolicious'})->hashes->to_array};
   my $agent_id = $app->users->find_or_create(login => 'review-bot', roles => ['user', 'agent'])->{id};
-  $notes->add($ceph->{id}, 'ceph-image', $agent_id, <<'EOF', 0, 1, ['review', 'issue:pkg-fix']);
-AI-assisted review recommendation: NEEDS HUMAN REVIEW
+  my @recs     = (
+    [$mojo_id, 'perl-Mojolicious', ['verdict:accept'], <<'EOF'],
+Issues for legal reviewer:
+- Declared license (`Artistic-2.0`) matches, every licensed file is the package's own Artistic-2.0 code.
+- License-text obligations met: the Artistic-2.0 text is in `LICENSE` and shipped with `%license`.
 
+**Suggested next step:** Human reviewer can confirm the report and accept.
+
+**Confidence:** High - read the spec and `LICENSE`.
+EOF
+    [$pid{libfsverity0}, 'libfsverity0', ['verdict:accept'], <<'EOF'],
+Issues for legal reviewer:
+- Declared license (`MIT`) matches the shipped library code.
+- License-text obligations met: the MIT text is in `LICENSE`.
+
+**Suggested next step:** Human reviewer can confirm the report and accept.
+
+**Confidence:** High - read the spec and `LICENSE`.
+EOF
+    [$ceph->{id}, 'ceph-image', ['verdict:needs-human-review', 'issue:pkg-fix'], <<'EOF'],
 Issues for legal reviewer:
 - Declared license (`LGPL-2.1-or-later`) vs found: mismatch, the image also ships `GPL-2.0-only` tools.
 
@@ -449,10 +469,7 @@ Issues for legal reviewer:
 
 **Confidence:** High - read the Dockerfile and the license files.
 EOF
-  $notes->add($compat_lab->{id}, 'cavil-compatibility-lab', $agent_id,
-    <<'EOF', 0, 1, ['review', 'issue:compatibility']);
-AI-assisted review recommendation: NEEDS HUMAN REVIEW
-
+    [$compat_lab->{id}, 'cavil-compatibility-lab', ['verdict:needs-human-review', 'issue:compatibility'], <<'EOF'],
 Issues for legal reviewer:
 - Flagged combination `GPL-2.0-only` + `Apache-2.0` [mutual] in the same source directory, not shown to be separate.
 
@@ -460,22 +477,45 @@ Issues for legal reviewer:
 
 **Confidence:** Medium - 2 of 12 flagged pairs opened.
 EOF
+    [$pid{'harbor-helm'}, 'harbor-helm', ['verdict:reject', 'issue:non-free', 'issue:pkg-fix'], <<'EOF'],
+Issues for legal reviewer:
+- Declared license (`Apache-2.0`) vs found: mismatch - `vendor/sdk/EULA.txt` is a proprietary vendor EULA (risk 7). The declared license must be `Apache-2.0 AND LicenseRef-SUSE-NonFree`.
+- License-text obligations: not assessed further, the EULA blocks distribution.
+
+**Suggested next step:** Reject: proprietary code. Only a lawyer can approve it under a vendor agreement.
+
+**Confidence:** High - read `vendor/sdk/EULA.txt`.
+EOF
+    [
+      $pid{'go1.16-devel-container'}, 'go1.16-devel-container',
+      ['verdict:reject', 'issue:license-change', 'model:example-flash', 'batch:factory', 'second-opinion'], <<'EOF'
+Issues for legal reviewer:
+- LICENSE CHANGE: `LICENSE` moved from BSD-3-Clause to a custom "Example License" that forbids commercial use.
+- Declared license (`BSD-3-Clause`) vs found: mismatch - the actual terms are non-free.
+
+**Suggested next step:** Do not ship. Confirm the relicense with upstream.
+
+**Confidence:** Medium - read `LICENSE` and `LICENSE_HISTORY`.
+EOF
+    ]
+  );
+  $notes->add($_->[0], $_->[1], $agent_id, $_->[3], 0, 1, ['review', @{$_->[2]}]) for @recs;
+  $app->pg->db->update('bot_packages', {state => 'acceptable', result => 'Reviewed ok'}, {id => $_})
+    for $pid{libfsverity0}, $pid{'harbor-helm'};
 
   # Update products
   my $products   = $app->products;
   my $factory_id = $products->find_or_create('openSUSE:Factory')->{id};
   my $leap_id    = $products->find_or_create('openSUSE:Leap:15.0')->{id};
-  $products->update($factory_id, [$mojo_id]);
-  $products->update($leap_id,    [$mojo_id]);
+  $products->update($factory_id,
+    [$mojo_id, @pid{qw(libfsverity0 harbor-helm go1.16-devel-container PackageHub)}, $ceph->{id}, $compat_lab->{id}]);
+  $products->update($leap_id, [$pid{PackageHub}]);
 
   # Example codestreams for the product annotation/grouping feature. The names are real-world OBS/Gitea
   # project paths in different pipeline stages (GA vs :Update, an :Update Tools stream, a Gitea src path).
   # Several are annotated to one human deliverable ("Multi-Linux Manager") to demonstrate how many cryptic
   # codestreams collapse into a single row; "Devel:Orchid:RPMs" shows a name unrelated to its product; and
   # "soo:PackageHub:Leap:16.0" is left unannotated to show the raw-name fallback still works.
-  my %pid = map { $_->{name} => $_->{id} }
-    @{$app->pg->db->query(q{SELECT id, name FROM bot_packages WHERE name != 'perl-Mojolicious'})->hashes->to_array};
-
   my %codestreams = (
     'SUSE:SLE-15-SP7:Update:Products:MultiLinuxManager51:Update' => [$mojo_id,  $pid{'ceph-image'}],
     'SUSE:SLE-15-SP7:Update:Products:MultiLinuxManager51'        => [$mojo3_id, $pid{'go1.16-devel-container'}],

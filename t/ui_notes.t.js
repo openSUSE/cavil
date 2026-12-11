@@ -531,6 +531,46 @@ t.test('Cavil UI - notes', skipUnlessOnline, async t => {
       const tagValues = await updatedTags.evaluateAll(els => els.map(el => el.getAttribute('data-note-tag')).sort());
       t.same(tagValues, ['review', 'triage'], 'edit-flow adds a tag without losing the existing one');
 
+      // Reserved tags are checked by the server and render as meaning: a verdict badge, issue chips, and the
+      // free tags behind a +N overflow
+      const addTags = async tags => {
+        for (const tag of tags) {
+          await editTags.locator('[data-note-tag-input]').fill(tag);
+          await editTags.locator('[data-note-tag-input]').press('Enter');
+          await editTags.locator(`[data-note-tag-chip="${tag}"]`).waitFor();
+        }
+      };
+      const save = () =>
+        Promise.all([
+          page.waitForResponse(
+            resp => new RegExp(`/reviews/notes/${id}$`).test(resp.url()) && resp.request().method() === 'PATCH'
+          ),
+          page.locator(`[data-composer-save="edit-${id}"]`).click()
+        ]);
+      await editTarget.locator('[data-note-edit]').click();
+      await addTags(['verdict:maybe']);
+      const [badResp] = await save();
+      t.equal(badResp.status(), 400, 'unknown verdict rejected');
+      t.match(await page.innerText('.markdown-composer-error'), /Unknown verdict "maybe", allowed: accept/);
+      await editTags.locator('[data-note-tag-remove="verdict:maybe"]').click();
+      await addTags(['verdict:reject', 'issue:non-free', 'tag-a', 'tag-b', 'tag-c']);
+      const [goodResp] = await save();
+      t.equal(goodResp.status(), 200);
+      await page.waitForSelector(`[data-note-edit-pane]`, {state: 'detached'});
+      t.equal((await editTarget.locator('[data-note-verdict="reject"]').innerText()).trim(), 'reject', 'verdict badge');
+      t.equal(
+        (await editTarget.locator('[data-note-issue="non-free"]').innerText()).trim(),
+        'non-free',
+        'issue chip with its label'
+      );
+      t.equal(await editTarget.locator('[data-note-issue="non-free"] .fa-scale-balanced').count(), 1, 'owner glyph');
+      t.equal(await editTarget.locator('[data-note-tag]').count(), 3, 'three free tags shown');
+      const more = editTarget.locator('[data-note-tags-more]');
+      t.equal((await more.innerText()).trim(), '+2', 'the rest behind +N');
+      await more.click();
+      t.equal(await editTarget.locator('[data-note-tag]').count(), 5, 'expanded inline');
+      t.equal(await more.count(), 0, 'and the +N is gone');
+
       // Cleanup: delete the test note so the contributor subtest still sees
       // exactly 25 notes (24 public + 1 lawyer-only).
       page.once('dialog', dialog => dialog.accept());

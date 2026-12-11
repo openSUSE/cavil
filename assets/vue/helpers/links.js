@@ -105,10 +105,14 @@ const NOTE_STATES = {
 };
 
 // The only check mark: an AI recommendation, not a decision, so it says "no issues" rather than "accepted"
-const AI_ACCEPT = ['fa-solid fa-circle-check', 'no issues', 'An AI-assisted review note recommends accepting this report'];
+const AI_ACCEPT = [
+  'fa-solid fa-circle-check',
+  'no issues',
+  'An AI-assisted review note recommends accepting this report'
+];
 
 function notesLink(review) {
-  const accept = review.relevant_note === 'ai_review' && review.ai_verdict === 'ACCEPT';
+  const accept = review.relevant_note === 'ai_review' && review.ai_verdict === 'accept';
   const state = accept ? AI_ACCEPT : NOTE_STATES[review.relevant_note];
   if (!state) return '';
   const [icon, text, title] = state;
@@ -123,12 +127,13 @@ const ISSUE_OWNERS = {
 };
 
 // Deliberately muted: CVE is the priority signal, the issue label only informs
-export function issueLabel(issue, href = null) {
+export function issueLabel(issue, href = null, others = []) {
   const owner = issue ? ISSUE_OWNERS[issue.owner] : null;
   if (!owner) return '';
   const tag = href ? 'a' : 'span';
   const link = href ? ` href="${href}"` : '';
-  const title = `${owner[1]} to resolve: ${issue.label} (from the AI-assisted review note)`;
+  const also = others.length ? `, also: ${others.map(other => other.label).join(', ')}` : '';
+  const title = `${owner[1]} to resolve: ${issue.label}${also} (from the AI-assisted review note)`;
   return `<${tag} class="cavil-issue-label is-${issue.owner}"${link}
     title="${title}"><i class="${owner[0]}"></i> ${issue.label}</${tag}>`;
 }
@@ -136,7 +141,8 @@ export function issueLabel(issue, href = null) {
 // The link names the report, a muted line below says what kind of review it will be
 function linkWithContext(html, review) {
   // A known issue is the specific version of the robot, so it takes its place
-  const issue = issueLabel(review.ai_issue, `/reviews/details/${review.id}#notes`);
+  const href = `/reviews/details/${review.id}#notes`;
+  const issue = issueLabel(review.ai_issue, href, (review.ai_issues ?? []).slice(1));
   const marker = issue && review.relevant_note === 'ai_review' ? '' : notesLink(review);
   const parts = marker || issue ? [[marker, issue].filter(Boolean).join(' ')] : [];
   if (review.unresolved_matches) parts.push(`${review.unresolved_matches} unresolved`);

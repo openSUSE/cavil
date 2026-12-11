@@ -9,10 +9,25 @@ Filters: name=<%== defined $name && length $name ? $name : 'none' %>, id=<%== de
 Note: Review-Note is "yes" when a note tagged "review" already applies to this exact report, written on this review
       or on another review with an identical license report. No need to check for one per package.
 
+Note: AI-Recommendation is the verdict of the newest trusted review note for this exact report, with every issue it
+      names, worst first; "none" when no review note applies.
+% if ($summary) {
+
+AI recommendations across the product's <%== $summary->{packages} %> current packages (open / accepted / rejected reviews):
+%   for my $v (@{$summary->{verdicts}}) {
+- <%== $v->{verdict} eq 'none' ? 'no AI review' : $v->{verdict} %>: <%== $v->{total} %> (<%== join ' / ', @$v{qw(new accepted rejected)} %>)
+%   }
+Issues (needs-human-review / reject):
+%   for my $issue (@{$summary->{issues}}) {
+- <%== $issue->{name} %> (<%== $issue->{owner} %>): <%== $issue->{'needs-human-review'} %> / <%== $issue->{reject} %>
+%   }
+% }
+
 
 %   for (my $i = 0; $i <= $#{$packages}; $i++) {
 %     my $package = $packages->[$i];
-<%== $i + 1 %>. <%== $package->{package} %> (Id: <%== $package->{id} %>, State: <%== $package->{state} %><%== $package->{obsolete} ? ', obsolete' : '' %>, Checksum: <%== $package->{checksum} // 'none' %>, Review-Note: <%== $notes->{$package->{id}} && $notes->{$package->{id}}{review} ? 'yes' : 'no' %>)
+%     my $rec = $recs->{$package->{id}};
+<%== $i + 1 %>. <%== $package->{package} %> (Id: <%== $package->{id} %>, State: <%== $package->{state} %><%== $package->{obsolete} ? ', obsolete' : '' %>, Checksum: <%== $package->{checksum} // 'none' %>, Review-Note: <%== $notes->{$package->{id}} && $notes->{$package->{id}}{review} ? 'yes' : 'no' %>, AI-Recommendation: <%== $rec ? $rec->{verdict} . (@{$rec->{issues}} ? ' (' . join(', ', map { $_->{name} } @{$rec->{issues}}) . ')' : '') : 'none' %>)
 %     if (my $links = $links->{$package->{id}}) {
    Links: <%== join ', ', map { $_->{active} ? $_->{text} : "$_->{text} (closed)" } @$links %>
 %     }

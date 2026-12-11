@@ -25,6 +25,10 @@ sub show ($self) {
   );
 }
 
+sub ai_summary ($self) {
+  $self->render(json => $self->packages->product_ai_summary($self->stash('name')));
+}
+
 # Curator-only: attach the current codestream to a human product name (or clear it with an empty value)
 sub set_annotation ($self) {
   my $validation = $self->validation;

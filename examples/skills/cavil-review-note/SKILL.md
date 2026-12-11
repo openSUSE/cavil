@@ -26,7 +26,7 @@ legal decision.
   `group=text` aggregates identical snippets by impact.
 - `cavil_get_file(package_id, file_path, start_line, end_line)` - File content (max 1000 lines per call).
 - `cavil_list_files(package_id, glob?)` - Files in a package, with optional glob filter.
-- `cavil_create_note(package_id, body, tags?, skip_if_existing_tag?)` - Create a public AI-assisted note (see Step 6).
+- `cavil_create_note(package_id, body, verdict?, issues?, tags?, skip_if_existing_tag?)` - Create a public AI-assisted note (see Step 6).
 
 ## WORKFLOW
 
@@ -411,37 +411,25 @@ reviewer, check whether one file answers it (the spec's build flags, the file's 
 does, open it with `cavil_get_file` and state the answer instead.
 
 ### Step 6 - Create a concise note
-Always call it like this (plus the issue tag described below):
+Always call it like this:
 
 ```
-cavil_create_note(package_id, body, tags=["review"], skip_if_existing_tag="review")
+cavil_create_note(package_id, body, verdict="<accept|needs-human-review|reject>", issues=[<every issue that applies>], skip_if_existing_tag="review")
 ```
+
+`verdict` is your recommendation: `accept`, `needs-human-review` or `reject`. `issues` lists every issue your note
+names, from the values the tool describes; leave it out for `accept`, and when none clearly fits (a missing issue is
+fine, a wrong one is not).
 
 `skip_if_existing_tag="review"` makes the write **server-guarded and idempotent**: if a review note already applies to
 this report, the server creates nothing and returns a message starting with `Skipped:`. That is **success**: report it
-and move on, never retry or reword to force the write. Add any extra tags the user asked for alongside it (e.g.
-`tags=["review", "model:gemini-3.5-flash"]`). Omit `skip_if_existing_tag` only when the user explicitly asked to add a
-note even though one exists.
-
-**Issue tag (NEEDS HUMAN REVIEW and REJECT only).** Add one `issue:` tag naming the main open issue, so reviewers can
-see at a glance who has to act. Check this list in order and take the first one that applies to your note:
-1. `issue:license-policy` - a license that ships and needs a lawyer's acceptance ruling (non-open-source terms, AGPL,
-   BSD-4-Clause, data licenses, risk 5-7 in shipped code, legal documents with unknown lines).
-2. `issue:compatibility` - flagged license pairs, or a combined-work conflict, that you did not show to be separate.
-3. `issue:does-it-ship` - a risky license in tests, docs, vendored code, caches, build files or a large bundled tree,
-   and you left open whether it ends up in the shipped package.
-4. `issue:pkg-fix` - the packaging needs fixing (spec file, Dockerfile, chart or `debian/copyright`): the declared
-   license is wrong or incomplete (only/or-later, invalid SPDX, missing components), or a license text that must
-   accompany every copy of the package's own code is not in the binary package.
-
-If none of them clearly applies, add no `issue:` tag; a missing tag is fine, a wrong one is not. Never add one to an
-ACCEPT note. Example: `tags=["review", "issue:pkg-fix"]`.
+and move on, never retry or reword to force the write. Add any extra tags the user asked for as `tags` (e.g.
+`tags=["model:gemini-3.5-flash"]`). Omit `skip_if_existing_tag` only when the user explicitly asked to add a note even
+though one exists.
 
 Aim for 5-10 lines; a compatibility verification trail may run longer. Format:
 
 ```markdown
-AI-assisted review recommendation: NEEDS HUMAN REVIEW
-
 Issues for legal reviewer:
 - Declared license (`<declared>`) vs found: match or mismatch, with a file path for any conflict.
 - License-text obligations: met (which file carries which text), or what is missing, the clause requiring it, and the fix (for a text that must accompany every copy, the `%license` line to add).
@@ -451,9 +439,6 @@ Issues for legal reviewer:
 
 **Confidence:** Medium - state what you read against what the report lists (e.g. `1 of 6 Any EULA files read`).
 ```
-
-Copy the first line exactly as shown, with nothing before it and the recommendation in capitals: reviewers see it on
-the report page, and a note that starts differently only shows up in the Notes tab.
 
 Keep `**Suggested next step:**` and `**Confidence:**` bold, as separate paragraphs, so the footer stands apart from the
 list. Write `High` only when you opened every file the note names with `cavil_get_file`; otherwise write `Medium` and
@@ -476,11 +461,9 @@ Bullet order:
    `vendor/sdk/EULA.txt (EULA, owner unknown): section 4 forbids redistribution outside the product.`), what a NOTICE
    discloses (e.g. `NOTICE names bundled zlib and a copyright holder not in the report.`), compatibility trails.
 
-A false alarm on a vendored pair:
+A false alarm on a vendored pair (verdict="accept"):
 
 ```markdown
-AI-assisted review recommendation: ACCEPT
-
 Issues for legal reviewer:
 - Declared license (GPL-2.0-only) matches the shipped code in `src/`; the only other license is the Apache-2.0 build tool below.
 - License-text obligations met: the GPL-2.0-only text is in `COPYING`; the Apache-2.0 tool is not shipped.
@@ -494,11 +477,9 @@ Issues for legal reviewer:
 **Confidence:** Medium - combination boundary taken from the spec and includes, not a full build/link analysis.
 ```
 
-A large aggregation, partially traced:
+A large aggregation, partially traced (verdict="needs-human-review", issues=["license-policy", "compatibility", "pkg-fix"]):
 
 ```markdown
-AI-assisted review recommendation: NEEDS HUMAN REVIEW
-
 Issues for legal reviewer:
 - Declared license (LGPL-3.0-or-later AND MPL-2.0+) vs found: mismatch - it covers the core, but bundled poppler (`poppler-*/`, GPL-2.0-only) appears to ship and is not declared; verify and add it to the declared expression.
 - License-text obligations partly checked: the core texts are in `COPYING` and `COPYING.MPL`, poppler's GPL-2.0-only text is in `poppler-*/COPYING`; the other bundled components were not checked one by one.
@@ -512,11 +493,9 @@ Issues for legal reviewer:
 **Confidence:** Medium - large aggregation; highest-risk members spot-checked, remaining pairs not traced.
 ```
 
-A license change:
+A license change (verdict="reject", issues=["license-change", "pkg-fix"]):
 
 ```markdown
-AI-assisted review recommendation: REJECT
-
 Issues for legal reviewer:
 - ⚠ LICENSE CHANGE: `open_webui-0.8.0/LICENSE` moved from BSD-3-Clause to a custom "Open WebUI License" - the BSD body is kept but clause 4 forbids removing "Open WebUI" branding unless end users ≤ 50 or a paid enterprise license (lines 20-34). No longer open source; `LICENSE_HISTORY` confirms the transition.
 - Declared license (`BSD-3-Clause`) vs found: mismatch - the actual terms are non-free (risk 7, field-of-use / non-commercial).
@@ -527,11 +506,9 @@ Issues for legal reviewer:
 **Confidence:** Medium - based on reading LICENSE and LICENSE_HISTORY directly.
 ```
 
-Proprietary code:
+Proprietary code (verdict="reject", issues=["non-free", "pkg-fix"]):
 
 ```markdown
-AI-assisted review recommendation: REJECT
-
 Issues for legal reviewer:
 - Declared license (`MIT`) vs found: mismatch - `python/cudnn/native_sparse_attention/compression/fmha_helpers.py` is under a proprietary NVIDIA EULA (risk 7, `LicenseRef-NvidiaProprietary`). The declared license must be `MIT AND LicenseRef-SUSE-NonFree`.
 - License-text obligations met: the MIT text is in `LICENSE.txt` and the compiled-in pybind11's BSD-3-Clause text in `pybind11-2.13.6/LICENSE`.
@@ -542,11 +519,9 @@ Issues for legal reviewer:
 **Confidence:** High - the proprietary EULA header in `fmha_helpers.py` is explicit.
 ```
 
-An empty repository:
+An empty repository (verdict="accept"):
 
 ```markdown
-AI-assisted review recommendation: ACCEPT
-
 Issues for legal reviewer:
 - Empty repository: the checkout holds only `.gitignore` and `.gitattributes`, version-control settings with no code, so there is nothing to license and nothing to declare.
 - License-text obligations: none, nothing is shipped yet.
@@ -556,11 +531,9 @@ Issues for legal reviewer:
 **Confidence:** High - every file in the checkout was listed and read.
 ```
 
-A container recipe with no code of its own:
+A container recipe with no code of its own (verdict="accept"):
 
 ```markdown
-AI-assisted review recommendation: ACCEPT
-
 Issues for legal reviewer:
 - No package-wide declared license, none needed: the checkout holds only `Dockerfile` and `_service`. A `Dockerfile` license header would cover only that file.
 - What ships: the `foo` package on a SUSE base image, both reviewed as their own packages; nothing from the checkout is copied in, so no license-text obligations here.
@@ -570,11 +543,9 @@ Issues for legal reviewer:
 **Confidence:** High - every file in the checkout was read.
 ```
 
-A project repository:
+A project repository (verdict="needs-human-review", no issue):
 
 ```markdown
-AI-assisted review recommendation: NEEDS HUMAN REVIEW
-
 Issues for legal reviewer:
 - No package-wide declared license: a project repository. Its 5 member packages declare their own in their specs; `tools/foo/foo.spec` (MIT) and `libs/bar/bar.spec` (LGPL-2.1-or-later) match their code.
 - License-text obligations checked for foo and bar only; both ship their texts.
@@ -585,11 +556,9 @@ Issues for legal reviewer:
 **Confidence:** Medium - 2 of 5 members checked.
 ```
 
-No notable issues:
+No notable issues (verdict="accept"):
 
 ```markdown
-AI-assisted review recommendation: ACCEPT
-
 Issues for legal reviewer:
 - Declared license (MIT) matches the report; all licensed files are the package's own MIT code.
 - License-text obligations met: the MIT text is in `LICENSE`.

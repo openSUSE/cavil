@@ -14,11 +14,15 @@ Note: Review-Note is "yes" when a note tagged "review" already applies to this e
       or on another review with an identical license report. No need to check for one per package. Reviews with
       the same Checksum have an identical license report.
 
+Note: AI-Recommendation is the verdict of the newest trusted review note for this exact report, with every issue it
+      names, worst first; "none" when no review note applies.
+
 %   for (my $i = 0; $i <= $#{$reviews}; $i++) {
 %     my $review = $reviews->[$i];
 %     my $relevant = $notes->{$review->{id}};
 %     my $product = $products->{$review->{external_link} // ''};
-<%== $i + 1 %>. <%== $review->{name} %> (Id: <%== $review->{id} %>, External-Link: <%== $review->{external_link} %>, <%== defined $product ? "Product: $product, " : '' %>Priority: <%== $review->{priority} %>, Unresolved-Matches: <%== $review->{unresolved_matches} %>, Checksum: <%== $review->{checksum} // 'none' %>, Review-Note: <%== $relevant && $relevant->{review} ? 'yes' : 'no' %><%== @{$review->{tags} // []} ? ', Tags: ' . join(', ', @{$review->{tags}}) : '' %>)
+%     my $rec = $recs->{$review->{id}};
+<%== $i + 1 %>. <%== $review->{name} %> (Id: <%== $review->{id} %>, External-Link: <%== $review->{external_link} %>, <%== defined $product ? "Product: $product, " : '' %>Priority: <%== $review->{priority} %>, Unresolved-Matches: <%== $review->{unresolved_matches} %>, Checksum: <%== $review->{checksum} // 'none' %>, Review-Note: <%== $relevant && $relevant->{review} ? 'yes' : 'no' %>, AI-Recommendation: <%== $rec ? $rec->{verdict} . (@{$rec->{issues}} ? ' (' . join(', ', map { $_->{name} } @{$rec->{issues}}) . ')' : '') : 'none' %><%== @{$review->{tags} // []} ? ', Tags: ' . join(', ', @{$review->{tags}}) : '' %>)
 
 %   }
 % }

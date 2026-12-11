@@ -6,7 +6,7 @@
     filter-aria-label="Open review filters"
     filter-input-id="open-reviews-filter-input"
     filter-label="Filter reviews"
-    filter-placeholder="Filter reviews (try tag=CVE or issue=lawyer)"
+    filter-placeholder="Filter reviews"
     plural="open reviews"
     singular="open review"
     :start="start"
@@ -16,6 +16,8 @@
     @goto-page="gotoPage"
     @update:filter="filter = $event"
   >
+    <template #filter-help><ReviewFilterHelp /></template>
+
     <template #controls>
       <button
         id="cavil-pkg-annotated"
@@ -115,6 +117,7 @@ import EmptyState from './components/EmptyState.vue';
 import ExternalLink from './components/ExternalLink.vue';
 import LegalLoading from './components/LegalLoading.vue';
 import PriorityBadge from './components/PriorityBadge.vue';
+import ReviewFilterHelp from './components/ReviewFilterHelp.vue';
 import dayjs from './helpers/dayjs.js';
 import {packageLink, reportLink, setupPopoverDelayed} from './helpers/links.js';
 import {genParamWatchers, getParams} from './helpers/params.js';
@@ -124,7 +127,7 @@ export default {
   name: 'OpenReviews',
   mixins: [Pagination],
   pageRows: 'reviews',
-  components: {CavilListLayout, CveBadge, EmptyState, ExternalLink, LegalLoading, PriorityBadge},
+  components: {CavilListLayout, CveBadge, EmptyState, ExternalLink, LegalLoading, PriorityBadge, ReviewFilterHelp},
   data() {
     const params = getParams({
       limit: 10,

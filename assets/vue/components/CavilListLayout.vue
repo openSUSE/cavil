@@ -6,10 +6,10 @@
 
     <slot name="page-header"></slot>
 
-    <section class="cavil-list-toolbar" :aria-label="filterAriaLabel">
+    <section v-show="!listHidden" class="cavil-list-toolbar" :aria-label="filterAriaLabel">
       <form id="cavil-pkg-filter" class="cavil-list-filter" @submit.prevent="$emit('filter-submit')">
         <label :for="filterInputId">{{ filterLabel }}</label>
-        <div class="cavil-list-filter-box">
+        <div class="cavil-list-filter-box" :class="{'has-help': $slots['filter-help']}">
           <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
           <input
             :id="filterInputId"
@@ -22,12 +22,26 @@
             spellcheck="false"
             @input="$emit('update:filter', $event.target.value)"
           />
+          <button
+            v-if="$slots['filter-help']"
+            type="button"
+            class="cavil-list-filter-help"
+            :aria-label="`Help: ${filterLabel}`"
+            title="What can I filter by?"
+            data-filter-help
+            @click="$refs.filterHelp.open()"
+          >
+            <i class="fa-regular fa-circle-question" aria-hidden="true"></i>
+          </button>
         </div>
+        <HelpDialog v-if="$slots['filter-help']" ref="filterHelp" :title="filterLabel"
+          ><slot name="filter-help"></slot
+        ></HelpDialog>
       </form>
       <slot name="toolbar"></slot>
     </section>
 
-    <section class="cavil-list-panel" aria-live="polite">
+    <section v-show="!listHidden" class="cavil-list-panel" aria-live="polite">
       <div class="cavil-list-header">
         <div class="cavil-list-title">
           <i :class="countIcon" aria-hidden="true"></i>
@@ -48,7 +62,7 @@
       </div>
     </section>
 
-    <footer class="cavil-list-footer">
+    <footer v-show="!listHidden" class="cavil-list-footer">
       <div id="cavil-pagination">
         <PaginationLinks
           :end="end"
@@ -64,11 +78,12 @@
 </template>
 
 <script>
+import HelpDialog from './HelpDialog.vue';
 import PaginationLinks from './PaginationLinks.vue';
 
 export default {
   name: 'CavilListLayout',
-  components: {PaginationLinks},
+  components: {HelpDialog, PaginationLinks},
   props: {
     currentPage: {type: Number, required: true},
     end: {type: Number, required: true},
@@ -77,6 +92,7 @@ export default {
     filterInputId: {type: String, default: 'cavil-list-filter-input'},
     filterLabel: {type: String, default: 'Filter'},
     filterPlaceholder: {type: String, default: 'Filter'},
+    listHidden: {type: Boolean, default: false},
     pageTitle: {type: String, default: ''},
     plural: {type: String, required: true},
     singular: {type: String, required: true},
@@ -253,7 +269,7 @@ export default {
   position: relative;
 }
 
-.cavil-list-filter-box i {
+.cavil-list-filter-box > i {
   color: var(--cavil-fg-muted);
   left: 0.75rem;
   position: absolute;
@@ -265,6 +281,26 @@ export default {
   font-size: 0.875rem;
   min-height: 32px;
   padding-left: 2.1rem;
+}
+
+.cavil-list-filter-box.has-help input {
+  padding-right: 2rem;
+}
+
+/* Right of the input's native search clear button, which the padding above keeps clear of it */
+.cavil-list-filter-help {
+  background: none;
+  border: 0;
+  color: var(--cavil-fg-muted);
+  line-height: 1;
+  padding: 0;
+  position: absolute;
+  right: 0.65rem;
+}
+
+.cavil-list-filter-help:hover,
+.cavil-list-filter-help:focus-visible {
+  color: var(--cavil-accent);
 }
 
 .cavil-list-filter-box input:focus,

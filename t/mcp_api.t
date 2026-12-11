@@ -647,15 +647,29 @@ subtest 'MCP' => sub {
           ->{content}[0]{text};
         like $text, qr/2 packages found/,                               'product overrides other filters';
         like $text, qr/product=mcp:product, without_review_note=false/, 'filters shown';
-        like $text, qr/mcp-search-clean \(Id: $sibling, State: acceptable,.*Review-Note: no\)/, 'decided review listed';
-        like $text, qr/mcp-search-clean \(Id: $clean, State: new,.*Review-Note: no\)/,          'open review listed';
+        like $text, qr/mcp-search-clean \(Id: $sibling, State: acceptable,.*Review-Note: no,/, 'decided review listed';
+        like $text, qr/mcp-search-clean \(Id: $clean, State: new,.*Review-Note: no,/,          'open review listed';
         unlike $text, qr/mcp-search-embargoed/, 'embargoed package hidden';
         unlike $text, qr/mcp-search-obsolete/,  'obsolete package hidden';
 
-        $t->app->notes->add($sibling, 'mcp-search-clean', $usr, 'AI-assisted review recommendation: ACCEPT',
-          0, 1, ['review']);
+        like $text, qr/mcp-search-clean \(Id: $clean,[^\n]*AI-Recommendation: none\)/, 'no recommendation yet';
+        like $text, qr/- no AI review: 2 \(1 \/ 1 \/ 0\)/,                             'product summary counts both';
+
+        my $agent = $t->app->users->find_or_create(login => 'mcp-review-bot', roles => ['user', 'agent'])->{id};
+        $t->app->notes->add($sibling, 'mcp-search-clean', $agent, 'Checked', 0, 1,
+          ['review', 'verdict:reject', 'issue:pkg-fix', 'issue:non-free']);
         $text = $client->call_tool('cavil_search_packages', {product => 'mcp:product'})->{content}[0]{text};
-        like $text, qr/mcp-search-clean \(Id: $clean,[^\n]*Review-Note: yes\)/, 'same report shares the note';
+        like $text,
+          qr/mcp-search-clean \(Id: $clean,[^\n]*Review-Note: yes, AI-Recommendation: reject \(non-free, pkg-fix\)\)/,
+          'same report shares the note and its recommendation';
+        like $text, qr/- reject: 2 \(1 \/ 1 \/ 0\)/,       'product summary by state';
+        like $text, qr/- non-free \(lawyer\): 0 \/ 2/,     'product summary by issue';
+        like $text, qr/- no AI review: 0 \(0 \/ 0 \/ 0\)/, 'no gaps';
+        $text
+          = $client->call_tool('cavil_search_packages', {product => 'mcp:product', offset => 1})->{content}[0]{text};
+        unlike $text, qr/AI recommendations across/, 'summary only on the first page';
+        $text = $client->call_tool('cavil_search_packages', {product => 'mcp:unknown'})->{content}[0]{text};
+        unlike $text, qr/AI recommendations across/, 'no summary for an unknown product';
         $text = $client->call_tool('cavil_search_packages', {product => 'mcp:product', without_review_note => true})
           ->{content}[0]{text};
         like $text, qr/No packages found/, 'both reports covered by one note';
@@ -1397,8 +1411,16 @@ subtest 'MCP' => sub {
       };
 
       subtest 'Create note with tags' => sub {
-        my $result
-          = $client->call_tool('cavil_create_note', {package_id => 1, body => 'tagged AI note', tags => ['review']});
+        my $result = $client->call_tool(
+          'cavil_create_note',
+          {
+            package_id => 1,
+            body       => 'tagged AI note',
+            verdict    => 'reject',
+            issues     => ['pkg-fix', 'non-free'],
+            tags       => ['model:x']
+          }
+        );
         ok !$result->{isError}, 'not an error';
         like $result->{content}[0]{text}, qr/^Note #(\d+) has been successfully created$/, 'create message';
 
@@ -1406,7 +1428,7 @@ subtest 'MCP' => sub {
         $t->get_ok('/reviews/notes/1')
           ->status_is(200)
           ->json_is('/notes/0/body' => 'tagged AI note')
-          ->json_is('/notes/0/tags' => ['review']);
+          ->json_is('/notes/0/tags' => ['model:x', 'review', 'verdict:reject', 'issue:pkg-fix', 'issue:non-free']);
         $t->get_ok('/logout')->status_is(302);
       };
 
@@ -1421,6 +1443,25 @@ subtest 'MCP' => sub {
           {package_id => 1, body => 'too many tags', tags => [map {"t$_"} 1 .. 17]});
         ok $result->{isError}, 'is an error';
         like $result->{content}[0]{text}, qr/too many tags/, 'rejects too many tags';
+
+        $result = $client->call_tool('cavil_create_note', {package_id => 1, body => 'no verdict', tags => ['review']});
+        ok $result->{isError}, 'is an error';
+        like $result->{content}[0]{text}, qr/needs a verdict, allowed: accept, needs-human-review, reject/,
+          'a review note needs a verdict';
+
+        $result = $client->call_tool('cavil_create_note',
+          {package_id => 1, body => 'clean', verdict => 'accept', issues => ['pkg-fix']});
+        ok $result->{isError}, 'is an error';
+        like $result->{content}[0]{text}, qr/accept verdict has no issues/, 'an accept has no issues';
+
+        eval { $client->call_tool('cavil_create_note', {package_id => 1, body => 'odd', verdict => 'maybe'}) };
+        like $@, qr/Invalid arguments/, 'the schema enum rejects unknown verdicts';
+
+        $result = $client->call_tool('cavil_create_note',
+          {package_id => 1, body => 'odd', tags => ['review', 'verdict:maybe']});
+        ok $result->{isError}, 'is an error';
+        like $result->{content}[0]{text}, qr/Unknown verdict "maybe", allowed: accept, needs-human-review, reject/,
+          'and so does Cavil for free tags';
       };
 
       subtest 'Idempotency guard (skip_if_existing_tag)' => sub {

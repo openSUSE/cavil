@@ -398,6 +398,7 @@ sub startup ($self) {
   $public->get('/products')->to('Product#list')->name('products');
   $public->get('/pagination/products/known')->to('Pagination#known_products')->name('pagination_known_products');
   $public->get('/products/*name')->to('Product#show')->name('product_show');
+  $public->get('/pagination/products/summary/*name')->to('Product#ai_summary')->name('product_ai_summary');
   $public->get('/pagination/products/*name')->to('Pagination#product_reviews')->name('pagination_product_reviews');
   $can_curate->put('/products/*name/annotation')->to('Product#set_annotation')->name('product_set_annotation');
 

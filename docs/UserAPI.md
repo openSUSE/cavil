@@ -225,14 +225,19 @@ Create a public note for a specific package, marked as AI-assisted.
 - **Required Roles**: `user` (read-write)
 - `package_id`: ID of package to add a note to. (number, required)
 - `body`: Note body in Markdown format. (string, required)
+- `verdict`: Review recommendation, `accept`, `needs-human-review` or `reject`; makes the note a review note. (string,
+  optional)
+- `issues`: Every open issue the review names, from `license-change`, `non-free`, `license-policy`, `compatibility` and
+  `pkg-fix`; only with a verdict other than `accept`. (array of strings, optional)
 - `tags`: Array of tag strings, at most 32 characters each and 16 per note. (array of strings, optional)
 - `skip_if_existing_tag`: Skip the write if a note with this tag already applies to the report, making the call
   idempotent. (string, optional)
 
-A note tagged `review` whose first line is `AI-assisted review recommendation: ACCEPT` (or `NEEDS HUMAN REVIEW`,
-`REJECT`) is shown as the recommendation on the report, when its author has the `manager`, `admin`, `lawyer` or `agent`
-role. An `issue:` tag on that note (`issue:pkg-fix`, `issue:does-it-ship`, `issue:compatibility` or
-`issue:license-policy`) becomes its issue label in the review listings.
+`verdict` and `issues` are stored as the tags `review`, `verdict:<value>` and `issue:<value>`, the fixed vocabulary
+every Cavil feature reads, so any agent that uses them works with the report page, the review listings and the product
+statistics. Unknown values are rejected with the allowed list, and an AI-assisted `review` note always needs a verdict.
+The newest review note for a report is shown as its recommendation when its author has the `manager`, `admin`, `lawyer`
+or `agent` role.
 
 #### cavil_get_notes
 
@@ -482,22 +487,29 @@ note. It shows the newest review note that applies to this exact report, written
 identical license report, and only if it was written by someone who can review packages themselves (the `manager`,
 `admin` and `lawyer` roles) or by a bot account (the `agent` role). Notes from anyone else stay in the Notes tab.
 
-**What you'll see in the review listings.** When the skill does not recommend accepting, it also names the main open
-issue, and the listings show it instead of "AI review" in the grey line under the report link, with a glyph for who
-has to act:
+**What you'll see in the review listings.** When the skill does not recommend accepting, it also names every open issue
+it found, and the listings show the worst one instead of "AI review" in the grey line under the report link, with a
+glyph for who has to act (hover it for the others):
 
 | Label | Who acts | Meaning |
 |---|---|---|
-| packaging fix | packager (cube) | The declared license is wrong or incomplete, or the license text is not shipped |
-| shipping check | packager (cube) | A risky license in tests, vendored code or build files, and it is unclear whether it ships; the packager answers with a legal review notice |
+| license change | lawyer (scales) | An update moved from open source to non-free terms |
+| non-free | lawyer (scales) | Proprietary, non-commercial or source-available terms in shipped code |
+| license policy | lawyer (scales) | Another license that needs a lawyer's ruling, such as AGPL, BSD-4-Clause or patent terms |
 | compatibility | lawyer (scales) | Licenses that may not be combined, not shown to be separate |
-| license policy | lawyer (scales) | A shipped license that needs a lawyer's ruling, such as AGPL or non-open-source terms |
+| packaging fix | packager (cube) | The declared license is wrong or incomplete, or a required license text is missing |
 
-A label only comes from a note that also shows as the recommendation on the report, whose speech bubble repeats it.
-Decided reviews keep their label, so product pages show what the AI-assisted note found. Reviews the skill recommends
+Labels only come from a note that also shows as the recommendation on the report, whose speech bubble lists them all.
+Decided reviews keep their labels, so product pages show what the AI-assisted note found. Reviews the skill recommends
 accepting show "no issues" instead, the easiest reviews in the queue, and "AI review" marks any other AI-assisted review
-note. Type `issue:lawyer` or `issue:packager` (or one issue name like `issue:pkg-fix`) into the open reviews or product
-filter to see one side's work, or `issue:none` for the reviews showing "no issues".
+note. The open reviews and product filters take `issue:lawyer` or `issue:packager` (or one issue name like
+`issue:pkg-fix`) for one side's work, and `verdict:accept`, `verdict:needs-human-review`, `verdict:reject` or
+`verdict:none` (no AI review yet). Product pages also take `state:new`, `state:accepted` or `state:rejected`.
+
+**What you'll see on a product page.** The Insights tab counts the AI review verdicts of every package in the product,
+split by where the human review stands, and how often each issue was named. Every count opens the package list with
+that filter, for example `verdict:reject state:accepted` for packages that were accepted although the AI recommends
+rejecting them.
 
 If a note turns out to matter beyond the review it was written on - a standing decision about the package, a caveat
 for whoever picks up the next version - lawyers and admins can **pin** it with the thumbtack in the note header.

@@ -340,7 +340,11 @@ Diff to closest match <strong>573150</strong>
           <div class="ai-recommendation-meta">
             {{ aiRecommendation.bot ? 'Sent' : 'Asked' }} by {{ aiRecommendation.author_login }} &middot;
             <span :title="aiRecommendation.timestamp">{{ aiRecommendation.created }}</span>
-            <span v-if="aiRecommendation.issue" v-html="` &middot; ${issueLabel(aiRecommendation.issue)}`"></span>
+            <span
+              v-for="issue in aiRecommendation.issues"
+              :key="issue.name"
+              v-html="` &middot; ${issueLabel(issue)}`"
+            ></span>
           </div>
         </div>
         <span class="ai-recommendation-more">Read note <i class="fa-solid fa-arrow-down"></i></span>
@@ -673,14 +677,14 @@ import Refresh from '../mixins/refresh.js';
 import UserAgent from '@mojojs/user-agent';
 
 const AI_VERDICT_MESSAGES = {
-  ACCEPT: {tone: 'success', before: 'I recommend', phrase: 'accepting', after: 'this review.'},
-  'NEEDS HUMAN REVIEW': {
+  accept: {tone: 'success', before: 'I recommend', phrase: 'accepting', after: 'this review.'},
+  'needs-human-review': {
     tone: 'attention',
     before: 'This review',
     phrase: 'needs a closer look',
     after: 'from a human.'
   },
-  REJECT: {tone: 'danger', before: 'I recommend', phrase: 'rejecting', after: 'this review.'}
+  reject: {tone: 'danger', before: 'I recommend', phrase: 'rejecting', after: 'this review.'}
 };
 
 const chatTime = time => ({

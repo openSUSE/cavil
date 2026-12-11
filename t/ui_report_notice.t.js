@@ -47,12 +47,17 @@ t.test('Cavil UI - new unresolved matches badges', skipUnlessOnline, async t => 
       await popup.close();
     });
 
-    await t.test('an AI recommendation names the issue and who resolves it', async t => {
+    await t.test('an AI recommendation names every issue and who resolves it', async t => {
       await page.goto(`${url}/reviews/details/1`);
-      const label = page.locator('#ai-recommendation .cavil-issue-label.is-lawyer');
-      await label.waitFor();
-      t.equal((await label.innerText()).trim(), 'compatibility', 'issue in the meta line');
-      t.equal(await label.locator('.fa-scale-balanced').count(), 1, 'with the lawyer glyph');
+      const labels = page.locator('#ai-recommendation .cavil-issue-label');
+      await labels.first().waitFor();
+      t.same(
+        (await labels.allInnerTexts()).map(text => text.trim()),
+        ['compatibility', 'packaging fix'],
+        'all issues in the meta line, worst first'
+      );
+      t.equal(await labels.first().locator('.fa-scale-balanced').count(), 1, 'with the lawyer glyph');
+      t.equal(await labels.last().locator('.fa-cube').count(), 1, 'and the packager glyph');
       await page.goto(`${url}/reviews/details/2`);
       await page.waitForSelector('#ai-recommendation');
       t.equal(await page.locator('#ai-recommendation .cavil-issue-label').count(), 0, 'none without an issue tag');
@@ -62,12 +67,13 @@ t.test('Cavil UI - new unresolved matches badges', skipUnlessOnline, async t => 
       const rec = page.locator('#ai-recommendation');
       t.match(await rec.innerText(), /I recommend\s+accepting\s+this review/, 'verdict in a sentence');
       t.match(await rec.innerText(), /Sent by review-bot · /, 'a bot account sent it');
-      t.equal(await rec.locator('.ai-recommendation-success').count(), 1, 'ACCEPT is green');
+      t.equal(await rec.locator('.ai-recommendation-success').count(), 1, 'accept is green');
 
       await rec.click();
       await page.waitForSelector('#report-notes-pane.is-active .report-note-highlight');
       t.match(page.url(), /#note-\d+$/, 'the URL is a permalink to the note');
-      t.match(await page.innerText('.report-note-highlight'), /AI-assisted review recommendation: ACCEPT/);
+      t.match(await page.innerText('.report-note-highlight'), /Declared license matches/);
+      t.equal(await page.locator('.report-note-highlight [data-note-verdict="accept"]').count(), 1, 'verdict badge');
 
       // Clicking again from the top has to scroll back down, even though the hash does not change
       await page.waitForSelector('.report-note-highlight', {state: 'detached'});

@@ -7,7 +7,8 @@
     filter-aria-label="Package review filters"
     filter-input-id="product-reviews-filter-input"
     filter-label="Filter reviews"
-    filter-placeholder="Filter reviews (try issue=lawyer)"
+    filter-placeholder="Filter reviews"
+    :list-hidden="activeTab !== 'reviews'"
     :page-title="currentProduct"
     plural="packages"
     singular="package"
@@ -69,7 +70,29 @@
           </li>
         </ul>
       </details>
+      <div class="report-tabs" role="tablist">
+        <button
+          v-for="(tab, i) in TABS"
+          :key="tab[0]"
+          type="button"
+          class="report-tab"
+          :class="{active: activeTab === tab[0]}"
+          role="tab"
+          :aria-selected="activeTab === tab[0]"
+          :data-tab="tab[0]"
+          :title="`${tab[2]} (${i + 1})`"
+          @click="setActiveTab(tab[0])"
+        >
+          <i :class="tab[1]"></i> {{ tab[2] }}
+          <span v-if="tab[0] === 'insights' && rejectCount > 0" class="report-tab-badge" data-reject-count>{{
+            rejectCount.toLocaleString()
+          }}</span>
+        </button>
+      </div>
+      <ProductAiSummary v-if="activeTab === 'insights'" :summary="summary" @filter="showFiltered" />
     </template>
+
+    <template #filter-help><ReviewFilterHelp product /></template>
 
     <template #controls>
       <button
@@ -211,16 +234,29 @@
 import CavilListLayout from './components/CavilListLayout.vue';
 import EmptyState from './components/EmptyState.vue';
 import LegalLoading from './components/LegalLoading.vue';
+import ProductAiSummary from './components/ProductAiSummary.vue';
+import ReviewFilterHelp from './components/ReviewFilterHelp.vue';
 import {packageLink, reportLink, setupPopoverDelayed} from './helpers/links.js';
 import {genParamWatchers, getParams} from './helpers/params.js';
 import Pagination from './mixins/pagination.js';
 import UserAgent from '@mojojs/user-agent';
 
+const TOGGLES = [
+  'annotated',
+  'attention',
+  'unresolvedMatches',
+  'patent',
+  'trademark',
+  'exportRestricted',
+  'cla',
+  'eula'
+];
+
 export default {
   name: 'ProductReviews',
   mixins: [Pagination],
   pageRows: 'reviews',
-  components: {CavilListLayout, EmptyState, LegalLoading},
+  components: {CavilListLayout, EmptyState, LegalLoading, ProductAiSummary, ReviewFilterHelp},
   data() {
     const params = getParams({
       limit: 10,
@@ -239,6 +275,8 @@ export default {
     return {
       params,
       reviews: null,
+      activeTab: window.location.hash === '#insights' ? 'insights' : 'reviews',
+      summary: null,
       refreshUrl: `/pagination/products/${this.currentProduct}`,
       filter: params.filter,
       annotationDraft: this.annotation,
@@ -249,7 +287,53 @@ export default {
       prioritySavedValue: this.priority
     };
   },
+  computed: {
+    rejectCount() {
+      return this.summary?.verdicts?.find(row => row.verdict === 'reject')?.total ?? 0;
+    }
+  },
+  created() {
+    this.TABS = [
+      ['reviews', 'fa-solid fa-box-open', 'Reviews'],
+      ['insights', 'fa-solid fa-chart-simple', 'Insights']
+    ];
+  },
+  async mounted() {
+    window.addEventListener('keydown', this.handleKeydown);
+    const ua = new UserAgent({baseURL: window.location.href});
+    const res = await ua
+      .get(`/pagination/products/summary/${encodeURIComponent(this.currentProduct)}`)
+      .catch(() => null);
+    this.summary = res?.isSuccess ? await res.json() : {error: true};
+  },
+  unmounted() {
+    window.removeEventListener('keydown', this.handleKeydown);
+  },
   methods: {
+    setActiveTab(tab) {
+      this.activeTab = tab;
+      history.replaceState(
+        null,
+        '',
+        tab === 'reviews' ? window.location.pathname + window.location.search : '#insights'
+      );
+    },
+    showFiltered(filter) {
+      for (const name of TOGGLES) this.params[name] = false;
+      this.params.offset = 0;
+      this.setActiveTab('reviews');
+      this.applyFilter(filter);
+    },
+    handleKeydown(event) {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const t = event.target;
+      if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return;
+      if (document.querySelector('.modal.show')) return;
+      const tab = this.TABS[Number(event.key) - 1];
+      if (!tab) return;
+      event.preventDefault();
+      this.setActiveTab(tab[0]);
+    },
     refreshPage(data) {
       const reviews = [];
       for (const review of data.page) {
@@ -280,16 +364,7 @@ export default {
     }
   },
   watch: {
-    ...genParamWatchers(
-      'annotated',
-      'attention',
-      'unresolvedMatches',
-      'patent',
-      'trademark',
-      'exportRestricted',
-      'cla',
-      'eula'
-    )
+    ...genParamWatchers(...TOGGLES)
   }
 };
 </script>

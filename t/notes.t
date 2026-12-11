@@ -505,9 +505,22 @@ subtest 'PATCH accepts a tags update and persists it' => sub {
   login_admin($t);
 
   # Repeating-param form (Perl/Mojo idiom).
-  $t->patch_ok("/reviews/notes/$note->{id}" => form => {body => 'patched', tags => ['review', 'demo']})->status_is(200);
+  $t->patch_ok("/reviews/notes/$note->{id}" => form => {body => 'patched', tags => ['second', 'demo']})->status_is(200);
   my $tags = $t->tx->res->json('/note/tags');
-  is_deeply [sort @$tags], ['demo', 'review'], 'PATCH applies tag set';
+  is_deeply [sort @$tags], ['demo', 'second'], 'PATCH applies tag set';
+
+  $t->patch_ok(
+    "/reviews/notes/$note->{id}" => form => {body => 'retagged', tags => ['review', 'Verdict:Reject', 'issue:pkg-fix']})
+    ->status_is(200);
+  is_deeply [sort @{$t->tx->res->json('/note/tags')}], ['issue:pkg-fix', 'review', 'verdict:reject'],
+    'reserved tags are lowercased';
+  $t->patch_ok("/reviews/notes/$note->{id}" => form => {body => 'retagged', tags => ['review']})->status_is(200);
+  is_deeply $t->tx->res->json('/note/tags'), ['review'], 'a human review note needs no verdict';
+  my $ai = $app->notes->add(1, 'perl-Mojolicious', $contrib_id, 'ai fixture', 0, 1, ['review', 'verdict:accept']);
+  $t->patch_ok("/reviews/notes/$ai->{id}" => form => {body => 'retagged', tags => ['review']})
+    ->status_is(400)
+    ->json_like('/error' => qr/needs a verdict/);
+  $app->notes->remove($ai->{id});
 
   # JSON-encoded form (the Vue UI's idiom; mojojs comma-joins arrays so it
   # ships tags this way instead).
@@ -532,6 +545,20 @@ subtest 'POST rejects malformed tags' => sub {
   $t->post_ok('/reviews/notes/1' => form => {body => 'too many', tags => [map {"t$_"} 1 .. 17]})
     ->status_is(400)
     ->json_like('/error' => qr/too many tags/);
+
+  for my $case (
+    [['review', 'verdict:maybe'], qr/Unknown verdict "maybe", allowed: accept, needs-human-review, reject/],
+    [['review', 'verdict:reject', 'issue:does-it-ship'], qr/Unknown issue "does-it-ship", allowed: license-change/],
+    [['review', 'verdict:accept', 'verdict:reject'],     qr/only one verdict/],
+    [['verdict:reject'],                                 qr/needs the "review" tag/],
+    [['review', 'verdict:accept', 'issue:pkg-fix'],      qr/accept verdict has no issues/],
+    [['issue:pkg-fix'],                                  qr/Issues need a verdict/]
+    )
+  {
+    $t->post_ok('/reviews/notes/1' => form => {body => 'reserved', tags => $case->[0]})
+      ->status_is(400)
+      ->json_like('/error' => $case->[1]);
+  }
   logout($t);
 };
 
@@ -1062,7 +1089,8 @@ subtest 'AI recommendation in the report metadata' => sub {
   $db->update('bot_packages', {checksum => 'rec-A'}, {id => 1});
   $db->update('bot_packages', {checksum => 'rec-B'}, {id => 2});
 
-  my $rec   = sub ($verdict) {"AI-assisted review recommendation: $verdict\n\nIssues for legal reviewer:\n- Fine.\n"};
+  my $body  = "Issues for legal reviewer:\n- Fine.\n";
+  my $rec   = sub ($verdict, @tags) { ['review', "verdict:$verdict", @tags] };
   my $notes = $app->notes;
   my @ids;
   my $add = sub (@args) { my $note = $notes->add(@args); push @ids, $note->{id}; $note };
@@ -1070,38 +1098,48 @@ subtest 'AI recommendation in the report metadata' => sub {
   login_admin($t);
   $t->get_ok('/reviews/meta/1')->status_is(200)->json_is('/ai_recommendation' => undef);
 
-  my $accept = $add->(1, 'perl-Mojolicious', $lawyer_id, $rec->('ACCEPT'), 0, 1, ['review']);
+  my $accept = $add->(1, 'perl-Mojolicious', $lawyer_id, $body, 0, 1, $rec->('accept'));
   $add->(1, 'perl-Mojolicious', $lawyer_id,  "Looks fine to me\n", 0, 1, ['review']);
-  $add->(1, 'perl-Mojolicious', $lawyer_id,  $rec->('REJECT'),     0, 0, ['review']);
-  $add->(1, 'perl-Mojolicious', $lawyer_id,  $rec->('REJECT'),     1, 1, ['review']);
-  $add->(1, 'perl-Mojolicious', $lawyer_id,  $rec->('REJECT'),     0, 1);
-  $add->(1, 'perl-Mojolicious', $contrib_id, $rec->('REJECT'),     0, 1, ['review']);
-  $add->(2, 'perl-Mojolicious', $lawyer_id,  $rec->('REJECT'),     0, 1, ['review']);
+  $add->(1, 'perl-Mojolicious', $lawyer_id,  $body,                0, 1, ['verdict:reject']);
+  $add->(1, 'perl-Mojolicious', $lawyer_id,  $body,                0, 0, $rec->('reject'));
+  $add->(1, 'perl-Mojolicious', $lawyer_id,  $body,                1, 1, $rec->('reject'));
+  $add->(1, 'perl-Mojolicious', $lawyer_id,  $body,                0, 1, ['model:x']);
+  $add->(1, 'perl-Mojolicious', $contrib_id, $body,                0, 1, $rec->('reject'));
+  $add->(2, 'perl-Mojolicious', $lawyer_id,  $body,                0, 1, $rec->('reject'));
   $t->get_ok('/reviews/meta/1')
     ->status_is(200)
     ->json_is('/ai_recommendation/id'           => $accept->{id})
-    ->json_is('/ai_recommendation/verdict'      => 'ACCEPT')
+    ->json_is('/ai_recommendation/verdict'      => 'accept')
     ->json_is('/ai_recommendation/author_login' => 'lawyer_user')
-    ->json_is('/ai_recommendation/issue'        => undef, 'no issue tag');
+    ->json_is('/ai_recommendation/issue'        => undef, 'no issue tag')
+    ->json_is('/ai_recommendation/issues'       => []);
 
   my $manager_id
     = $app->users->find_or_create(login => 'manager_user', email => 'manager@example.com', roles => ['manager'])->{id};
   my $review = $add->(
-    1, 'perl-Mojolicious', $manager_id, $rec->('NEEDS HUMAN REVIEW'),
-    0, 1, ['review', 'model:x', 'issue:pkg-fix', 'issue:compat', 'issue:compatibility']
+    1, 'perl-Mojolicious', $manager_id, $body, 0, 1,
+    $rec->('needs-human-review', 'model:x', 'issue:pkg-fix', 'issue:compat', 'issue:compatibility', 'issue:non-free')
   );
   $t->get_ok('/reviews/meta/1')
     ->status_is(200)
     ->json_is('/ai_recommendation/id'           => $review->{id})
-    ->json_is('/ai_recommendation/verdict'      => 'NEEDS HUMAN REVIEW')
+    ->json_is('/ai_recommendation/verdict'      => 'needs-human-review')
     ->json_is('/ai_recommendation/author_login' => 'manager_user')
     ->json_is('/ai_recommendation/bot'          => 0, 'a person')
     ->json_is(
-    '/ai_recommendation/issue' => {name => 'compatibility', label => 'compatibility', owner => 'lawyer'},
-    'the first issue in the skill order wins, unknown names never do'
+    '/ai_recommendation/issue' => {name => 'non-free', label => 'non-free', owner => 'lawyer'},
+    'the most severe issue leads'
+    )
+    ->json_is(
+    '/ai_recommendation/issues' => [
+      {name => 'non-free',      label => 'non-free',      owner => 'lawyer'},
+      {name => 'compatibility', label => 'compatibility', owner => 'lawyer'},
+      {name => 'pkg-fix',       label => 'packaging fix', owner => 'packager'}
+    ],
+    'every issue in severity order, unknown names never'
     );
 
-  $t->get_ok('/reviews/meta/2')->status_is(200)->json_is('/ai_recommendation/verdict' => 'REJECT');
+  $t->get_ok('/reviews/meta/2')->status_is(200)->json_is('/ai_recommendation/verdict' => 'reject');
   $db->update('bot_packages', {checksum => 'rec-A'}, {id => 2});
   $t->get_ok('/reviews/meta/2')
     ->status_is(200)
@@ -1109,7 +1147,7 @@ subtest 'AI recommendation in the report metadata' => sub {
 
   my $bot_id = $app->users->find_or_create(login => 'review-bot', roles => ['user'])->{id};
   $app->users->add_role($bot_id, 'agent');
-  my $bot_note = $add->(1, 'perl-Mojolicious', $bot_id, $rec->('ACCEPT'), 0, 1, ['review', 'issue:pkg-fix']);
+  my $bot_note = $add->(1, 'perl-Mojolicious', $bot_id, $body, 0, 1, $rec->('accept', 'issue:pkg-fix'));
   $t->get_ok('/reviews/meta/1')
     ->status_is(200)
     ->json_is('/ai_recommendation/id'           => $bot_note->{id})

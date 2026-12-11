@@ -1261,11 +1261,15 @@ The newest recommendation that applies to the report (written on it, or on a rev
 is also shown on the report page itself, right below the reason it needs review, and links to the full note. Only notes
 by accounts with the `recommend` capability count there (people who can review packages themselves, and bot
 accounts): any API key with write access can post an AI note, and a recommendation shown that prominently has to come
-from an account trusted for it. A note whose
-first line is not the skill's fixed recommendation line is left in the Notes tab only. The same note can name the main
-open issue (`issue:` tag); the review listings show it as a label of who has to act, packager or lawyer, which makes
-it triage only, never a decision. Labels are read from the recommendation note alone, so they follow the same trust
-rule and the newest note wins.
+from an account trusted for it.
+
+The recommendation is read from tags only, never from the note prose: a `verdict:` tag (`accept`, `needs-human-review`,
+`reject`) and any number of `issue:` tags (`license-change`, `non-free`, `license-policy`, `compatibility`,
+`pkg-fix`, worst first). Cavil owns this vocabulary and validates it on every write, from the web UI and from agents
+alike, so a different agent skill that writes the same tags gets the same server features: the report bubble, the
+listing labels and filters, and the per-product Insights statistics. Who has to act, lawyer or packager, is derived
+from the issue on the server, which keeps the tags agents have to choose few. Labels are triage only, never a
+decision, and follow the same trust rule as the recommendation, newest note wins.
 
 Notes are shared across every review of a package family (see *Package Families*), which makes them the natural home for
 context that outlives a single version - but only if the context survives the churn. A note ages out two ways: newer

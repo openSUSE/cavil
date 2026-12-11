@@ -346,6 +346,21 @@ t.test('Cavil UI - admin browsing', skipUnlessOnline, async t => {
 
       const href = await page.getAttribute('#open-reviews .cavil-issue-label', 'href');
       t.match(href, /^\/reviews\/details\/\d+#notes$/, 'the label leads to the notes of the report');
+
+      // The ? inside the filter field explains the tokens
+      await page.click('#cavil-pkg-filter [data-filter-help]');
+      await page.waitForSelector('.help-modal.show');
+      const help = await page.innerText('.help-modal.show');
+      t.match(help, /verdict:reject/, 'help lists the verdict token');
+      t.match(help, /license-change, non-free, license-policy, compatibility or pkg-fix/, 'and every issue');
+      t.notMatch(help, /state:accepted/, 'state is for product pages only');
+      await page.locator('.help-modal.show .btn-close').click();
+      await page.waitForSelector('.help-modal.show', {state: 'detached'});
+      await page.locator('.modal-backdrop').waitFor({state: 'detached'});
+      t.ok(
+        await page.evaluate(() => document.activeElement.matches('[data-filter-help]')),
+        'focus returns to the ? button'
+      );
     });
 
     await t.test('Note icons and the Annotated filter on a product', async t => {
@@ -374,6 +389,49 @@ t.test('Cavil UI - admin browsing', skipUnlessOnline, async t => {
       ]);
       await page.waitForSelector('#all-done');
       t.equal(await page.locator('#product-reviews tbody > tr .cavil-list-notes').count(), 0, 'filtered away');
+    });
+
+    await t.test('AI review insights on a product', async t => {
+      // openSUSE:Leap:16.0 ships the three agent reviews: one accept, two needing a human, one naming pkg-fix
+      await page.goto(`${url}/products/openSUSE:Leap:16.0`);
+      await page.waitForSelector('#product-reviews tbody > tr');
+      t.equal(await page.locator('[data-reject-count]').count(), 0, 'no tab badge without rejects');
+      await page.click('[data-tab="insights"]');
+      await page.waitForSelector('#product-ai-verdicts');
+      t.match(page.url(), /#insights$/, 'the tab is in the URL');
+      t.equal(
+        await page.isVisible('#product-reviews .cavil-list-panel'),
+        false,
+        'the list is hidden behind the other tab'
+      );
+      const verdict = (name, column) => page.locator(`[data-ai-verdict="${name}"] td`).nth(column).innerText();
+      t.equal(await verdict('accept', 0), '1', 'open accept');
+      t.equal(await verdict('needs-human-review', 3), '2', 'needs human review total');
+      t.equal(await verdict('reject', 3), '0', 'no reject');
+      t.equal(await verdict('none', 3), '0', 'every package has an AI review');
+      t.equal(await page.locator('[data-ai-issue="pkg-fix"] td').first().innerText(), '1', 'packaging fix counted');
+
+      await Promise.all([
+        page.waitForResponse(
+          resp => /\/pagination\/products\//.test(resp.url()) && /verdict(%3A|:)needs-human-review/.test(resp.url())
+        ),
+        page.locator('[data-ai-issue="pkg-fix"] td a').first().click()
+      ]);
+      await page.waitForFunction(() => document.querySelectorAll('#product-reviews tbody > tr').length === 1);
+      t.equal(
+        await page.inputValue('#product-reviews-filter-input'),
+        'verdict:needs-human-review issue:pkg-fix',
+        'a count opens the list with its filter'
+      );
+      t.match(await page.innerText('#product-reviews tbody'), /perl-UI-Test1/, 'the package with that issue');
+
+      // Number keys switch tabs; a product without AI reviews collapses to one line
+      await page.keyboard.press('2');
+      await page.waitForSelector('#product-ai-verdicts');
+      await page.goto(`${url}/products/openSUSE:Factory#insights`);
+      await page.waitForSelector('[data-ai-summary-empty]');
+      t.match(await page.innerText('[data-ai-summary-empty]'), /No AI reviews for this package/);
+      t.equal(await page.locator('#product-ai-verdicts').count(), 0, 'no empty tables');
     });
 
     await t.test('Reports', async t => {

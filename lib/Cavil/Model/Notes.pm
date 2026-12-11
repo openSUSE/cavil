@@ -5,24 +5,38 @@ package Cavil::Model::Notes;
 use Mojo::Base -base, -signatures;
 use Cavil::Model::AuditLog qw(audit_event);
 use Cavil::Role            qw(roles_with_capability);
-use Cavil::Util            qw(family_of paginate FAMILY_OF);
+use Cavil::Util            qw(family_of paginate validate_tags FAMILY_OF);
 use Exporter 'import';
 
-our @EXPORT_OK = qw(NOTE_BODY_MAX_LENGTH REVIEW_TAG recommendation_sql relevance_predicate review_issue_names);
+our @EXPORT_OK = (
+  qw(NOTE_BODY_MAX_LENGTH REVIEW_ISSUES REVIEW_TAG REVIEW_VERDICTS recommendation_sql relevance_predicate),
+  qw(review_issue_names review_issues validate_note_tags)
+);
 use constant NOTE_BODY_MAX_LENGTH => 65535;
 
-# Convention, not schema: the tag cavil-review-note writes, its idempotency guard checks, and the
-# review listings key their "the agent has been here" icon on.
+# The tag review notes carry, their idempotency guard checks, and the review listings key their "the agent has been
+# here" icon on.
 use constant REVIEW_TAG => 'review';
-use constant VERDICT_RE => '^\s*AI-assisted review recommendation:\s*(ACCEPT|NEEDS HUMAN REVIEW|REJECT)\s*(\n|$)';
 
-# The main open issue cavil-review-note tags an escalated review with ("issue:pkg-fix"), and who resolves it, in the
-# order the skill checks them, so the first one wins should a note carry several
+# The "verdict:" and "issue:" tags are a spec owned by Cavil, not by an agent skill, so any skill writing them works
+# with every server feature. Issues are in severity order, worst first, which picks the label a listing shows.
+use constant REVIEW_VERDICTS => ['accept', 'needs-human-review', 'reject'];
 use constant REVIEW_ISSUES => [
-  ['license-policy', 'license policy', 'lawyer'],
-  ['compatibility',  'compatibility',  'lawyer'],
-  ['does-it-ship',   'shipping check', 'packager'],
-  ['pkg-fix',        'packaging fix',  'packager']
+  ['license-change', 'license change', 'lawyer', 'An update moved from open source to non-free terms'],
+  ['non-free',       'non-free', 'lawyer', 'Proprietary, non-commercial or source-available terms in shipped code'],
+  [
+    'license-policy',
+    'license policy',
+    'lawyer',
+    "Another license that needs a lawyer's ruling (AGPL, BSD-4-Clause, patent terms, an unrated or unidentified license)"
+  ],
+  ['compatibility', 'compatibility', 'lawyer', 'A flagged license combination not shown to be separate'],
+  [
+    'pkg-fix',
+    'packaging fix',
+    'packager',
+    'The package metadata needs fixing: the declared license is wrong or incomplete, or a required license text is missing'
+  ]
 ];
 my %ISSUES = map { $_->[0] => $_ } @{REVIEW_ISSUES()};
 
@@ -294,25 +308,30 @@ sub relevant_tagged_note ($self, $package_name, $package_id, $checksum, $tag, %o
 # Any user with a write key can post an AI note, so only those by trusted authors speak for the report. The newest
 # such note per review, for the reviews matched by $where (on bot_packages r). Shared with the issue filters.
 sub recommendation_sql ($db, $where) {
-  my $verdict = $db->dbh->quote(VERDICT_RE);
-  my $roles   = join ',', map { $db->dbh->quote($_) } @{roles_with_capability('recommend')};
-  my $review  = $db->dbh->quote(REVIEW_TAG);
-  my $issues  = join ',', map { $db->dbh->quote($_->[0]) } @{REVIEW_ISSUES()};
+  my $quote = sub {
+    join ',', map { $db->dbh->quote($_) } @_;
+  };
+  my $roles    = $quote->(@{roles_with_capability('recommend')});
+  my $review   = $quote->(REVIEW_TAG);
+  my $verdicts = $quote->(map {"verdict:$_"} @{REVIEW_VERDICTS()});
+  my $issues   = $quote->(map { $_->[0] } @{REVIEW_ISSUES()});
 
-  # An ACCEPT verdict has no open issue, whatever its tags say
+  # An accept verdict has no open issue, whatever its tags say
   return qq{
-    SELECT DISTINCT ON (r.id) r.id AS package_id, c.id, substring(c.body FROM $verdict) AS verdict,
-           u.login AS author_login, 'agent' = ANY(u.roles) AS bot, EXTRACT(EPOCH FROM c.created) AS created_epoch,
-           CASE WHEN substring(c.body FROM $verdict) <> 'ACCEPT' THEN
-             (SELECT n FROM unnest(ARRAY[$issues]) WITH ORDINALITY i(n, o) WHERE 'issue:' || n = ANY(c.tags)
-               ORDER BY o LIMIT 1)
-           END AS issue
+    SELECT DISTINCT ON (r.id) r.id AS package_id, c.id, v.verdict, u.login AS author_login,
+           'agent' = ANY(u.roles) AS bot, EXTRACT(EPOCH FROM c.created) AS created_epoch,
+           CASE WHEN v.verdict = 'accept' THEN '{}'::text[] ELSE
+             ARRAY(SELECT n FROM unnest(ARRAY[$issues]) WITH ORDINALITY i(n, o) WHERE 'issue:' || n = ANY(c.tags)
+                    ORDER BY o)
+           END AS issues
       FROM bot_packages r
       JOIN package_notes c ON c.family = r.family
       JOIN bot_users u ON c.author = u.id
       LEFT JOIN bot_packages np ON c.package = np.id
+      CROSS JOIN LATERAL (SELECT substr(t, 9) AS verdict FROM unnest(c.tags) t WHERE t IN ($verdicts) LIMIT 1) v
      WHERE $where AND c.ai_assisted AND NOT c.lawyer_only AND c.tags @> ARRAY[$review]
-       AND u.roles && ARRAY[$roles]::text[] AND (c.package = r.id OR np.checksum = r.checksum) AND c.body ~ $verdict
+       AND c.tags && ARRAY[$verdicts]::text[] AND u.roles && ARRAY[$roles]::text[]
+       AND (c.package = r.id OR np.checksum = r.checksum)
      ORDER BY r.id, c.id DESC
   };
 }
@@ -325,10 +344,45 @@ sub ai_recommendations ($self, $ids) {
   my %by_id;
   for my $rec (@$recs) {
     my $id = delete $rec->{package_id};
-    if (my $issue = $ISSUES{$rec->{issue} // ''}) { @{$rec->{issue} = {}}{qw(name label owner)} = @$issue }
-    $by_id{$id} = $rec;
+    $rec->{issues} = review_issues($rec->{issues});
+    $rec->{issue}  = $rec->{issues}[0];
+    $by_id{$id}    = $rec;
   }
   return \%by_id;
+}
+
+# Shape checks plus the spec of the reserved "verdict:" and "issue:" namespaces. Only AI-assisted review notes
+# must carry a verdict, a human "review" note is the reviewer's own word.
+sub validate_note_tags ($tags, $ai_assisted = 0) {
+  my ($clean, $error) = validate_tags($tags);
+  return (undef, $error) if $error;
+
+  my (%seen, @tags);
+  for my $tag (map { /^(?:verdict|issue):/i ? lc : $_ } @$clean) {
+    push @tags, $tag unless $seen{$tag}++;
+  }
+
+  my %allowed = (verdict => REVIEW_VERDICTS, issue => [map { $_->[0] } @{REVIEW_ISSUES()}]);
+  for my $tag (grep {/^(?:verdict|issue):/} @tags) {
+    my ($space, $value) = split /:/, $tag, 2;
+    next if grep { $_ eq $value } @{$allowed{$space}};
+    return (undef, qq{Unknown $space "$value", allowed: } . join(', ', @{$allowed{$space}}));
+  }
+
+  my @verdicts = grep {/^verdict:/} @tags;
+  return (undef, 'A note can have only one verdict')             if @verdicts > 1;
+  return (undef, 'A verdict needs the "' . REVIEW_TAG . '" tag') if @verdicts  && !$seen{+REVIEW_TAG};
+  return (undef, 'Issues need a verdict')                        if !@verdicts && grep {/^issue:/} @tags;
+  return (undef, 'A "' . REVIEW_TAG . '" note needs a verdict, allowed: ' . join(', ', @{REVIEW_VERDICTS()}))
+    if $ai_assisted && $seen{+REVIEW_TAG} && !@verdicts;
+  return (undef,  'An accept verdict has no issues') if $seen{'verdict:accept'} && grep {/^issue:/} @tags;
+  return (\@tags, undef);
+}
+
+# Issue names to display objects, worst first
+sub review_issues ($names) {
+  my %want = map { $_ => 1 } @$names;
+  return [map { {name => $_->[0], label => $_->[1], owner => $_->[2]} } grep { $want{$_->[0]} } @{REVIEW_ISSUES()}];
 }
 
 # Issue names an owner (or the name itself) stands for in the issue filters

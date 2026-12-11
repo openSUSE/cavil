@@ -676,18 +676,17 @@ sub ui_fixtures ($self, $app) {
   $notes->add($app->packages->find_by_name_and_md5('harbor-helm', '4fcfdab0e71b0bebfdf8b5cc3badfec4')->{id},
     'harbor-helm', $bot_id, 'Chart bundles upstream manifests, worth a look.', 0);
   my $agent_id = $app->users->find_or_create(login => 'review-bot', roles => ['user', 'agent'])->{id};
+  my @leap;
   for my $rec (
-    ['perl-UI-Test1', 'NEEDS HUMAN REVIEW', 'issue:pkg-fix'],
-    ['perl-UI-Test2', 'NEEDS HUMAN REVIEW'],
-    ['perl-UI-Test3', 'ACCEPT']
+    ['perl-UI-Test1', 'needs-human-review', 'issue:pkg-fix'],
+    ['perl-UI-Test2', 'needs-human-review'],
+    ['perl-UI-Test3', 'accept']
     )
   {
     my ($name, $verdict, @tags) = @$rec;
-    $notes->add(
-      $app->packages->find_by_name_and_md5($name, 'doesnotexist')->{id},
-      $name, $agent_id, "AI-assisted review recommendation: $verdict\n\n- Checked.\n",
-      0,     1,         ['review', @tags]
-    );
+    push @leap, my $id = $app->packages->find_by_name_and_md5($name, 'doesnotexist')->{id};
+    $notes->add($id, $name, $agent_id, "Issues for legal reviewer:\n- Checked.\n",
+      0, 1, ['review', "verdict:$verdict", @tags]);
   }
 
   # 25 seeded notes so endless scroll must fetch a second page (default
@@ -709,9 +708,10 @@ sub ui_fixtures ($self, $app) {
   my $mlm1     = $products->find_or_create('SUSE:SLE-15-SP7:Update:Products:MLM51')->{id};
   my $mlm2     = $products->find_or_create('SUSE:SLE-15-SP7:Update:Products:MLM51:Update')->{id};
   my $factory  = $products->find_or_create('openSUSE:Factory')->{id};
-  $products->update($mlm1,    [1]);
-  $products->update($mlm2,    [2]);
-  $products->update($factory, [1]);
+  $products->update($mlm1,                                                 [1]);
+  $products->update($mlm2,                                                 [2]);
+  $products->update($factory,                                              [1]);
+  $products->update($products->find_or_create('openSUSE:Leap:16.0')->{id}, \@leap);
   $products->set_annotation('SUSE:SLE-15-SP7:Update:Products:MLM51',        'Multi-Linux Manager');
   $products->set_annotation('SUSE:SLE-15-SP7:Update:Products:MLM51:Update', 'Multi-Linux Manager');
 
@@ -854,12 +854,10 @@ sub report_notice_fixtures ($self, $app) {
   );
 
   my $ai_id = $app->users->find_or_create(login => 'review-bot', roles => ['user', 'agent'])->{id};
-  $app->notes->add($v2, 'report-notice', $ai_id,
-    "AI-assisted review recommendation: ACCEPT\n\nIssues for legal reviewer:\n- Declared license matches.\n",
-    0, 1, ['review']);
-  $app->notes->add($v1, 'report-notice', $ai_id,
-    "AI-assisted review recommendation: NEEDS HUMAN REVIEW\n\nIssues for legal reviewer:\n- Pairs not separate.\n",
-    0, 1, ['review', 'issue:compatibility']);
+  $app->notes->add($v2, 'report-notice', $ai_id, "Issues for legal reviewer:\n- Declared license matches.\n",
+    0, 1, ['review', 'verdict:accept']);
+  $app->notes->add($v1, 'report-notice', $ai_id, "Issues for legal reviewer:\n- Pairs not separate.\n",
+    0, 1, ['review', 'verdict:needs-human-review', 'issue:pkg-fix', 'issue:compatibility']);
 
   # A separate name isolates the no-significant-difference history.
   my $other = 'report-notice-same';

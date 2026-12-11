@@ -1504,54 +1504,6 @@ export default {
 .reindexing-progress {
   padding: 0 0.85rem 0.75rem;
 }
-.report-tabs {
-  align-items: stretch;
-  border-bottom: 1px solid var(--cavil-border);
-  display: flex;
-  gap: 4px;
-  margin: 24px 0 16px;
-}
-.report-tab {
-  align-items: center;
-  background: transparent;
-  border: 1px solid transparent;
-  border-bottom: 0;
-  border-radius: 6px 6px 0 0;
-  color: var(--cavil-fg-muted);
-  cursor: pointer;
-  display: inline-flex;
-  font-size: 14px;
-  font-weight: 500;
-  gap: 8px;
-  margin-bottom: -1px;
-  padding: 10px 16px;
-  transition:
-    background-color 0.15s,
-    color 0.15s;
-}
-.report-tab:hover:not(:disabled):not(.active) {
-  background: var(--cavil-canvas-tint);
-  color: var(--cavil-fg);
-}
-.report-tab.active {
-  background: var(--cavil-canvas);
-  border-color: var(--cavil-border);
-  color: var(--cavil-fg);
-  font-weight: 600;
-}
-.report-tab-badge {
-  background: var(--cavil-neutral-bg);
-  border-radius: 10px;
-  color: var(--cavil-fg-muted);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1;
-  padding: 3px 8px;
-}
-.report-tab.active .report-tab-badge {
-  background: var(--cavil-accent-bg);
-  color: var(--cavil-accent);
-}
 .report-tab-badge.report-tab-badge-lawyer {
   background: var(--cavil-attention-bg);
   color: var(--cavil-attention-deep);

@@ -840,15 +840,25 @@ subtest 'Pagination' => sub {
     my $agent = $notes->add($open->{id}, $open->{name}, $lawyer_id, 'Agent review', 0, 1, ['review']);
     $t->get_ok('/pagination/reviews/open?annotated=true')
       ->json_is('/page/0/relevant_note', 'ai_review')
-      ->json_is('/page/0/ai_issue', undef, 'no issue without a verdict line');
+      ->json_is('/page/0/ai_issue', undef, 'no issue without a verdict tag');
 
-    my $rec
-      = $notes->add($open->{id}, $open->{name}, $lawyer_id,
-      "AI-assisted review recommendation: NEEDS HUMAN REVIEW\n\n- Wrong License tag\n",
-      0, 1, ['review', 'issue:pkg-fix']);
+    my $rec = $notes->add($open->{id}, $open->{name}, $lawyer_id, "- Wrong License tag\n",
+      0, 1, ['review', 'verdict:needs-human-review', 'issue:pkg-fix']);
     $t->get_ok('/pagination/reviews/open?annotated=true')
       ->json_is('/page/0/ai_issue'   => {name => 'pkg-fix', label => 'packaging fix', owner => 'packager'})
-      ->json_is('/page/0/ai_verdict' => 'NEEDS HUMAN REVIEW');
+      ->json_is('/page/0/ai_issues'  => [{name => 'pkg-fix', label => 'packaging fix', owner => 'packager'}])
+      ->json_is('/page/0/ai_verdict' => 'needs-human-review');
+
+    my $product = $t->app->products->find_or_create('api:summary')->{id};
+    $t->app->products->update($product, [$open->{id}]);
+    $t->get_ok('/pagination/products/summary/api:summary')
+      ->status_is(200)
+      ->json_is('/packages'                    => 1)
+      ->json_is('/verdicts/1/verdict'          => 'needs-human-review')
+      ->json_is('/verdicts/1/new'              => 1)
+      ->json_is('/issues/4/name'               => 'pkg-fix')
+      ->json_is('/issues/4/needs-human-review' => 1);
+    $t->app->products->remove('api:summary');
 
     my $db = $t->app->pg->db;
     $db->update('bot_packages', {state => 'acceptable'}, {id => $open->{id}});

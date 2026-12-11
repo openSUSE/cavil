@@ -4,7 +4,7 @@
 package Cavil::Controller::Notes;
 use Mojo::Base 'Mojolicious::Controller', -signatures;
 
-use Cavil::Model::Notes qw(NOTE_BODY_MAX_LENGTH);
+use Cavil::Model::Notes qw(NOTE_BODY_MAX_LENGTH review_issues validate_note_tags);
 use Cavil::Util         qw(validate_tags);
 use Mojo::JSON          qw(from_json true false);
 
@@ -102,7 +102,7 @@ sub create ($self) {
   return $self->render(json => {error => _pin_limit_error()},         status => 400)
     if $pinned && $self->notes->pinned_count($pkg->{name}) >= PIN_LIMIT;
 
-  my ($tags, $tag_error) = validate_tags($self->_tags_from_params);
+  my ($tags, $tag_error) = validate_note_tags($self->_tags_from_params);
   return $self->render(json => {error => $tag_error}, status => 400) if $tag_error;
 
   my $author = $self->users->find(login => $self->current_user)
@@ -214,7 +214,7 @@ sub update ($self) {
     unless $is_owner || $can_curate;
 
   my $raw_tags = $self->_tags_from_params;
-  my ($tags, $tag_error) = validate_tags($raw_tags);
+  my ($tags, $tag_error) = validate_note_tags($raw_tags, $note->{ai_assisted});
   return $self->render(json => {error => $tag_error}, status => 400) if $tag_error;
   my $tags_arg = defined $raw_tags ? $tags : undef;
 
@@ -278,6 +278,7 @@ sub _format_note ($self, $row, $user_id, $current_checksum = undef) {
     limitation    => $row->{limitation}  ? \1 : \0,
     same_report   => $same_report,
     tags          => $row->{tags} // [],
+    issues        => review_issues([map { /^issue:(.+)$/ ? $1 : () } @{$row->{tags} // []}]),
     package_name  => $row->{package_name},
     can_delete    => ($is_owner || $can_curate) ? \1 : \0,
     can_edit      => ($is_owner || $can_curate) ? \1 : \0,

@@ -5,7 +5,7 @@ package Cavil::Model::Packages;
 use Mojo::Base -base, -signatures;
 
 use Cavil::Model::AuditLog qw(audit_event);
-use Cavil::Model::Notes    qw(recommendation_sql relevance_predicate review_issue_names);
+use Cavil::Model::Notes    qw(REVIEW_ISSUES REVIEW_VERDICTS recommendation_sql relevance_predicate review_issue_names);
 use Cavil::Model::Settings;
 use Cavil::Util qw(checkout_path external_link_data file_glob incoming_priority lookup_tokens md5_file paginate),
   qw(family_of package_family parse_list_filter parse_lookup FAMILY_OF),
@@ -17,6 +17,9 @@ use Mojo::JSON qw(false to_json true);
 use Mojo::Util qw(dumper encode md5_sum scope_guard);
 
 has [qw(checkout_dir classifier log minion pg)];
+
+use constant STATE_GROUPS =>
+  {new => ['new'], accepted => ['acceptable', 'acceptable_by_lawyer'], rejected => ['unacceptable']};
 
 # Adding a derived format is an entry here plus its generator; the job, the polled state, the routes and
 # the report UI all read this list. "gzip" is per entry because a format can be an archive served as it
@@ -790,19 +793,31 @@ sub _annotated_filter ($db, $options, $column = 'id') {
     . relevance_predicate('p') . " $lawyer" . ($tag ? " AND c.tags @> ARRAY[$tag]::text[]" : '') . ')';
 }
 
-# Resolved first and matched with IN, like _annotated_filter
-sub _issue_filter ($db, $value, $where) {
-  return '' unless defined $value;
-  my $names = join ',', map { $db->dbh->quote($_) } @{review_issue_names(lc $value)};
-  my $match = lc $value eq 'none' ? "verdict = 'ACCEPT'" : $names ? "issue IN ($names)" : undef;
-  my $recs  = recommendation_sql($db, $where);
-  return $match ? "AND id IN (SELECT package_id FROM ($recs) recs WHERE $match)" : 'AND FALSE';
+# Resolved first and matched with IN, like _annotated_filter; "verdict:none" is every review no recommendation applies to
+sub _ai_filter ($db, $quals, $where) {
+  my ($verdict, $issue) = map { defined $_ ? lc : undef } @$quals{qw(verdict issue)};
+  ($verdict, $issue) = ('accept', undef) if defined $issue && $issue eq 'none' && !defined $verdict;
+  return '' unless defined $verdict || defined $issue;
+
+  my @match;
+  if (defined $issue) {
+    my $names = join ',', map { $db->dbh->quote($_) } @{review_issue_names($issue)};
+    return 'AND FALSE' unless $names;
+    push @match, "issues && ARRAY[$names]::text[]";
+  }
+  my $recs = recommendation_sql($db, $where);
+  if (defined $verdict && $verdict eq 'none') {
+    return 'AND FALSE' if @match;
+    return "AND id NOT IN (SELECT package_id FROM ($recs) recs)";
+  }
+  push @match, 'verdict = ' . $db->dbh->quote($verdict) if defined $verdict;
+  return "AND id IN (SELECT package_id FROM ($recs) recs WHERE " . join(' AND ', @match) . ')';
 }
 
 sub paginate_open_reviews ($self, $options) {
   my $db = $self->pg->db;
 
-  my ($quals, $text) = parse_list_filter($options->{search}, ['tag', 'issue']);
+  my ($quals, $text) = parse_list_filter($options->{search}, ['tag', 'issue', 'verdict']);
 
   my $search = '';
   if (length($text) > 0) {
@@ -817,7 +832,7 @@ sub paginate_open_reviews ($self, $options) {
     $tag = "AND EXISTS (SELECT 1 FROM unnest(tags) t WHERE t ILIKE $quoted)";
   }
 
-  my $issue = _issue_filter($db, $quals->{issue}, "r.state = 'new' AND NOT r.obsolete");
+  my $issue = _ai_filter($db, $quals, "r.state = 'new' AND NOT r.obsolete");
 
   my $priority = '';
   if ($options->{priority}) {
@@ -853,14 +868,57 @@ sub paginate_open_reviews ($self, $options) {
   return paginate($results, $options);
 }
 
+# A name resolves either to a single codestream (bot_products.name) or to a curated product group (the
+# bot_products.product annotation shared by several codestreams), so one query serves both cases
+sub _product_ids ($db, $name) {
+  return $db->query('SELECT id FROM bot_products WHERE name = ? OR product = ?', $name, $name)
+    ->arrays->flatten->to_array;
+}
+
+# The AI recommendations across a product's current packages, live, for its Insights tab and agents
+sub product_ai_summary ($self, $name, %opts) {
+  my $db       = $self->pg->db;
+  my $ids      = _product_ids($db, $name);
+  my %verdicts = map { $_ => {verdict => $_, new => 0, accepted => 0, rejected => 0, total => 0} } @{REVIEW_VERDICTS()},
+    'none';
+  my %issues
+    = map { $_->[0] => {name => $_->[0], label => $_->[1], owner => $_->[2], 'needs-human-review' => 0, reject => 0} }
+    @{REVIEW_ISSUES()};
+
+  my $rows = [];
+  if (@$ids) {
+    my $members = 'SELECT package FROM bot_package_products WHERE product IN (' . join(',', @$ids) . ')';
+    my $hidden  = join ' ', $opts{not_embargoed} ? 'AND NOT embargoed' : (),
+      $opts{not_obsolete} ? 'AND NOT obsolete' : ();
+    my $recs = recommendation_sql($db, "r.id IN ($members)");
+    $rows = $db->query(
+      "SELECT p.state, recs.verdict, recs.issues FROM bot_packages p LEFT JOIN ($recs) recs ON recs.package_id = p.id
+        WHERE p.id IN ($members) $hidden"
+    )->hashes;
+  }
+
+  my %group = map {
+    my $g = $_;
+    map { $_ => $g } @{STATE_GROUPS->{$g}}
+  } keys %{STATE_GROUPS()};
+  for my $row (@$rows) {
+    my $verdict = $verdicts{$row->{verdict} // 'none'};
+    $verdict->{total}++;
+    $verdict->{$group{$row->{state}}}++ if $group{$row->{state}};
+    $issues{$_}{$verdict->{verdict}}++ for @{$row->{issues} // []};
+  }
+
+  return {
+    packages => scalar @$rows,
+    verdicts => [@verdicts{@{REVIEW_VERDICTS()}, 'none'}],
+    issues   => [@issues{map { $_->[0] } @{REVIEW_ISSUES()}}]
+  };
+}
+
 sub paginate_product_reviews ($self, $name, $options) {
   my $db = $self->pg->db;
 
-  # A name resolves either to a single codestream (bot_products.name) or to a curated product group (the
-  # bot_products.product annotation shared by several codestreams). Collect every matching product id so
-  # one query serves both cases; an unknown name yields an empty page
-  my $product_ids
-    = $db->query('SELECT id FROM bot_products WHERE name = ? OR product = ?', $name, $name)->arrays->flatten->to_array;
+  my $product_ids = _product_ids($db, $name);
   return paginate([], $options) unless @$product_ids;
 
   my $attention = '';
@@ -873,7 +931,7 @@ sub paginate_product_reviews ($self, $name, $options) {
     $unresolved = "AND unresolved_matches > 0";
   }
 
-  my ($quals, $text) = parse_list_filter($options->{search}, ['issue']);
+  my ($quals, $text) = parse_list_filter($options->{search}, ['issue', 'verdict', 'state']);
   my $search = '';
   if (length($text) > 0) {
     my $quoted = $db->dbh->quote("\%$text\%");
@@ -882,7 +940,13 @@ sub paginate_product_reviews ($self, $name, $options) {
 
   my $in_product
     = 'r.id IN (SELECT package FROM bot_package_products WHERE product IN (' . join(',', @$product_ids) . '))';
-  my $issue = _issue_filter($db, $quals->{issue}, $in_product);
+  my $issue = _ai_filter($db, $quals, $in_product);
+
+  my $state = '';
+  if (defined(my $value = $quals->{state})) {
+    my $states = STATE_GROUPS->{lc $value} // [lc $value];
+    $state = 'AND state::text IN (' . join(',', map { $db->dbh->quote($_) } @$states) . ')';
+  }
 
   my $patent = '';
   if ($options->{patent} eq 'true') {
@@ -922,7 +986,7 @@ sub paginate_product_reviews ($self, $name, $options) {
         obsolete, checksum, unresolved_matches, COUNT(*) OVER() AS total
       FROM bot_packages
       WHERE bot_packages.id IN (SELECT package FROM bot_package_products WHERE product = ANY(?))
-        $search $issue $attention $unresolved $patent $trademark $export_restricted $cla $eula $hidden $notes
+        $search $issue $state $attention $unresolved $patent $trademark $export_restricted $cla $eula $hidden $notes
       ORDER BY bot_packages.id DESC
       LIMIT ? OFFSET ?
     }, $product_ids, $options->{limit}, $options->{offset}
