@@ -170,7 +170,10 @@ sub register ($self, $app, $config) {
       . 'review with an identical license report), or [other report] (different licensing). Pass relevant_only=true '
       . 'to return only the first two. Notes marked [pinned] were singled out by a reviewer as standing context for '
       . 'every review of this package, so they sort first and are always returned regardless of relevant_only. Notes '
-      . 'marked [limitation] are limitations a lawyer set for every version of this package, they sort first as well.',
+      . 'marked [limitation] are limitations a lawyer set for every version of this package, they sort first as well. '
+      . 'Without package_id it lists the most recent notes across all packages instead, newest first, each naming the '
+      . 'package it was written on and its review state, so notes can be spot checked against their reports (filter '
+      . 'with tags such as ["review", "model:..."]).',
     input_schema => {
       type       => 'object',
       properties => {
@@ -179,8 +182,7 @@ sub register ($self, $app, $config) {
         relevant_only => {type => 'boolean', default => \0},
         limit         => {type => 'integer', minimum => 1, maximum => 100, default => 20},
         offset        => {type => 'integer', minimum => 0, default => 0}
-      },
-      required => ['package_id']
+      }
     },
     code => \&tool_cavil_get_notes
   );
@@ -761,10 +763,14 @@ sub tool_cavil_create_note ($tool, $args) {
 }
 
 sub tool_cavil_get_notes ($tool, $args) {
-  my $id = $args->{package_id};
-  my $c  = _get_controller($tool);
-  return $tool->text_result('Package not found', 1) unless my $pkg = $c->packages->find($id);
-  return $tool->text_result('Package is embargoed and may not be processed with AI', 1) if $pkg->{embargoed};
+  my $id  = $args->{package_id};
+  my $c   = _get_controller($tool);
+  my $pkg = {};
+  if (defined $id) {
+    return $tool->text_result('Package not found', 1) unless $pkg = $c->packages->find($id);
+    return $tool->text_result('Package is embargoed and may not be processed with AI', 1) if $pkg->{embargoed};
+  }
+  elsif ($args->{relevant_only}) { return $tool->text_result('relevant_only requires package_id', 1) }
 
   my ($limit, $limit_error) = _bounded_int_arg($args->{limit}, 20, 1, 100, 'limit');
   return $tool->text_result($limit_error, 1) if $limit_error;

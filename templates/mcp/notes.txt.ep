@@ -20,13 +20,17 @@ Filters: relevant_only=true
 %     $body = substr($body, 0, $body_limit) . "\n[Note body truncated]" if $body_limit && length $body > $body_limit;
 %     $body =~ s/^/> /mg;
 %     my $relevance = '[other report]';
-%     if (defined $current_package_id && $note->{package_id} && $note->{package_id} == $current_package_id) {
+%     if (!defined $current_package_id) {
+%       $relevance = $note->{package_id} ? "[package #$note->{package_id}, $note->{package_state}"
+%         . ($note->{package_obsolete} ? ', obsolete]' : ']') : '[package removed]';
+%     }
+%     elsif ($note->{package_id} && $note->{package_id} == $current_package_id) {
 %       $relevance = '[this report]';
 %     }
 %     elsif (defined $current_checksum && defined $note->{package_checksum} && $note->{package_checksum} eq $current_checksum) {
 %       $relevance = '[same report]';
 %     }
-## Note #<%== $note->{id} %> by <%== $note->{author_login} %> (<%== Mojo::Date->new($note->{created_epoch})->to_datetime %>) <%== $relevance %><%== $note->{package_name} ne $current_name ? " [for $note->{package_name}]" : '' %><%== $note->{limitation} ? ' [limitation]' : '' %><%== $note->{pinned} ? ' [pinned]' : '' %><%== $note->{ai_assisted} ? ' [AI-assisted]' : '' %><%== $note->{lawyer_only} ? ' [lawyer-only]' : '' %><%== @{$note->{tags}} ? ' [tags: ' . join(', ', @{$note->{tags}}) . ']' : '' %>
+## Note #<%== $note->{id} %> by <%== $note->{author_login} %> (<%== Mojo::Date->new($note->{created_epoch})->to_datetime %>) <%== $relevance %><%== $note->{package_name} ne ($current_name // '') ? " [for $note->{package_name}]" : '' %><%== $note->{limitation} ? ' [limitation]' : '' %><%== $note->{pinned} ? ' [pinned]' : '' %><%== $note->{ai_assisted} ? ' [AI-assisted]' : '' %><%== $note->{lawyer_only} ? ' [lawyer-only]' : '' %><%== @{$note->{tags}} ? ' [tags: ' . join(', ', @{$note->{tags}}) . ']' : '' %>
 
 %== $body
 

@@ -86,7 +86,7 @@ Authorization HTTP header:
 | [`cavil_get_file`](#cavil_get_file) | Read-only | Read part of a package file |
 | [`cavil_list_files`](#cavil_list_files) | Read-only | List files in a package |
 | [`cavil_create_note`](#cavil_create_note) | Read-write | Add an AI-assisted note |
-| [`cavil_get_notes`](#cavil_get_notes) | Read-only | List notes for a package |
+| [`cavil_get_notes`](#cavil_get_notes) | Read-only | List notes for a package or recent notes |
 | [`cavil_accept_review`](#cavil_accept_review) | Read-write | Accept a legal review |
 | [`cavil_reject_review`](#cavil_reject_review) | Read-write | Reject a legal review |
 | [`cavil_propose_ignore_snippet`](#cavil_propose_ignore_snippet) | Read-write | Propose ignoring a snippet |
@@ -239,12 +239,15 @@ role. An `issue:` tag on that note (`issue:pkg-fix`, `issue:does-it-ship`, `issu
 Get a paginated list of notes for a specific package, optionally filtered by tags. Notes a reviewer has pinned are
 marked `[pinned]`, sort first, and are always returned regardless of `relevant_only`. Notes marked `[limitation]` are
 limitations a lawyer set for every version of this package and its package family, they sort first as well. Notes are
-shared across the package family.
+shared across the package family. Without `package_id` it lists the most recent notes across all packages instead,
+newest first, each naming the package it was written on and its review state. Notes written on embargoed packages are
+left out.
 
 - **Required Roles**: `user` (read-only)
-- `package_id`: ID of package to list notes for. (number, required)
+- `package_id`: ID of package to list notes for. (number, optional)
 - `tags`: Return only notes carrying all of the given tags. (array of strings, optional)
-- `relevant_only`: When `true`, return only notes that apply to this report. Defaults to `false`. (boolean, optional)
+- `relevant_only`: When `true`, return only notes that apply to this report, requires `package_id`. Defaults to
+  `false`. (boolean, optional)
 - `limit`: Maximum number of notes to return. Defaults to `20`, maximum `100`. (number, optional)
 - `offset`: Number of notes to skip for pagination. Defaults to `0`. (number, optional)
 

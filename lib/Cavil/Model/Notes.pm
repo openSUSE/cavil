@@ -178,8 +178,14 @@ sub paginate_for_package ($self, $package_name, %opts) {
   my $limit  = $opts{limit}  // 20;
   my $offset = $opts{offset} // 0;
 
-  my @sql  = ('AND c.family = ' . FAMILY_OF);
-  my @args = (family_of($package_name));
+  my (@sql, @args);
+  if (defined $package_name) {
+    push @sql,  'AND c.family = ' . FAMILY_OF;
+    push @args, family_of($package_name);
+  }
+
+  # Without a package this is a feed for AI paths, which must not see notes written on embargoed reviews
+  else { push @sql, 'AND NOT COALESCE(p.embargoed, false)' }
 
   push @sql, 'AND c.lawyer_only = false' unless $opts{include_lawyer_only};
   if (defined $opts{tags} && @{$opts{tags}}) {
@@ -189,11 +195,11 @@ sub paginate_for_package ($self, $package_name, %opts) {
   _relevant_only(\@sql, \@args, \%opts) if $opts{relevant_only};
 
   # Notes for this report sort before newer ones from other versions, or a busy family pushes them off the page
-  my $relevance = '';
+  my $relevance = defined $package_name ? 'c.limitation DESC, c.pinned DESC,' : '';
   my @order;
   if (defined $opts{package_id}) {
-    $relevance = 'COALESCE(c.package = ? OR p.checksum = ?, false) DESC,';
-    @order     = ($opts{package_id}, $opts{checksum});
+    $relevance .= ' COALESCE(c.package = ? OR p.checksum = ?, false) DESC,';
+    @order = ($opts{package_id}, $opts{checksum});
   }
 
   # Offset pagination, so unlike list() this one can just sort pinned notes to
@@ -211,7 +217,7 @@ sub paginate_for_package ($self, $package_name, %opts) {
       JOIN bot_users u ON c.author = u.id
       LEFT JOIN bot_packages p ON c.package = p.id
      WHERE 1 = 1 } . join(' ', @sql) . qq{
-     ORDER BY c.limitation DESC, c.pinned DESC, $relevance c.id DESC
+     ORDER BY $relevance c.id DESC
      LIMIT ? OFFSET ?
   };
 
