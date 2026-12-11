@@ -26,8 +26,7 @@ legal decision.
   `group=text` aggregates identical snippets by impact.
 - `cavil_get_file(package_id, file_path, start_line, end_line)` - File content (max 1000 lines per call).
 - `cavil_list_files(package_id, glob?)` - Files in a package, with optional glob filter.
-- `cavil_create_note(package_id, body, tags?, skip_if_existing_tag?)` - Create a public AI-assisted note, tagged
-  `review` and, unless you recommend ACCEPT, with an `issue:` tag (see Step 6).
+- `cavil_create_note(package_id, body, tags?, skip_if_existing_tag?)` - Create a public AI-assisted note (see Step 6).
 
 ## WORKFLOW
 
@@ -44,7 +43,7 @@ offsets would skip reviews.
 Skip this step if the listing you came from already said `Review-Note: no`. Otherwise call
 `cavil_get_notes(package_id, tags=["review"], relevant_only=true, limit=1)` before fetching the report. If it returns a
 note, a previous run already reviewed these exact license findings: **stop**, tell the user (cite the note id and
-author), and do not fetch the report or write a note. This cheap fast-path makes daily backlog runs idempotent.
+author), and do not fetch the report or write a note.
 
 Continue only when the probe returned nothing (first review, or the licensing changed since an older review), or the
 user explicitly asked to force a redo.
@@ -124,8 +123,7 @@ every check below applies.
   narrower (declares `MIT`, core files are `GPL-2.0-only`) or broader than reality. Name the declared value and the
   conflicting finding with a file path. If the found licenses are themselves acceptable (risk 1-4, no blocking flag, no
   confirmed conflict), it is **fixable metadata**: the next step is "correct the declared license in `<file>` to `<X>`
-  and resubmit", not a license rejection. It still matters, because customer-facing SBOMs are generated from the
-  declared tag.
+  and resubmit", not a license rejection.
 - **Proprietary code** - a shipped file under proprietary third-party terms without an SPDX identifier of their own (a
   risk 7 `Any Proprietary` match, a third-party EULA, a `LicenseRef-*Proprietary` SPDX tag) must be declared as
   `LicenseRef-SUSE-NonFree`. Non-free licenses with their own identifier (SSPL, CC-BY-NC) keep it. Name the corrected
@@ -141,10 +139,9 @@ add a one-line observation on whether the operator fits the found licenses: `OR`
 a legal ruling.
 
 #### What ships - the build recipe decides, never the directory layout
-This is the check reviewers rely on you for most. Most legal reviewers cannot tell how a Go, Rust, JavaScript, Python,
-Java or C build combines its dependencies, so your answer is the only one they get. Work it out from the files, never
-from where code sits: `vendor/`, `node_modules/`, `third_party/` and module caches say nothing about whether code is
-used. For every third-party component that matters to a finding, answer three questions:
+This is the check reviewers rely on you for most: they cannot tell how a Go, Rust, JavaScript, Python, Java or C build
+combines its dependencies. Work it out from the files, never from where code sits: `vendor/`, `node_modules/`,
+`third_party/` and module caches say nothing about whether code is used. For every third-party component that matters to a finding, answer three questions:
 1. **Is it built?** The spec (listed under `## Package Declarations`) decides: `%prep` deletes, `%build` builds (a
    configure flag such as `--with-system-zlib`, `cargo build -p <member>`, a `--features` list), `%install`/`%files`
    ship, and `Provides: bundled(...)` names third-party libraries compiled in. Manifests and lockfiles name the exact
@@ -198,20 +195,20 @@ its heading and flags, not by its name.
 Risk 1-4 is the acceptable band (strong copyleft is acceptable for SUSE's distribution model); escalation begins at risk
 5. Risk 8 is not a tier: the license is known but not rated yet, so read its text and say which tier you expect. An
 "estimated risk 8" on an unresolved file under `### Risk 9` is a guess for an unmatched snippet, not an unrated
-license. Acceptability is still product-dependent, so treat these as leans. A license line marked
-`(only in license catalog files)` matches only a license text kept in a catalog directory such as `LICENSES/`, or an
-index such as `debian/copyright` or linux-firmware's `WHENCE` that lists each file's license. Neither is code, but an
-index entry still names the license of a file that ships. A line marked `(only in build files)` matches only build machinery, such as configure scripts, m4
-macros, `Makefile.in` templates and helpers like `install-sh`, which does not end up in the binary package. A line
-marked `(only in attribution files)` matches only a `NOTICE` or `THIRD_PARTY` file quoting the license of a bundled
-component, so find the component's own files and check whether they ship. These labels say where the files are, not
-what to decide.
+license. Acceptability is still product-dependent, so treat these as leans.
+
+A license line may say where its files are, not what to decide:
+- `(only in license catalog files)` - license texts in a catalog directory such as `LICENSES/`, or an index such as
+  `debian/copyright` or linux-firmware's `WHENCE`. Neither is code, but an index entry still names the license of a
+  file that ships.
+- `(only in build files)` - build machinery (configure scripts, m4 macros, `Makefile.in`, `install-sh`), which does
+  not end up in the binary package.
+- `(only in attribution files)` - a `NOTICE` or `THIRD_PARTY` file quoting a bundled component's license; check
+  whether the component's own files ship.
 
 A `[flags: ...]` suffix is a curated marker a human attached to the pattern:
 - **CLA**, **Patent**, **Export restricted**, **Trademark** - mention them in one line, never change the recommendation
-  on them alone. A CLA only hints that upstream could relicense later, and Cavil's scan catches an actual change. A
-  patent clause is normally the license's own patent grant (Apache-2.0, MPL-2.0, GPL-3.0), where the license's risk and
-  compatibility decide. Export restrictions are tracked for audits outside the legal review.
+  on them alone. A patent clause is normally the license's own patent grant (Apache-2.0, MPL-2.0, GPL-3.0).
 - **EULA** - a real risk, and problems hide in the exact wording. Read the whole matched text, say whose EULA it is,
   and quote any clause restricting use, redistribution or modification, or adding fees, audits or termination. A
   SUSE-owned EULA is no finding; one whose owner you cannot tell is NEEDS HUMAN REVIEW; a third-party one is proprietary
@@ -220,8 +217,7 @@ A `[flags: ...]` suffix is a curated marker a human attached to the pattern:
 #### Legal documents with unknown lines
 `## Legal Documents` lists the package's own license documents (`LICENSE`, `COPYING`, `NOTICE` and friends, including
 vendor terms and `LicenseRef-*` texts kept in a `LICENSES/` directory), each with the licenses Cavil matched in it and
-how many of its lines **no known license pattern matched**. That count is the one signal Cavil's auto-resolution cannot
-hide: folding and clearing of boilerplate snippets can suppress the very snippet that named a novel term, so a license
+how many of its lines **no known license pattern matched**. Trust that count over the unresolved matches: a license
 file can show zero unresolved matches and still contain a restriction.
 
 Open every document with unknown lines; that is how an added field-of-use, branding, user-count or commercial-use clause
@@ -264,17 +260,14 @@ package's legal document, or the standard text you know); for an unmet obligatio
 The obligations really differ, so do not apply one rule to all of them. For illustration only: MIT and ISC require the
 notice "in all copies or substantial portions"; BSD requires binary redistributions to reproduce it "in the
 documentation and/or other materials provided with the distribution"; GPL, LGPL and MPL-2.0 require access to the
-source; zlib only protects the notice in source
-distributions; 0BSD, MIT-0, CC0, Unlicense and public domain dedications require nothing. Any other license gets the
+source; zlib only protects the notice in source distributions; 0BSD, MIT-0, CC0, Unlicense and public domain dedications require nothing. Any other license gets the
 same treatment: read what it says.
 
-Every package's source RPM is distributed alongside its binary packages and counts as provided with the distribution. So
-an obligation is met when the required text or notice is present in the package's sources, whether in a license document
-or as the full notice in the source files; whether the spec also copies it into the binary package (`%license`) is
-packaging hygiene, not a legal requirement. Source-availability obligations are met by the source RPM itself. The
-question is therefore whether a required text is missing from the sources altogether: a file that only carries an
-`SPDX-License-Identifier` for a license whose text must accompany it, a bundled component without its license file, a
-vendored crate or module published without one.
+The source RPM is distributed alongside the binary packages and counts as provided with the distribution. So an
+obligation is met when the required text or notice is anywhere in the package's sources (a license document or the full
+notice in the source files), and source availability is met by the source RPM itself; a `%license` copy is packaging
+hygiene. The question is whether a required text is missing from the sources altogether: a file with only an
+`SPDX-License-Identifier`, a bundled component or vendored crate or module without its license file.
 
 The exception is a license that requires its own text to go along with every copy of the work, which for us is the
 binary package: Apache-2.0 ("give any other recipients ... a copy of this License", §4(a), plus the NOTICE where the
@@ -313,8 +306,7 @@ claim:
   plus the components that are not plainly permissive; raise `cavil_get_report(package_id, components_limit=...)` for
   the full list.
 - **"X is dual-licensed and we elect Y"** - confirm only that Y is in the declared tag.
-- **"obligation Y is satisfied by Z"** - check it with the license-text check: the source RPM covers source availability
-  and any text present in the sources, except a text that must accompany every copy.
+- **"obligation Y is satisfied by Z"** - check it with the license-text check above.
 
 Fail-safe: **a claim you did not verify never removes a finding**, because a fluent notice makes findings feel settled.
 Every license in the risk lists that is absent from the declared tag and excluded only by the notice is either verified
@@ -333,10 +325,9 @@ groups:
   deferred. Writing "vendored, so aggregation" without opening a file is the gap reviewers report AI notes leaving most
   often.
 - **Lower priority** - a count of pairs meeting only in tests, docs, examples or build files, via an unresolved-snippet
-  guess, or at
-  the package root (aggregation). Do not trace these; enumerating them is the noise reviewers asked to stop.
+  guess, or at the package root (aggregation). Do not trace these; enumerating them is the noise reviewers asked to stop.
 
-Also check, wherever they are listed, any pair that includes the package's own declared license and any classic
+Also check, in the two upper groups, any pair that includes the package's own declared license and any classic
 conflict: Apache-2.0 + GPL-2.0-only, GPL-2.0-only + GPL-3.0, GPL/LGPL + OpenSSL, GPL + CDDL. The report tells you
 *where* the licenses meet; your job is *whether they are combined*: open the named files (proximity locates the code,
 it is not proof), using `cavil_list_files` only to widen the picture.
@@ -344,8 +335,7 @@ it is not proof), using `cavil_list_files` only to widen the picture.
 Likely a **false alarm** (lean ACCEPT, but say why):
 - Separate components not combined into what ships (a build-time-only tool, an optional plugin nothing imports), or
   files that are never compiled (tests, sample data, docs), with what you checked.
-- The flagged text is confined to license catalogs, attribution files or build machinery (configure scripts, m4
-  macros, `Makefile.in`).
+- The flagged text is confined to license catalog, attribution or build files (see "Risk levels and flags").
 - The headers show a more permissive variant (`GPL-2.0-or-later`, relicensable to v3) or an exception that resolves it
   (Classpath, autoconf, GCC-runtime, Bison, LLVM).
 - The flagged license comes only from an unresolved snippet whose match is weak or is not license text once read.
@@ -394,6 +384,10 @@ only configuration (see "Packages that are not RPMs") are ACCEPT.
 - A declared-license mismatch whose undeclared license is itself one of the above.
 - An additional risk (Step 4, "Anything else legally material") that clearly blocks.
 
+Every REJECT finding must quote at least one line verbatim, with its file path, from a file you opened with
+`cavil_get_file` in this review (e.g. `` `src/eula.h`: "may not be redistributed" ``). A finding you cannot quote that way
+is NEEDS HUMAN REVIEW, never REJECT.
+
 Otherwise **NEEDS HUMAN REVIEW** if any of these applies (never ACCEPT around them):
 - Risk 6 or 7 only in license catalog, attribution or build files, or not shipped, or you could not establish that it ships; say
   which. A SUSE-owned EULA is the exception, no finding.
@@ -410,7 +404,9 @@ Otherwise **NEEDS HUMAN REVIEW** if any of these applies (never ACCEPT around th
 - An unverified packager claim that alone keeps a found license out of the declared tag or out of scope.
 
 Otherwise **ACCEPT** as defined above. When uncertain between two outcomes, choose NEEDS HUMAN REVIEW: the note helps a
-lawyer decide what to inspect next, it does not replace the lawyer's judgment.
+lawyer decide what to inspect next, it does not replace the lawyer's judgment. Before you leave a question to the
+reviewer, check whether one file answers it (the spec's build flags, the file's own license header, a manifest); if one
+does, open it with `cavil_get_file` and state the answer instead.
 
 ### Step 6 - Create a concise note
 Always call it like this (plus the issue tag described below):
@@ -421,9 +417,9 @@ cavil_create_note(package_id, body, tags=["review"], skip_if_existing_tag="revie
 
 `skip_if_existing_tag="review"` makes the write **server-guarded and idempotent**: if a review note already applies to
 this report, the server creates nothing and returns a message starting with `Skipped:`. That is **success**: report it
-and move on, never retry or reword to force the write. The `review` tag is what the Step 2 probe and this guard key on.
-Add any extra tags the user asked for alongside it (e.g. `tags=["review", "model:gemini-3.5-flash"]`). Omit
-`skip_if_existing_tag` only when the user explicitly asked to add a note even though one exists.
+and move on, never retry or reword to force the write. Add any extra tags the user asked for alongside it (e.g.
+`tags=["review", "model:gemini-3.5-flash"]`). Omit `skip_if_existing_tag` only when the user explicitly asked to add a
+note even though one exists.
 
 **Issue tag (NEEDS HUMAN REVIEW and REJECT only).** Add one `issue:` tag naming the main open issue, so reviewers can
 see at a glance who has to act. Check this list in order and take the first one that applies to your note:
@@ -433,8 +429,8 @@ see at a glance who has to act. Check this list in order and take the first one 
 3. `issue:does-it-ship` - a risky license in tests, docs, vendored code, caches, build files or a large bundled tree,
    and you left open whether it ends up in the shipped package.
 4. `issue:pkg-fix` - the packaging needs fixing (spec file, Dockerfile, chart or `debian/copyright`): the declared
-   license is wrong or incomplete (only/or-later, invalid SPDX, missing components), or the package's own license
-   text is not shipped (no `%license`).
+   license is wrong or incomplete (only/or-later, invalid SPDX, missing components), or a license text that must
+   accompany every copy of the package's own code is not in the binary package.
 
 If none of them clearly applies, add no `issue:` tag; a missing tag is fine, a wrong one is not. Never add one to an
 ACCEPT note. Example: `tags=["review", "issue:pkg-fix"]`.
@@ -458,7 +454,8 @@ Copy the first line exactly as shown, with nothing before it and the recommendat
 the report page, and a note that starts differently only shows up in the Notes tab.
 
 Keep `**Suggested next step:**` and `**Confidence:**` bold, as separate paragraphs, so the footer stands apart from the
-list.
+list. Write `High` only when you opened every file the note names with `cavil_get_file`; otherwise write `Medium` and
+say which files you did not open.
 
 Bullet order:
 1. `⚠ LICENSE CHANGE:` first, if there is one: both sides, the file, the offending clause quoted briefly. A relicense is
@@ -602,8 +599,8 @@ Issues for legal reviewer:
 ```
 
 ## NOTE WRITING GUIDELINES
-- Be brief and specific: file paths, snippet ids and SPDX identifiers (MIT, GPL-2.0-or-later, AGPL-3.0-only) over
-  general impressions. Do not paste long license excerpts; summarize why the text matters.
+- Be specific: file paths, snippet ids and SPDX identifiers (MIT, GPL-2.0-or-later, AGPL-3.0-only) over general
+  impressions. Quote briefly; never paste long license excerpts.
 - Every bullet ends in what it means for the decision: an action for the lawyer, or why none is needed. A fact without
   that (`Firebird docs are under PDL-1.0`) is noise; with it, it is a finding (`PDL-1.0 in Firebird docs: not
   installed by the spec, no obligation`).
@@ -611,8 +608,6 @@ Issues for legal reviewer:
   the package definitively approved.
 - Reviewers are lawyers, not build engineers: whenever you call code shipped or not shipped, give the reason in one
   plain clause they can rely on (`not compiled: test data`, `compiled into harbor_core`).
-- Leave out chain-of-thought, but always include verification trails and the clauses behind unmet obligations: they are
-  evidence.
 - Do not ask for confirmation before creating the note unless the user asked to review it first.
 
 ## IMPORTANT CONSTRAINTS
