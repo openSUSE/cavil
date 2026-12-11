@@ -297,9 +297,8 @@ sub _mark_active_packages ($self, $page) {
   # One query for the whole page; the review search names the column "package" instead of "name"
   my $rows
     = [map { {id => $_->{id}, name => $_->{name} // $_->{package}, checksum => $_->{checksum}} } @{$page->{page}}];
-  my $notes = $self->notes->relevant_notes($rows, include_lawyer_only => $self->_can_see_lawyer_only);
-  my $recs  = $self->notes->ai_recommendations(
-    [map { $_->{id} } grep { ($_->{state} // '') eq 'new' && !$_->{obsolete} } @{$page->{page}}]);
+  my $notes    = $self->notes->relevant_notes($rows, include_lawyer_only => $self->_can_see_lawyer_only);
+  my $recs     = $self->notes->ai_recommendations([map { $_->{id} } @{$page->{page}}]);
   my $products = $self->products->annotations([map { $_->{external_link} } @{$page->{page}}]);
 
   for my $pkg (@{$page->{page}}) {

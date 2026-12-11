@@ -855,7 +855,8 @@ subtest 'Pagination' => sub {
     $t->get_ok("/pagination/search/$open->{name}")->status_is(200);
     my ($decided) = grep { $_->{id} == $open->{id} } @{$t->tx->res->json('/page')};
     ok $decided, 'decided review listed';
-    is $decided->{ai_issue}, undef, 'decided reviews carry no issue';
+    is_deeply $decided->{ai_issue}, {name => 'pkg-fix', label => 'packaging fix', owner => 'packager'},
+      'decided reviews keep their issue';
     $db->update('bot_packages', {state => 'new'}, {id => $open->{id}});
 
     $notes->remove($_->{id}) for $human, $review, $agent, $rec;

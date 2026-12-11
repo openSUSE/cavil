@@ -790,6 +790,15 @@ sub _annotated_filter ($db, $options, $column = 'id') {
     . relevance_predicate('p') . " $lawyer" . ($tag ? " AND c.tags @> ARRAY[$tag]::text[]" : '') . ')';
 }
 
+# Resolved first and matched with IN, like _annotated_filter
+sub _issue_filter ($db, $value, $where) {
+  return '' unless defined $value;
+  my $names = join ',', map { $db->dbh->quote($_) } @{review_issue_names(lc $value)};
+  my $match = lc $value eq 'none' ? "verdict = 'ACCEPT'" : $names ? "issue IN ($names)" : undef;
+  my $recs  = recommendation_sql($db, $where);
+  return $match ? "AND id IN (SELECT package_id FROM ($recs) recs WHERE $match)" : 'AND FALSE';
+}
+
 sub paginate_open_reviews ($self, $options) {
   my $db = $self->pg->db;
 
@@ -808,14 +817,7 @@ sub paginate_open_reviews ($self, $options) {
     $tag = "AND EXISTS (SELECT 1 FROM unnest(tags) t WHERE t ILIKE $quoted)";
   }
 
-  # Resolved first and matched with IN, like _annotated_filter
-  my $issue = '';
-  if (defined(my $v = $quals->{issue})) {
-    my $names = join ',', map { $db->dbh->quote($_) } @{review_issue_names(lc $v)};
-    my $match = lc $v eq 'none' ? "verdict = 'ACCEPT'" : $names ? "issue IN ($names)" : undef;
-    my $recs  = recommendation_sql($db, "r.state = 'new' AND NOT r.obsolete");
-    $issue = $match ? "AND id IN (SELECT package_id FROM ($recs) recs WHERE $match)" : 'AND FALSE';
-  }
+  my $issue = _issue_filter($db, $quals->{issue}, "r.state = 'new' AND NOT r.obsolete");
 
   my $priority = '';
   if ($options->{priority}) {
@@ -871,11 +873,16 @@ sub paginate_product_reviews ($self, $name, $options) {
     $unresolved = "AND unresolved_matches > 0";
   }
 
+  my ($quals, $text) = parse_list_filter($options->{search}, ['issue']);
   my $search = '';
-  if (length($options->{search}) > 0) {
-    my $quoted = $db->dbh->quote("\%$options->{search}\%");
+  if (length($text) > 0) {
+    my $quoted = $db->dbh->quote("\%$text\%");
     $search = "AND (checksum ILIKE $quoted OR state::text ILIKE $quoted OR name ILIKE $quoted)";
   }
+
+  my $in_product
+    = 'r.id IN (SELECT package FROM bot_package_products WHERE product IN (' . join(',', @$product_ids) . '))';
+  my $issue = _issue_filter($db, $quals->{issue}, $in_product);
 
   my $patent = '';
   if ($options->{patent} eq 'true') {
@@ -915,7 +922,7 @@ sub paginate_product_reviews ($self, $name, $options) {
         obsolete, checksum, unresolved_matches, COUNT(*) OVER() AS total
       FROM bot_packages
       WHERE bot_packages.id IN (SELECT package FROM bot_package_products WHERE product = ANY(?))
-        $search $attention $unresolved $patent $trademark $export_restricted $cla $eula $hidden $notes
+        $search $issue $attention $unresolved $patent $trademark $export_restricted $cla $eula $hidden $notes
       ORDER BY bot_packages.id DESC
       LIMIT ? OFFSET ?
     }, $product_ids, $options->{limit}, $options->{offset}

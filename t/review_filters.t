@@ -104,6 +104,39 @@ subtest 'open reviews issue filter' => sub {
   $notes->remove($_->{id}) for @notes;
 };
 
+subtest 'product reviews issue filter' => sub {
+  my $products = $t->app->products;
+  my $product  = $products->find_or_create('just:a:test')->{id};
+  $products->update($product, [$cve_id, $plain]);
+  my $product_names = sub ($search) {
+    my %off  = map { $_ => 'false' } qw(attention unresolved_matches patent trademark export_restricted cla eula);
+    my $page = $pkgs->paginate_product_reviews('just:a:test',
+      {%off, search => $search, notes => 'any', limit => 100, offset => 0})->{page};
+    return [sort map { $_->{name} } @$page];
+  };
+
+  my $notes  = $t->app->notes;
+  my $lawyer = $t->app->users->find_or_create(login => 'issue_lawyer', roles => ['lawyer'])->{id};
+  my @notes  = (
+    $notes->add(
+      $cve_id, 'cve-pkg', $lawyer, "AI-assisted review recommendation: NEEDS HUMAN REVIEW\n",
+      0, 1, ['review', 'issue:pkg-fix']
+    ),
+    $notes->add($plain, 'plain-pkg', $lawyer, "AI-assisted review recommendation: ACCEPT\n", 0, 1, ['review'])
+  );
+  $t->app->pg->db->update('bot_packages', {state => 'acceptable'}, {id => $cve_id});
+
+  is_deeply $product_names->(''),                    ['cve-pkg', 'plain-pkg'], 'no filter returns both';
+  is_deeply $product_names->('issue:packager'),      ['cve-pkg'],              'decided reviews keep their issue';
+  is_deeply $product_names->('issue:none'),          ['plain-pkg'],            'AI acceptance means no issues';
+  is_deeply $product_names->('issue:made-up'),       [],                       'unknown value matches nothing';
+  is_deeply $product_names->('issue:pkg-fix cve'),   ['cve-pkg'],              'combined with free text';
+  is_deeply $product_names->('issue:pkg-fix plain'), [],                       'free text still narrows';
+
+  $t->app->pg->db->update('bot_packages', {state => 'new'}, {id => $cve_id});
+  $notes->remove($_->{id}) for @notes;
+};
+
 subtest 'recent reviews tag filter' => sub {
   is_deeply $recent_names->('tag:CVE'), ['cve-pkg'],              'tag:CVE narrows recent reviews';
   is_deeply $recent_names->(''),        ['cve-pkg', 'plain-pkg'], 'no filter returns both recent';

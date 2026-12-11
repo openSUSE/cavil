@@ -286,14 +286,14 @@ sub relevant_tagged_note ($self, $package_name, $package_id, $checksum, $tag, %o
 }
 
 # Any user with a write key can post an AI note, so only those by trusted authors speak for the report. The newest
-# such note per review, for the reviews matched by $where (on bot_packages r). Shared with the open reviews filter.
+# such note per review, for the reviews matched by $where (on bot_packages r). Shared with the issue filters.
 sub recommendation_sql ($db, $where) {
   my $verdict = $db->dbh->quote(VERDICT_RE);
   my $roles   = join ',', map { $db->dbh->quote($_) } @{roles_with_capability('recommend')};
   my $review  = $db->dbh->quote(REVIEW_TAG);
   my $issues  = join ',', map { $db->dbh->quote($_->[0]) } @{REVIEW_ISSUES()};
 
-  # An accepted review has no open issue, whatever its tags say
+  # An ACCEPT verdict has no open issue, whatever its tags say
   return qq{
     SELECT DISTINCT ON (r.id) r.id AS package_id, c.id, substring(c.body FROM $verdict) AS verdict,
            u.login AS author_login, 'agent' = ANY(u.roles) AS bot, EXTRACT(EPOCH FROM c.created) AS created_epoch,
@@ -325,7 +325,7 @@ sub ai_recommendations ($self, $ids) {
   return \%by_id;
 }
 
-# Issue names an owner (or the name itself) stands for in the open reviews filter
+# Issue names an owner (or the name itself) stands for in the issue filters
 sub review_issue_names ($value) {
   return [$value] if $ISSUES{$value};
   return [map { $_->[0] } grep { $_->[2] eq $value } @{REVIEW_ISSUES()}];

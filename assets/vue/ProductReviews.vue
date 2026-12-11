@@ -7,7 +7,7 @@
     filter-aria-label="Package review filters"
     filter-input-id="product-reviews-filter-input"
     filter-label="Filter reviews"
-    filter-placeholder="Filter reviews"
+    filter-placeholder="Filter reviews (try issue=lawyer)"
     :page-title="currentProduct"
     plural="packages"
     singular="package"
