@@ -22,12 +22,13 @@ listings below, so paging while notes are being written skips reviews.
 
 - Open reviews: call `cavil_get_open_reviews(without_review_note=true, limit=100)` and repeat with each `next_offset`
   until there is none. Keep every package id.
-- A product: call `cavil_search_packages(product="<name>", limit=100)` and repeat with each `next_offset` until there is
-  none. Keep the package ids of entries marked `Review-Note: no` and skip those marked `Review-Note: yes`.
+- A product: call `cavil_search_packages(product="<name>", without_review_note=true, limit=100)` and repeat with each
+  `next_offset` until there is none. Keep every package id.
 
 Keep only the first package id for each `Checksum` value (entries with `Checksum: none` are all kept). Reviews with the
 same checksum share one license report and therefore one note, so reviewing more than one of them is wasted work and
-can leave contradicting notes. Then apply the limit, if any, and tell the user how many packages you will review.
+can leave contradicting notes. With a limit, stop paging once you have that many ids left and keep only the first ones.
+Tell the user how many packages you will review.
 
 ## Step 2 - One subagent per package
 For each package id, start one subagent with exactly this task, filling in `<ID>` and `<TAGS>`:
