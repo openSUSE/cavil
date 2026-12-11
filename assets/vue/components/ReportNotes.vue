@@ -933,6 +933,18 @@ export default {
   font-weight: 400;
   text-transform: none;
 }
+.report-note-badge.verdict-badge[data-note-verdict='accept'] {
+  border-color: var(--cavil-success-border);
+  color: var(--cavil-success);
+}
+.report-note-badge.verdict-badge[data-note-verdict='needs-human-review'] {
+  border-color: var(--cavil-attention-border);
+  color: var(--cavil-attention);
+}
+.report-note-badge.verdict-badge[data-note-verdict='reject'] {
+  border-color: var(--cavil-danger-edge);
+  color: var(--cavil-danger);
+}
 .report-note-tags-more {
   cursor: pointer;
 }
