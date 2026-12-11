@@ -376,7 +376,8 @@ with the reason for each (`not installed: gnulib doc template`, `not built: --wi
 (see the declared-license check) and a recipe or project repository with only configuration (see "Packages that are not
 RPMs") are ACCEPT.
 
-**REJECT** if any of these applies:
+**REJECT** if any of these applies, unless a `Links:` target in the report is a non-free project (such as
+`openSUSE:Factory:NonFree`) and the package declares non-free terms; then these are NEEDS HUMAN REVIEW:
 - A license change to non-open-source terms. It is the headline of the note.
 - Proprietary third-party code in shipped files, with the `LicenseRef-SUSE-NonFree` correction.
 - Risk 6 or 7 in shipped code, naming the license.
