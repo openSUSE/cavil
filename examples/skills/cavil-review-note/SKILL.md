@@ -371,7 +371,7 @@ beyond the standard checks" is a valid and common outcome; do not manufacture is
 ### Step 5 - Choose a recommendation
 ACCEPT means: the declaration is consistent with the report, the licenses are acceptable, their text obligations are
 checked and met, unresolved matches are low-risk or non-license text, and any pair that met the compatibility check was
-opened and found separate. Risk 6 or 7 does not prevent ACCEPT when you showed that no file under those terms ships,
+opened and found separate. Risk 5, 6 or 7 does not prevent ACCEPT when you showed that no file under those terms ships,
 with the reason for each (`not installed: gnulib doc template`, `not built: --with-system-zlib`). An empty repository
 (see the declared-license check) and a recipe or project repository with only configuration (see "Packages that are not
 RPMs") are ACCEPT.
@@ -395,7 +395,7 @@ Otherwise **NEEDS HUMAN REVIEW** if any of these applies (never ACCEPT around th
   finding.
 - A System Notice starting with "Limitation noted", or a `[limitation]` note: a lawyer set conditions for every version
   that the report cannot check. Quote them.
-- Risk 5, or an EULA of unknown owner.
+- Risk 5 in shipped code, or where you could not establish that its files do not ship, or an EULA of unknown owner.
 - Risk 8 (Unrated), naming the license and the tier you expect from its text. Never REJECT on the number alone.
 - No declared license (unless it is an empty repository or a format without a package-wide declaration), or a
   mismatch that is only fixable metadata (including a declaration broader than reality), with the correction as the
