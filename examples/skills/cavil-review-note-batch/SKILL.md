@@ -34,11 +34,14 @@ For each package id, start one subagent with exactly this task, filling in `<ID>
 
 ```
 Follow the cavil-review-note skill for package_id <ID>. Add these tags to the note you create, next to the tags the
-skill adds itself: <TAGS>. When you are done, reply with exactly one line and nothing else:
-<ID> ACCEPT|NEEDS HUMAN REVIEW|REJECT|SKIPPED|FAILED note #<note id or none>
+skill adds itself: <TAGS>. Use only the Cavil tools: no shell, no files, no scripts. If the report is too large to read
+in full (cut off, or saved to a file instead of shown), stop without writing a note and reply `<ID> TOO LARGE note
+#none`. When you are done, reply with exactly one line and nothing else:
+<ID> ACCEPT|NEEDS HUMAN REVIEW|REJECT|SKIPPED|TOO LARGE|FAILED note #<note id or none>
 ```
 
-Without extra tags, leave out the second sentence.
+Without extra tags, leave out the second sentence. `TOO LARGE` reviews keep no note, so they stay in the listings
+above for a single review later.
 
 - Run at most 4 subagents at a time, and start the next one whenever one finishes.
 - Do not read, check, summarize or redo a subagent's review. Its note is already in Cavil.
