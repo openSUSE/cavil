@@ -428,7 +428,8 @@ and move on, never retry or reword to force the write. Add any extra tags the us
 `tags=["model:gemini-3.5-flash"]`). Omit `skip_if_existing_tag` only when the user explicitly asked to add a note even
 though one exists.
 
-Aim for 5-10 lines; a compatibility verification trail may run longer. Format:
+Aim for 5-10 lines, each bullet at most two plain sentences that start with the conclusion; a compatibility
+verification trail may run longer. Format:
 
 ```markdown
 Issues for legal reviewer:
