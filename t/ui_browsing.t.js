@@ -414,23 +414,42 @@ t.test('Cavil UI - admin browsing', skipUnlessOnline, async t => {
         false,
         'the list is hidden behind the other tab'
       );
-      const verdict = (name, column) => page.locator(`[data-ai-verdict="${name}"] td`).nth(column).innerText();
-      t.equal(await verdict('accept', 0), '1', 'open accept');
-      t.equal(await verdict('needs-human-review', 3), '2', 'needs human review total');
-      t.equal(await verdict('reject', 3), '0', 'no reject');
-      t.equal(await verdict('none', 3), '0', 'every package has an AI review');
-      t.equal(await page.locator('[data-ai-issue="pkg-fix"] td').first().innerText(), '1', 'packaging fix counted');
+      const tile = name => page.locator(`[data-ai-verdict="${name}"] .product-ai-tile-value`).innerText();
+      t.equal(await tile('accept'), '1', 'one accept');
+      t.equal(await tile('needs-human-review'), '2', 'two need a human');
+      t.equal(await tile('reject'), '0', 'no reject');
+      t.equal(await tile('none'), '0', 'every package has an AI review');
+      t.equal(await page.locator('[data-ai-verdict="reject"] a').count(), 0, 'a zero is not a link');
+      t.match(
+        await page.innerText('[data-ai-takeaway="verdict:needs-human-review state:new"]'),
+        /^2 packages are still open and need a closer look$/,
+        'the state split reads as a sentence'
+      );
+      t.match(
+        await page.innerText('[data-ai-takeaway="verdict:accept state:new"]'),
+        /^1 package is still open, the AI found no issues$/,
+        'singular too'
+      );
+      t.equal(await page.locator('[data-ai-takeaway^="verdict:reject"]').count(), 0, 'no sentence for an empty cell');
+      const pkgFix = page.locator('[data-ai-issue="pkg-fix"]');
+      t.equal((await pkgFix.locator('.product-ai-issue-count').innerText()).trim(), '1', 'packaging fix counted');
+      t.match(await pkgFix.innerText(), /declared license is wrong or incomplete/, 'with what it means');
+      t.equal(
+        (await page.locator('[data-ai-issue="non-free"] .product-ai-issue-count').innerText()).trim(),
+        'None',
+        'absence in place'
+      );
 
       await Promise.all([
         page.waitForResponse(
-          resp => /\/pagination\/products\//.test(resp.url()) && /verdict(%3A|:)needs-human-review/.test(resp.url())
+          resp => /\/pagination\/products\//.test(resp.url()) && /issue(%3A|:)pkg-fix/.test(resp.url())
         ),
-        page.locator('[data-ai-issue="pkg-fix"] td a').first().click()
+        pkgFix.locator('a.product-ai-issue-count').click()
       ]);
       await page.waitForFunction(() => document.querySelectorAll('#product-reviews tbody > tr').length === 1);
       t.equal(
         await page.inputValue('#product-reviews-filter-input'),
-        'verdict:needs-human-review issue:pkg-fix',
+        'issue:pkg-fix',
         'a count opens the list with its filter'
       );
       t.match(await page.innerText('#product-reviews tbody'), /perl-UI-Test1/, 'the package with that issue');
