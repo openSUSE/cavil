@@ -409,11 +409,13 @@ subtest 'MCP' => sub {
         like $text, qr/Pagination: limit=20, offset=0, next_offset=none/,  'contains pagination metadata';
         like $text, qr/Filters: min_priority=1/,                           'contains filter metadata';
         like $text, qr/1\..+perl-Mojolicious/,                             'contains package name';
-        like $text, qr/Id:.+1/,                                            'contains id';
+        like $text, qr/Id: 1,/,                                            'contains id';
         like $text, qr/External-Link:.+mojo/,                              'contains external link';
         like $text, qr/Priority:.+5/,                                      'contains priority';
         like $text, qr/Unresolved-Matches:.+6/,                            'contains unresolved matches';
         like $text, qr/Review-Note: no/,                                   'nothing annotated yet';
+        my $checksum = $t->app->packages->find(1)->{checksum};
+        like $text, qr/Id: 1,.+Checksum: \Q$checksum\E, Review-Note/, 'contains report checksum';
         note $text;
 
         $t->app->packages->set_tags(1, ['CVE-2024-3654']);
@@ -440,7 +442,7 @@ subtest 'MCP' => sub {
         $text = $client->call_tool('cavil_get_open_reviews', {search => 'Mojolicious', without_review_note => true})
           ->{content}[0]{text};
         like $text, qr/Filters: min_priority=1, without_review_note=true/, 'filter is echoed back';
-        like $text, qr/Id:.+1/, 'a review that only has a human note still needs one';
+        like $text, qr/Id: 1,/, 'a review that only has a human note still needs one';
 
         my $review = $notes->add(1, 'perl-Mojolicious', 2, 'Agent review note', 0, 1, ['review']);
         $text = $client->call_tool('cavil_get_open_reviews', {search => 'Mojolicious'})->{content}[0]{text};
@@ -459,8 +461,8 @@ subtest 'MCP' => sub {
         ok !$result->{isError}, 'not an error';
         my $text = $result->{content}[0]{text};
         like $text,   qr/1\..+perl-Mojolicious/, 'contains package name';
-        like $text,   qr/Id:.+2/,                'contains id';
-        unlike $text, qr/Id:.+1/,                'does not contain other matches';
+        like $text,   qr/Id: 2,/,                'contains id';
+        unlike $text, qr/Id: 1,/,                'does not contain other matches';
       };
 
       subtest 'With pagination' => sub {
@@ -469,16 +471,16 @@ subtest 'MCP' => sub {
         my $text = $result->{content}[0]{text};
         like $text,   qr/Ordered by priority, 2 reviews found, showing 1-1/, 'contains first page range';
         like $text,   qr/Pagination: limit=1, offset=0, next_offset=1/,      'contains next offset';
-        like $text,   qr/Id:.+1/,                                            'contains first page id';
-        unlike $text, qr/Id:.+2/,                                            'does not contain second page id';
+        like $text,   qr/Id: 1,/,                                            'contains first page id';
+        unlike $text, qr/Id: 2,/,                                            'does not contain second page id';
 
         $result = $client->call_tool('cavil_get_open_reviews', {search => 'Mojolicious', limit => 1, offset => 1});
         ok !$result->{isError}, 'not an error';
         $text = $result->{content}[0]{text};
         like $text,   qr/Ordered by priority, 2 reviews found, showing 2-2/, 'contains second page range';
         like $text,   qr/Pagination: limit=1, offset=1, next_offset=none/,   'contains final page metadata';
-        like $text,   qr/Id:.+2/,                                            'contains second page id';
-        unlike $text, qr/Id:.+1/,                                            'does not contain first page id';
+        like $text,   qr/Id: 2,/,                                            'contains second page id';
+        unlike $text, qr/Id: 1,/,                                            'does not contain first page id';
       };
 
       subtest 'With minimum priority' => sub {
@@ -878,7 +880,7 @@ subtest 'MCP' => sub {
         ok !$result->{isError}, 'not an error';
         my $text = $result->{content}[0]{text};
         like $text, qr/Package:.+perl-Mojolicious/,                                        'package name';
-        like $text, qr/Id:.+1/,                                                            'package id';
+        like $text, qr/^Id: 1$/m,                                                          'package id';
         like $text, qr/State:.+new/,                                                       'state';
         like $text, qr/^Links:\n- mojo#1/m,                                                'links';
         like $text, qr/Version:.+7\.25/,                                                   'version';
