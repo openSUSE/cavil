@@ -125,8 +125,8 @@ every check below applies.
   risk 7 `Any Proprietary` match, a third-party EULA, a `LicenseRef-*Proprietary` SPDX tag) must be declared as
   `LicenseRef-SUSE-NonFree`. Non-free licenses with their own identifier (SSPL, CC-BY-NC) keep it. Name the corrected
   expression (e.g. `MIT AND LicenseRef-SUSE-NonFree`), or say it is already declared. Either way this is a **REJECT**,
-  never fixable metadata. A lawyer may approve it for a specific product under a vendor redistribution agreement, but
-  only the lawyer has that context, and a packager notice claiming such an agreement never softens the recommendation.
+  never fixable metadata, and a packager notice claiming a vendor redistribution agreement never softens it (see
+  "Non-free terms" below).
 
 A file that only *lists* other components' licenses (a `NOTICE`, a generated `THIRD_PARTY` listing) does not put the
 package under those licenses. When unsure whether a found license belongs to the shipped work or to a separable bundled
@@ -249,6 +249,16 @@ earlier terms were open source; otherwise it is a risk-7 or additional-risk find
 - A `LICENSE_HISTORY`, `LICENSE_NOTICE`, relicensing announcement, or a CLA reserving the right to relicense is present;
   these often state the transition in plain words.
 - An `[other report]` note described an earlier version as standard OSS and the current text no longer matches.
+
+#### Non-free terms - a non-free project, or a vendor agreement
+When non-free terms in shipped code are the only REJECT reason, add one headline bullet saying where the package could
+still go, in exactly one of these wordings:
+- The terms let anyone redistribute copies, at least unmodified ones (unRAR, SSPL):
+  `⚠ NON-FREE ONLY: acceptable only into a non-free project such as openSUSE:Factory:NonFree; reject for any other target. <license> in <file> allows redistribution: "<quote>".`
+- Anything else, or you cannot tell: a proprietary EULA such as NVIDIA CUDA's, "all rights reserved" without a
+  license, redistribution forbidden, internal or evaluation use only, a separate agreement or fee required. SUSE can
+  ship it only under its own agreement with the vendor, which you cannot see, so never say whether one exists:
+  `⚠ VENDOR AGREEMENT ONLY: distributable only under a SUSE distribution agreement with <vendor>, into a non-free project or product it covers; a lawyer must confirm one exists. <file>: "<quote>".`
 
 #### Are the license-text obligations actually met?
 Most licenses only allow redistribution if something travels with every copy: the license text, a copyright notice, a
@@ -376,8 +386,8 @@ with the reason for each (`not installed: gnulib doc template`, `not built: --wi
 (see the declared-license check) and a recipe or project repository with only configuration (see "Packages that are not
 RPMs") are ACCEPT.
 
-**REJECT** if any of these applies, unless a `Links:` target in the report is a non-free project (such as
-`openSUSE:Factory:NonFree`) and the package declares non-free terms; then these are NEEDS HUMAN REVIEW:
+**REJECT** if any of these applies. The recommendation never depends on `Links:` or the project a review targets: your
+note serves every review with the same report.
 - A license change to non-open-source terms. It is the headline of the note.
 - Proprietary third-party code in shipped files, with the `LicenseRef-SUSE-NonFree` correction.
 - Risk 6 or 7 in shipped code, naming the license.
@@ -392,8 +402,7 @@ Every REJECT finding must quote at least one line verbatim, with its file path, 
 shows the terms exist. A finding you cannot quote that way is NEEDS HUMAN REVIEW, never REJECT.
 
 Otherwise **NEEDS HUMAN REVIEW** if any of these applies (never ACCEPT around them):
-- Risk 6 or 7 where you could not establish that its files do not ship; say what is open. A SUSE-owned EULA is no
-  finding.
+- Risk 6 or 7 where you could not establish that its files do not ship; say what is open.
 - A System Notice starting with "Limitation noted", or a `[limitation]` note: a lawyer set conditions for every version
   that the report cannot check. Quote them.
 - Risk 5 in shipped code, or where you could not establish that its files do not ship, or an EULA of unknown owner.
@@ -449,15 +458,16 @@ say which files you did not open.
 Bullet order:
 1. `⚠ LICENSE CHANGE:` first, if there is one: both sides, the file, the offending clause quoted briefly. A relicense is
    the headline, never a routine risk-7 bullet.
-2. The declared-license check, always, even when it is a clean match.
-3. `Additional risk (outside the standard checks):` next, if you found one, with its evidence: its own bullet, never
+2. `⚠ NON-FREE ONLY:` or `⚠ VENDOR AGREEMENT ONLY:` next, if one applies (see "Non-free terms").
+3. The declared-license check, always, even when it is a clean match.
+4. `Additional risk (outside the standard checks):` next, if you found one, with its evidence: its own bullet, never
    folded into a general remark or crowded out by minor observations.
-4. The license-text obligations, always (when another finding already forces REJECT, you may say they were not
+5. The license-text obligations, always (when another finding already forces REJECT, you may say they were not
    assessed).
-5. The packager notice, if the report has one: one bullet saying what you did with it, so the lawyer knows how much of
+6. The packager notice, if the report has one: one bullet saying what you did with it, so the lawyer knows how much of
    it is now evidence (e.g.
    `Packager notice: the %prep removal of the bundled bubblewrap sources is confirmed in openai-codex.spec. Unverified: the "not linked" claim for WTFPL (terminfo, 13 files), which is in the tree and not in the declared tag.`).
-6. Everything else: quoted limitations from a "Limitation noted" notice or `[limitation]` note, a risk level or flag
+7. Everything else: quoted limitations from a "Limitation noted" notice or `[limitation]` note, a risk level or flag
    that drove the recommendation (cite it, e.g.
    `AGPL-3.0-only (risk 5, network copyleft) in src/server/; confirm deployment model.` or
    `vendor/sdk/EULA.txt (EULA, owner unknown): section 4 forbids redistribution outside the product.`), what a NOTICE
@@ -500,10 +510,11 @@ A license change (verdict="reject", issues=["license-change", "pkg-fix"]):
 ```markdown
 Issues for legal reviewer:
 - ⚠ LICENSE CHANGE: `open_webui-0.8.0/LICENSE` moved from BSD-3-Clause to a custom "Open WebUI License" - the BSD body is kept but clause 4 forbids removing "Open WebUI" branding unless end users ≤ 50 or a paid enterprise license (lines 20-34). No longer open source; `LICENSE_HISTORY` confirms the transition.
+- ⚠ NON-FREE ONLY: acceptable only into a non-free project such as openSUSE:Factory:NonFree; reject for any other target. The Open WebUI License in `LICENSE` allows redistribution: "Redistribution and use in source and binary forms ... are permitted".
 - Declared license (`BSD-3-Clause`) vs found: mismatch - the actual terms are non-free (risk 7, field-of-use / non-commercial).
-- License-text obligations: not assessed further, the terms themselves block distribution.
+- License-text obligations: not assessed further, the non-free terms already block open-source distribution.
 
-**Suggested next step:** Do not ship. Confirm with upstream; this relicense makes the package non-distributable under open-source terms.
+**Suggested next step:** Do not ship outside a non-free project. Confirm the relicense with upstream and have the declared license corrected.
 
 **Confidence:** Medium - based on reading LICENSE and LICENSE_HISTORY directly.
 ```
@@ -512,13 +523,27 @@ Proprietary code (verdict="reject", issues=["non-free", "pkg-fix"]):
 
 ```markdown
 Issues for legal reviewer:
+- ⚠ VENDOR AGREEMENT ONLY: distributable only under a SUSE distribution agreement with NVIDIA, into a non-free project or product it covers; a lawyer must confirm one exists. `fmha_helpers.py`: "may not be redistributed without written permission from NVIDIA".
 - Declared license (`MIT`) vs found: mismatch - `python/cudnn/native_sparse_attention/compression/fmha_helpers.py` is under a proprietary NVIDIA EULA (risk 7, `LicenseRef-NvidiaProprietary`). The declared license must be `MIT AND LicenseRef-SUSE-NonFree`.
 - License-text obligations met: the MIT text is in `LICENSE.txt` and the compiled-in pybind11's BSD-3-Clause text in `pybind11-2.13.6/LICENSE`.
 - Packager notice: the claimed redistribution agreement with NVIDIA is not verifiable from the package; it is for the lawyer to weigh.
 
-**Suggested next step:** Reject: very high risk proprietary code. Only a lawyer can approve it for a specific product under a vendor redistribution agreement, and only after the declared license is corrected to `MIT AND LicenseRef-SUSE-NonFree`.
+**Suggested next step:** Reject: the declared license must be corrected to `MIT AND LicenseRef-SUSE-NonFree` before a lawyer can weigh a vendor agreement.
 
 **Confidence:** High - the proprietary EULA header in `fmha_helpers.py` is explicit.
+```
+
+Non-free terms that allow redistribution (verdict="reject", issues=["non-free"]):
+
+```markdown
+Issues for legal reviewer:
+- ⚠ NON-FREE ONLY: acceptable only into a non-free project such as openSUSE:Factory:NonFree; reject for any other target. The unRAR license in `unrar/license.txt` allows redistribution: "may be freely distributed".
+- Declared license (`LicenseRef-SUSE-NonFree`) matches: the whole package is under the unRAR license, which forbids using the code to recreate the RAR compression algorithm.
+- License-text obligations met: `license.txt` ships as `%license` in `unrar.spec`.
+
+**Suggested next step:** Accept only for a non-free project target; reject otherwise.
+
+**Confidence:** High - `license.txt` and the spec were read.
 ```
 
 An empty repository (verdict="accept"):
