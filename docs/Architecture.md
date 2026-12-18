@@ -1285,7 +1285,9 @@ AI review notes age differently: agent skills keep improving, so an older review
 accurate version of the newest one. `script/cavil notes --remove-superseded` deletes every AI review note that no
 review still relies on, keeping for each review that is not obsolete its recommendation and its newest review note.
 Human, pinned, lawyer-only and limitation notes are never touched. Running `script/cavil notes` without options shows
-how many notes would go and how many reviews have no review note yet.
+how many notes would go and how many reviews have no review note yet. To slowly refresh old notes,
+`script/cavil notes --remove-oldest 100` also deletes the 100 oldest review notes reviews still rely on, so the next batch run
+over all packages writes them again with the current skill.
 
 A **limitation** note goes one step further: it sits above the pinned notes, and while it exists every new version of
 the package needs a human decision (see *Automatic Acceptance*). Listings mark these packages with a red warning icon,

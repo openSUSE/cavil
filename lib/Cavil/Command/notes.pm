@@ -10,8 +10,13 @@ has description => 'Review note management';
 has usage       => sub ($self) { $self->extract_usage };
 
 sub run ($self, @args) {
-  getopt \@args, 'check-superseded' => \my $check, 'remove-superseded' => \my $remove;
+  getopt \@args, 'check-superseded' => \my $check, 'remove-superseded' => \my $remove, 'remove-oldest=i' => \my $oldest;
   my $notes = $self->app->notes;
+
+  if (defined $oldest) {
+    my $removed = $notes->remove_oldest_review_notes($oldest);
+    return say "Removed $removed->{superseded} superseded and $removed->{oldest} oldest review notes";
+  }
 
   return say 'Removed ' . $notes->remove_superseded_review_notes . ' superseded review notes' if $remove;
 
@@ -59,11 +64,15 @@ Cavil::Command::notes - Cavil notes command
     script/cavil notes
     script/cavil notes --check-superseded
     script/cavil notes --remove-superseded
+    script/cavil notes --remove-oldest 100
 
   Options:
         --check-superseded    List AI review notes no live review relies on
                               anymore, per family and package name
     -h, --help                Show this summary of available options
+        --remove-oldest <n>   Remove superseded AI review notes and the <n>
+                              oldest remaining ones, so the next batch run
+                              writes them again with the current skill
         --remove-superseded   Remove AI review notes no live review relies on
                               anymore
 

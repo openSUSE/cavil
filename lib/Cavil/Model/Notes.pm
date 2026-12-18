@@ -404,8 +404,22 @@ sub superseded_review_notes ($self) {
 }
 
 sub remove_superseded_review_notes ($self) {
-  my $db = $self->pg->db;
-  return $db->query('DELETE FROM package_notes WHERE id IN (' . _superseded_sql($db, 'SELECT c.id') . ')')->rows;
+  return _remove_superseded($self->pg->db);
+}
+
+# Superseded notes go first, or deleting a review's newest note would bring up an older one and keep it "noted"
+sub remove_oldest_review_notes ($self, $limit) {
+  my $db         = $self->pg->db;
+  my $tx         = $db->begin;
+  my $superseded = _remove_superseded($db);
+  my $oldest     = $db->query(
+    'DELETE FROM package_notes WHERE id IN (SELECT c.id FROM package_notes c WHERE '
+      . CANDIDATE_SQL
+      . ' ORDER BY c.id LIMIT ?)',
+    $limit
+  )->rows;
+  $tx->commit;
+  return {superseded => $superseded, oldest => $oldest};
 }
 
 sub stats ($self) {
@@ -442,6 +456,10 @@ sub stats ($self) {
     decided  => $coverage->first(sub { !$_->{open} }) // {total => 0, noted => 0},
     verdicts => {map { $_->{verdict} => $_->{count} } @$verdicts}
   };
+}
+
+sub _remove_superseded ($db) {
+  return $db->query('DELETE FROM package_notes WHERE id IN (' . _superseded_sql($db, 'SELECT c.id') . ')')->rows;
 }
 
 sub _superseded_sql ($db, $select) {

@@ -163,6 +163,8 @@ pick up the new grouping with the weekly reindex.
 `script/cavil notes` shows note statistics, including how many reviews still have no review note and how many AI review
 notes have been superseded by newer ones. `script/cavil notes --check-superseded` lists the superseded notes per package
 and `script/cavil notes --remove-superseded` deletes them (see the architecture guide for what is kept).
+`script/cavil notes --remove-oldest 100` deletes them plus the 100 oldest remaining review notes. Run it regularly, followed by
+the batch review note skill over all packages, to rewrite old notes with the current skill.
 
 ### Rolling out a preprocessing change (paced re-unpacking)
 

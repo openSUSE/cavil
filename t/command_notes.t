@@ -116,4 +116,17 @@ subtest 'Remove superseded' => sub {
   like $notes_cmd->('--remove-superseded'), qr/Removed 0 superseded review notes/, 'nothing left';
 };
 
+subtest 'Remove oldest' => sub {
+  like $notes_cmd->('--remove-oldest', 0), qr/Removed 0 superseded and 0 oldest review notes/, 'nothing';
+  like $notes_cmd->('--remove-oldest', 1), qr/Removed 0 superseded and 1 oldest review notes/, 'oldest';
+  is $notes->relevant_tagged_note('perl-Mojolicious', 1, 'A', 'review'), $untrusted, 'younger note still applies';
+  is_deeply $notes->ai_recommendations([1]), {}, 'no recommendation';
+
+  $review->(1, $bot, 'accept');
+  like $notes_cmd->('--remove-oldest', 1), qr/Removed 1 superseded and 1 oldest review notes/, 'superseded first';
+  is $notes->relevant_tagged_note('perl-Mojolicious', 1, 'A', 'review'), undef, 'review needs a new note';
+  my $left = $db->query('SELECT id FROM package_notes ORDER BY id')->arrays->flatten->to_array;
+  is_deeply $left, [$pinned, $human_note, $limitation, $lawyer_only], 'never removed as oldest';
+};
+
 done_testing;
