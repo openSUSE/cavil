@@ -258,7 +258,7 @@ still go, in exactly one of these wordings:
 - Anything else, or you cannot tell: a proprietary EULA such as NVIDIA CUDA's, "all rights reserved" without a
   license, redistribution forbidden, internal or evaluation use only, a separate agreement or fee required. SUSE can
   ship it only under its own agreement with the vendor, which you cannot see, so never say whether one exists:
-  `⚠ VENDOR AGREEMENT ONLY: distributable only under a SUSE distribution agreement with <vendor>, into a non-free project or product it covers; a lawyer must confirm one exists. <file>: "<quote>".`
+  `⚠ VENDOR AGREEMENT ONLY: distributable only where a SUSE distribution agreement with <vendor> covers it; a lawyer must confirm one does. <file>: "<quote>".`
 
 #### Are the license-text obligations actually met?
 Most licenses only allow redistribution if something travels with every copy: the license text, a copyright notice, a
@@ -396,6 +396,9 @@ note serves every review with the same report.
 - A declared-license mismatch whose undeclared license is itself one of the above.
 - An additional risk (Step 4, "Anything else legally material") that clearly blocks.
 
+A Review History entry with `acceptable_by_lawyer` and `[same report]` makes these NEEDS HUMAN REVIEW instead: a lawyer
+already ruled on these exact findings. Keep the finding and cite that review id in it.
+
 Every REJECT finding must quote at least one line verbatim, with its file path, from a file you opened with
 `cavil_get_file` in this review: the shipped file under the problem terms (its own header) or the package's top-level
 `LICENSE` (e.g. `` `src/eula.h`: "may not be redistributed" ``). A license text in a catalog such as `LICENSES/` only
@@ -523,7 +526,7 @@ Proprietary code (verdict="reject", issues=["non-free", "pkg-fix"]):
 
 ```markdown
 Issues for legal reviewer:
-- ⚠ VENDOR AGREEMENT ONLY: distributable only under a SUSE distribution agreement with NVIDIA, into a non-free project or product it covers; a lawyer must confirm one exists. `fmha_helpers.py`: "may not be redistributed without written permission from NVIDIA".
+- ⚠ VENDOR AGREEMENT ONLY: distributable only where a SUSE distribution agreement with NVIDIA covers it; a lawyer must confirm one does. `fmha_helpers.py`: "reproduction or disclosure of the Licensed Deliverables to any third party without the express written consent of NVIDIA is prohibited".
 - Declared license (`MIT`) vs found: mismatch - `python/cudnn/native_sparse_attention/compression/fmha_helpers.py` is under a proprietary NVIDIA EULA (risk 7, `LicenseRef-NvidiaProprietary`). The declared license must be `MIT AND LicenseRef-SUSE-NonFree`.
 - License-text obligations met: the MIT text is in `LICENSE.txt` and the compiled-in pybind11's BSD-3-Clause text in `pybind11-2.13.6/LICENSE`.
 - Packager notice: the claimed redistribution agreement with NVIDIA is not verifiable from the package; it is for the lawyer to weigh.
