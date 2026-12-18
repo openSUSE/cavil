@@ -392,6 +392,75 @@ sub review_issue_names ($value) {
   return [map { $_->[0] } grep { $_->[2] eq $value } @{REVIEW_ISSUES()}];
 }
 
+use constant CANDIDATE_SQL => "c.ai_assisted AND c.tags @> ARRAY['"
+  . REVIEW_TAG
+  . "'] AND NOT c.pinned AND NOT c.limitation AND NOT c.lawyer_only";
+
+# An AI review note is superseded unless a live review still relies on it, as its recommendation or as the newest
+# review note the idempotency guard and the "without review note" listings see
+sub superseded_review_notes ($self) {
+  my $db = $self->pg->db;
+  return $db->query(_superseded_sql($db, 'SELECT c.id, c.family, c.package_name'))->hashes->to_array;
+}
+
+sub remove_superseded_review_notes ($self) {
+  my $db = $self->pg->db;
+  return $db->query('DELETE FROM package_notes WHERE id IN (' . _superseded_sql($db, 'SELECT c.id') . ')')->rows;
+}
+
+sub stats ($self) {
+  my $db    = $self->pg->db;
+  my $notes = $db->query(
+    'SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE ai_assisted AND tags @> ?::text[])::int AS ai_review,
+            COUNT(*) FILTER (WHERE pinned)::int AS pinned, COUNT(*) FILTER (WHERE limitation)::int AS limitations
+       FROM package_notes', [REVIEW_TAG]
+  )->hash;
+  $notes->{superseded}
+    = $db->query('SELECT COUNT(*)::int AS n FROM (' . _superseded_sql($db, 'SELECT c.id') . ') s')->hash->{n};
+
+  my $coverage = $db->query(
+    q{SELECT r.state = 'new' AS open, COUNT(*)::int AS total, COUNT(*) FILTER (WHERE r.id IN (
+               SELECT p.id FROM bot_packages p
+                 JOIN package_notes c ON c.family = p.family
+                 LEFT JOIN bot_packages np ON c.package = np.id
+                WHERE } . relevance_predicate('p') . q{ AND NOT c.lawyer_only AND c.tags @> ?::text[]))::int AS noted
+        FROM bot_packages r WHERE NOT r.obsolete AND NOT r.ephemeral GROUP BY 1}, [REVIEW_TAG]
+  )->hashes;
+
+  my $verdicts = $db->query(
+    q{SELECT COALESCE(rec.verdict, 'none') AS verdict, COUNT(*)::int AS count
+        FROM bot_packages r
+        LEFT JOIN (}
+      . recommendation_sql($db, "r.state = 'new' AND NOT r.obsolete AND NOT r.ephemeral")
+      . q{) rec ON rec.package_id = r.id
+       WHERE r.state = 'new' AND NOT r.obsolete AND NOT r.ephemeral GROUP BY 1}
+  )->hashes;
+
+  return {
+    notes    => $notes,
+    open     => $coverage->first(sub { $_->{open} })  // {total => 0, noted => 0},
+    decided  => $coverage->first(sub { !$_->{open} }) // {total => 0, noted => 0},
+    verdicts => {map { $_->{verdict} => $_->{count} } @$verdicts}
+  };
+}
+
+sub _superseded_sql ($db, $select) {
+  my $candidate = CANDIDATE_SQL;
+  return qq{
+    WITH keep AS (
+      SELECT id FROM (${\recommendation_sql($db, 'NOT r.obsolete')}) rec
+      UNION
+      (SELECT DISTINCT ON (r.id) c.id
+        FROM bot_packages r
+        JOIN package_notes c ON c.family = r.family
+        LEFT JOIN bot_packages np ON c.package = np.id
+       WHERE NOT r.obsolete AND $candidate AND (c.package = r.id OR np.checksum = r.checksum)
+       ORDER BY r.id, c.id DESC)
+    )
+    $select FROM package_notes c WHERE $candidate AND c.id NOT IN (SELECT id FROM keep)
+  };
+}
+
 sub remove ($self, $id, $actor = undef) {
   my $db = $self->pg->db;
   my $tx = $db->begin;

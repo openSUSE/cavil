@@ -158,6 +158,12 @@ after an upgrade that changes the naming rules, run `script/cavil families` once
 minute on a large instance and can run while Cavil is up, which is why it is not part of `script/cavil migrate`. Reports
 pick up the new grouping with the weekly reindex.
 
+### Cleaning up review notes
+
+`script/cavil notes` shows note statistics, including how many reviews still have no review note and how many AI review
+notes have been superseded by newer ones. `script/cavil notes --check-superseded` lists the superseded notes per package
+and `script/cavil notes --remove-superseded` deletes them (see the architecture guide for what is kept).
+
 ### Rolling out a preprocessing change (paced re-unpacking)
 
 A reindex (`script/cavil rindex`) re-runs pattern matching against the *already unpacked* files, so it does **not**

@@ -1281,6 +1281,12 @@ every future version. It is deliberately mutable curation state, unlike the lawy
 pinning are usually the ones that only turned out to matter later. A per-package limit keeps the pinned block small
 enough that reviewers still read it.
 
+AI review notes age differently: agent skills keep improving, so an older review note is not history but a less
+accurate version of the newest one. `script/cavil notes --remove-superseded` deletes every AI review note that no
+review still relies on, keeping for each review that is not obsolete its recommendation and its newest review note.
+Human, pinned, lawyer-only and limitation notes are never touched. Running `script/cavil notes` without options shows
+how many notes would go and how many reviews have no review note yet.
+
 A **limitation** note goes one step further: it sits above the pinned notes, and while it exists every new version of
 the package needs a human decision (see *Automatic Acceptance*). Listings mark these packages with a red warning icon,
 and the recent notes page can list all limitations. Limitations are never lawyer-only, because the people who package
