@@ -10,13 +10,6 @@
         :slices="packageActivitySlices"
       ></donut-stat-tile>
       <donut-stat-tile
-        title="AI review notes"
-        :total="aiReviews.total"
-        center-label="pending"
-        :center-value="aiReviews.total - aiReviews.noted"
-        :slices="aiCoverageSlices"
-      ></donut-stat-tile>
-      <donut-stat-tile
         title="Review automation"
         :total="performedReviews"
         total-label="performed reviews"
@@ -35,6 +28,13 @@
           </div>
         </template>
       </donut-stat-tile>
+      <donut-stat-tile
+        title="AI review notes"
+        :total="aiReviews.total"
+        center-label="pending"
+        :center-value="aiReviews.total - aiReviews.noted"
+        :slices="aiCoverageSlices"
+      ></donut-stat-tile>
       <donut-stat-tile
         title="AI recommendations"
         :total="aiCoverage.open.total"
