@@ -26,7 +26,6 @@ export default {
   flex-direction: column;
   gap: 0.35rem;
   justify-content: space-between;
-  min-height: 122px;
   min-width: 0;
   padding: 1rem;
 }

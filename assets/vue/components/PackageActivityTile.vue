@@ -157,7 +157,6 @@ export default {
   color: var(--cavil-fg-emphasis);
   display: grid;
   gap: 0.8rem;
-  grid-column: span 3;
   min-width: 0;
   padding: 1rem;
   position: relative;
@@ -230,11 +229,5 @@ export default {
 
 .stats-activity-axis span:last-child {
   transform: translateX(-100%);
-}
-
-@media (max-width: 767.98px) {
-  .stats-activity-tile {
-    grid-column: span 1;
-  }
 }
 </style>

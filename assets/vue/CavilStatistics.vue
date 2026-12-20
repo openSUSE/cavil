@@ -1,36 +1,57 @@
 <template>
   <div class="stats-dashboard mt-3">
-    <donut-stat-tile
-      title="Package activity"
-      :total="activePackages"
-      total-label="active packages"
-      center-label="reviewed"
-      :center-value="reviewedPackages"
-      :slices="packageActivitySlices"
-    ></donut-stat-tile>
-    <donut-stat-tile
-      title="Review automation"
-      :total="performedReviews"
-      total-label="performed reviews"
-      center-label="automated"
-      :center-value="displayedAutomatedReviews"
-      :slices="reviewAutomationSlices"
-    >
-      <template #actions>
-        <div class="stats-scope-toggle" aria-label="Review automation scope">
-          <button type="button" :class="{active: reviewScope === 'overall'}" @click="reviewScope = 'overall'">
-            Overall
-          </button>
-          <button type="button" :class="{active: reviewScope === 'month'}" @click="reviewScope = 'month'">Month</button>
-        </div>
-      </template>
-    </donut-stat-tile>
-    <number-stat-tile
-      v-for="tile in numberTiles"
-      :key="tile.label"
-      :label="tile.label"
-      :value="tile.value"
-    ></number-stat-tile>
+    <div class="stats-donuts">
+      <donut-stat-tile
+        title="Package activity"
+        :total="activePackages"
+        total-label="active packages"
+        center-label="reviewed"
+        :center-value="reviewedPackages"
+        :slices="packageActivitySlices"
+      ></donut-stat-tile>
+      <donut-stat-tile
+        title="Review automation"
+        :total="performedReviews"
+        total-label="performed reviews"
+        center-label="automated"
+        :center-value="displayedAutomatedReviews"
+        :slices="reviewAutomationSlices"
+      >
+        <template #actions>
+          <div class="stats-scope-toggle" aria-label="Review automation scope">
+            <button type="button" :class="{active: reviewScope === 'overall'}" @click="reviewScope = 'overall'">
+              Overall
+            </button>
+            <button type="button" :class="{active: reviewScope === 'month'}" @click="reviewScope = 'month'">
+              Month
+            </button>
+          </div>
+        </template>
+      </donut-stat-tile>
+      <donut-stat-tile
+        title="AI review notes"
+        :total="aiCoverage.open.total + aiCoverage.decided.total"
+        total-label="active reviews"
+        center-label="noted"
+        :center-value="aiCoverage.open.noted + aiCoverage.decided.noted"
+        :slices="aiCoverageSlices"
+      ></donut-stat-tile>
+      <donut-stat-tile
+        title="AI recommendations"
+        :total="aiCoverage.open.total"
+        total-label="open reviews"
+        center-label="assessed"
+        :slices="aiRecommendationSlices"
+      ></donut-stat-tile>
+    </div>
+    <div class="stats-numbers">
+      <number-stat-tile
+        v-for="tile in numberTiles"
+        :key="tile.label"
+        :label="tile.label"
+        :value="tile.value"
+      ></number-stat-tile>
+    </div>
     <package-activity-tile
       subtitle="past 24 hours"
       label-mode="hourly"
@@ -41,7 +62,6 @@
       label-mode="weekly"
       :series="weeklyImportedActivity"
     ></package-activity-tile>
-    <number-stat-tile label="Embargoed Packages" :value="embargoedPackages"></number-stat-tile>
   </div>
 </template>
 
@@ -58,6 +78,7 @@ export default {
   data() {
     return {
       activePackages: 0,
+      aiCoverage: {open: {total: 0, noted: 0}, decided: {total: 0, noted: 0}, verdicts: {}},
       automatedReviews: 0,
       embargoedPackages: 0,
       importedActivity: [],
@@ -67,6 +88,7 @@ export default {
       monthlyPerformedReviews: 0,
       openReviews: 0,
       packageComponents: 0,
+      packagesInProducts: 0,
       performedReviewsOverall: 0,
       refreshDelay: 120000,
       refreshUrl: '/stats/meta',
@@ -79,6 +101,20 @@ export default {
     };
   },
   computed: {
+    aiCoverageSlices() {
+      return [
+        {label: 'open with note', value: this.aiCoverage.open.noted, color: 'var(--cavil-chart-2)'},
+        {label: 'decided with note', value: this.aiCoverage.decided.noted, color: 'var(--cavil-chart-1)'}
+      ];
+    },
+    aiRecommendationSlices() {
+      const verdicts = this.aiCoverage.verdicts;
+      return [
+        {label: 'accept', value: verdicts.accept ?? 0, color: 'var(--cavil-chart-1)'},
+        {label: 'needs human review', value: verdicts['needs-human-review'] ?? 0, color: 'var(--cavil-chart-7)'},
+        {label: 'reject', value: verdicts.reject ?? 0, color: 'var(--cavil-chart-5)'}
+      ];
+    },
     packageActivitySlices() {
       return [
         {label: 'open reviews', value: this.openReviews, color: 'var(--cavil-chart-2)'},
@@ -107,6 +143,8 @@ export default {
     },
     numberTiles() {
       return [
+        {label: 'Packages in Products', value: this.packagesInProducts},
+        {label: 'Embargoed Packages', value: this.embargoedPackages},
         {label: 'Subcomponents', value: this.packageComponents},
         {label: 'Unresolved Matches', value: this.unresolvedMatches},
         {label: 'Snippets', value: this.totalSnippets},
@@ -117,6 +155,7 @@ export default {
   methods: {
     refreshData(data) {
       this.activePackages = data.active_packages;
+      this.aiCoverage = data.ai_review_coverage;
       this.automatedReviews = data.automated_reviews;
       this.embargoedPackages = data.embargoed_packages;
       this.importedActivity = data.imported_activity;
@@ -126,6 +165,7 @@ export default {
       this.monthlyManualReviews = data.monthly_manual_reviews;
       this.monthlyPerformedReviews = data.monthly_performed_reviews;
       this.packageComponents = data.package_components;
+      this.packagesInProducts = data.packages_in_products;
       this.performedReviewsOverall = data.performed_reviews;
       this.rejectedPackages = data.rejected_packages;
       this.totalSnippets = data.total_snippets;
@@ -138,10 +178,52 @@ export default {
 </script>
 
 <style>
-.stats-dashboard {
+.stats-dashboard,
+.stats-donuts,
+.stats-numbers {
   display: grid;
   gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+
+.stats-dashboard {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.stats-donuts {
+  grid-template-columns: repeat(2, minmax(0, 360px));
+}
+
+.stats-numbers {
+  grid-auto-rows: 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 991.98px) {
+  .stats-dashboard {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stats-donuts,
+  .stats-numbers {
+    grid-column: 1 / -1;
+  }
+
+  .stats-numbers {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767.98px) {
+  .stats-dashboard,
+  .stats-donuts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 575.98px) {
+  .stats-numbers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .stats-scope-toggle {

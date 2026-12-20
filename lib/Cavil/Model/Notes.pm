@@ -422,22 +422,15 @@ sub remove_oldest_review_notes ($self, $limit) {
   return {superseded => $superseded, oldest => $oldest};
 }
 
-sub stats ($self) {
-  my $db    = $self->pg->db;
-  my $notes = $db->query(
-    'SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE ai_assisted AND tags @> ?::text[])::int AS ai_review,
-            COUNT(*) FILTER (WHERE pinned)::int AS pinned, COUNT(*) FILTER (WHERE limitation)::int AS limitations
-       FROM package_notes', [REVIEW_TAG]
-  )->hash;
-  $notes->{superseded}
-    = $db->query('SELECT COUNT(*)::int AS n FROM (' . _superseded_sql($db, 'SELECT c.id') . ') s')->hash->{n};
-
+sub ai_review_coverage ($self) {
+  my $db       = $self->pg->db;
   my $coverage = $db->query(
     q{SELECT r.state = 'new' AS open, COUNT(*)::int AS total, COUNT(*) FILTER (WHERE r.id IN (
                SELECT p.id FROM bot_packages p
                  JOIN package_notes c ON c.family = p.family
                  LEFT JOIN bot_packages np ON c.package = np.id
-                WHERE } . relevance_predicate('p') . q{ AND NOT c.lawyer_only AND c.tags @> ?::text[]))::int AS noted
+                WHERE NOT p.obsolete AND NOT p.ephemeral AND } . relevance_predicate('p') . q{
+                  AND NOT c.lawyer_only AND c.tags @> ?::text[]))::int AS noted
         FROM bot_packages r WHERE NOT r.obsolete AND NOT r.ephemeral GROUP BY 1}, [REVIEW_TAG]
   )->hashes;
 
@@ -450,12 +443,23 @@ sub stats ($self) {
        WHERE r.state = 'new' AND NOT r.obsolete AND NOT r.ephemeral GROUP BY 1}
   )->hashes;
 
-  return {
-    notes    => $notes,
-    open     => $coverage->first(sub { $_->{open} })  // {total => 0, noted => 0},
-    decided  => $coverage->first(sub { !$_->{open} }) // {total => 0, noted => 0},
-    verdicts => {map { $_->{verdict} => $_->{count} } @$verdicts}
-  };
+  my %scope = (open => {total => 0, noted => 0}, decided => {total => 0, noted => 0});
+  $scope{delete $_->{open} ? 'open' : 'decided'} = $_ for @$coverage;
+  return {%scope, verdicts => {map { $_->{verdict} => $_->{count} } @$verdicts}};
+}
+
+sub stats ($self) {
+  my $coverage = $self->ai_review_coverage;
+  my $db       = $self->pg->db;
+  my $notes    = $db->query(
+    'SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE ai_assisted AND tags @> ?::text[])::int AS ai_review,
+            COUNT(*) FILTER (WHERE pinned)::int AS pinned, COUNT(*) FILTER (WHERE limitation)::int AS limitations
+       FROM package_notes', [REVIEW_TAG]
+  )->hash;
+  $notes->{superseded}
+    = $db->query('SELECT COUNT(*)::int AS n FROM (' . _superseded_sql($db, 'SELECT c.id') . ') s')->hash->{n};
+
+  return {notes => $notes, %$coverage};
 }
 
 sub _remove_superseded ($db) {

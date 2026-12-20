@@ -99,7 +99,6 @@ export default {
   color: var(--cavil-fg-emphasis);
   display: grid;
   gap: 0.9rem 1rem;
-  grid-column: span 2;
   grid-template-columns: minmax(0, 1fr) 128px;
   min-width: 0;
   padding: 1rem;
@@ -219,7 +218,6 @@ export default {
 
 @media (max-width: 575.98px) {
   .stats-donut-tile {
-    grid-column: span 1;
     grid-template-columns: minmax(0, 1fr);
   }
 

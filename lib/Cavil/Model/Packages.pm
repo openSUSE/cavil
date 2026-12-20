@@ -1618,6 +1618,8 @@ sub stats {
        (SELECT COUNT(*) FROM bot_packages WHERE obsolete = false AND ephemeral = false AND embargoed = true) AS embargoed_packages,
        (SELECT COUNT(*) FROM bot_packages WHERE obsolete = false AND ephemeral = false AND state = 'unacceptable') AS rejected_packages,
        (SELECT COUNT(*) FROM bot_packages WHERE obsolete = false AND ephemeral = false AND state = 'new') AS open_reviews,
+       (SELECT COUNT(*) FROM bot_packages p WHERE obsolete = false AND ephemeral = false
+          AND EXISTS (SELECT 1 FROM bot_package_products pp WHERE pp.package = p.id)) AS packages_in_products,
       (SELECT COALESCE(SUM(unresolved_matches), 0) FROM bot_packages WHERE obsolete = false AND ephemeral = false) AS unresolved_matches,
        overall_reviews.performed AS performed_reviews,
        overall_reviews.manual AS manual_reviews,

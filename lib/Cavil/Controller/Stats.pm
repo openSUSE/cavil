@@ -10,6 +10,7 @@ sub index ($self) {
 
 sub meta ($self) {
   my $stats = $self->packages->stats;
+  $stats->{ai_review_coverage} = $self->notes->ai_review_coverage;
   $self->render(json => $stats);
 }
 
