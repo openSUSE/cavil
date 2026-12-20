@@ -2,12 +2,19 @@
   <div class="stats-dashboard mt-3">
     <div class="stats-donuts">
       <donut-stat-tile
-        title="Package activity"
+        title="Review activity"
         :total="activePackages"
-        total-label="active packages"
+        total-label="active reviews"
         center-label="reviewed"
         :center-value="reviewedPackages"
         :slices="packageActivitySlices"
+      ></donut-stat-tile>
+      <donut-stat-tile
+        title="AI review notes"
+        :total="aiReviews.total"
+        center-label="pending"
+        :center-value="aiReviews.total - aiReviews.noted"
+        :slices="aiCoverageSlices"
       ></donut-stat-tile>
       <donut-stat-tile
         title="Review automation"
@@ -28,14 +35,6 @@
           </div>
         </template>
       </donut-stat-tile>
-      <donut-stat-tile
-        title="AI review notes"
-        :total="aiCoverage.open.total + aiCoverage.decided.total"
-        total-label="active reviews"
-        center-label="noted"
-        :center-value="aiCoverage.open.noted + aiCoverage.decided.noted"
-        :slices="aiCoverageSlices"
-      ></donut-stat-tile>
       <donut-stat-tile
         title="AI recommendations"
         :total="aiCoverage.open.total"
@@ -101,10 +100,15 @@ export default {
     };
   },
   computed: {
+    aiReviews() {
+      const {open, decided} = this.aiCoverage;
+      return {total: open.total + decided.total, noted: open.noted + decided.noted};
+    },
     aiCoverageSlices() {
+      const {total, noted} = this.aiReviews;
       return [
-        {label: 'open with note', value: this.aiCoverage.open.noted, color: 'var(--cavil-chart-2)'},
-        {label: 'decided with note', value: this.aiCoverage.decided.noted, color: 'var(--cavil-chart-1)'}
+        {label: 'without note', value: total - noted, color: 'var(--cavil-chart-3)'},
+        {label: 'with note', value: noted, color: 'var(--cavil-chart-1)'}
       ];
     },
     aiRecommendationSlices() {
@@ -118,7 +122,7 @@ export default {
     packageActivitySlices() {
       return [
         {label: 'open reviews', value: this.openReviews, color: 'var(--cavil-chart-2)'},
-        {label: 'rejected packages', value: this.rejectedPackages, color: 'var(--cavil-chart-5)'}
+        {label: 'rejected reviews', value: this.rejectedPackages, color: 'var(--cavil-chart-5)'}
       ];
     },
     reviewedPackages() {
@@ -143,8 +147,8 @@ export default {
     },
     numberTiles() {
       return [
-        {label: 'Packages in Products', value: this.packagesInProducts},
-        {label: 'Embargoed Packages', value: this.embargoedPackages},
+        {label: 'Reviews in Products', value: this.packagesInProducts},
+        {label: 'Embargoed Reviews', value: this.embargoedPackages},
         {label: 'Subcomponents', value: this.packageComponents},
         {label: 'Unresolved Matches', value: this.unresolvedMatches},
         {label: 'Snippets', value: this.totalSnippets},

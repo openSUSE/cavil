@@ -26,7 +26,7 @@
       </div>
     </div>
     <dl class="stats-donut-legend">
-      <div>
+      <div v-if="totalLabel">
         <dt><span class="stats-swatch stats-swatch-active"></span>{{ totalLabel }}</dt>
         <dd>{{ total.toLocaleString() }}</dd>
       </div>
@@ -47,7 +47,7 @@ export default {
     slices: {type: Array, required: true},
     title: {type: String, required: true},
     total: {type: Number, required: true},
-    totalLabel: {type: String, required: true}
+    totalLabel: {type: String, default: null}
   },
   computed: {
     chartSlices() {
@@ -83,6 +83,7 @@ export default {
     },
     chartSummary() {
       const slices = this.chartSlices.map(slice => `${slice.value.toLocaleString()} ${slice.label}`).join(', ');
+      if (this.totalLabel === null) return slices || this.title;
       return `${this.total.toLocaleString()} ${this.totalLabel}${slices === '' ? '' : `: ${slices}`}`;
     }
   }

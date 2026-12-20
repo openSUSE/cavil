@@ -2,7 +2,7 @@
   <article class="stats-activity-tile">
     <div class="stats-activity-header">
       <div>
-        <div class="stats-tile-label">Packages</div>
+        <div class="stats-tile-label">Imported Reviews</div>
         <div class="stats-activity-total">{{ total.toLocaleString() }}</div>
       </div>
       <span>{{ subtitle }}</span>
@@ -114,12 +114,12 @@ export default {
       return [...Array(this.normalizedSeries.length).keys()];
     },
     chartSummary() {
-      return `${this.total.toLocaleString()} packages imported over the ${this.subtitle}`;
+      return `${this.total.toLocaleString()} reviews imported over the ${this.subtitle}`;
     }
   },
   methods: {
     barTooltip(bar) {
-      return `${bar.label}: ${bar.count.toLocaleString()} packages imported`;
+      return `${bar.label}: ${bar.count.toLocaleString()} reviews imported`;
     },
     showActivityTooltip(bar, event) {
       const position = this.activityTooltipPosition(event);
