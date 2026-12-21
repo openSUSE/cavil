@@ -618,7 +618,7 @@ t.test('Cavil UI - admin browsing', skipUnlessOnline, async t => {
       t.match(await page.innerText('#statistics'), /Imported Reviews/i);
       t.match(await page.innerText('#statistics'), /AI review notes/i);
       t.match(await page.innerText('#statistics'), /AI recommendations/i);
-      t.match(await page.innerText('#statistics'), /Reviews in Products/i);
+      t.match(await page.innerText('#statistics'), /Product Reviews/i);
       t.match(await page.innerText('#statistics'), /Subcomponents/i);
       t.match(await page.innerText('#statistics'), /Embargoed Reviews/i);
       t.match(await page.innerText('#statistics'), /Snippets/i);

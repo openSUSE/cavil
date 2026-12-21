@@ -38,8 +38,8 @@
       <donut-stat-tile
         title="AI recommendations"
         :total="aiCoverage.open.total"
-        total-label="open reviews"
         center-label="assessed"
+        :center-value="aiRecommended"
         :slices="aiRecommendationSlices"
       ></donut-stat-tile>
     </div>
@@ -111,9 +111,14 @@ export default {
         {label: 'with note', value: noted, color: 'var(--cavil-chart-1)'}
       ];
     },
-    aiRecommendationSlices() {
+    aiRecommended() {
       const verdicts = this.aiCoverage.verdicts;
+      return (verdicts.accept ?? 0) + (verdicts['needs-human-review'] ?? 0) + (verdicts.reject ?? 0);
+    },
+    aiRecommendationSlices() {
+      const {open, verdicts} = this.aiCoverage;
       return [
+        {label: 'without note', value: open.total - open.noted, color: 'var(--cavil-chart-3)'},
         {label: 'accept', value: verdicts.accept ?? 0, color: 'var(--cavil-chart-1)'},
         {label: 'needs human review', value: verdicts['needs-human-review'] ?? 0, color: 'var(--cavil-chart-7)'},
         {label: 'reject', value: verdicts.reject ?? 0, color: 'var(--cavil-chart-5)'}
@@ -147,7 +152,7 @@ export default {
     },
     numberTiles() {
       return [
-        {label: 'Reviews in Products', value: this.packagesInProducts},
+        {label: 'Product Reviews', value: this.packagesInProducts},
         {label: 'Embargoed Reviews', value: this.embargoedPackages},
         {label: 'Subcomponents', value: this.packageComponents},
         {label: 'Unresolved Matches', value: this.unresolvedMatches},
