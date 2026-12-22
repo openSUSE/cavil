@@ -48,7 +48,7 @@ in full (cut off, or saved to a file instead of shown), stop without writing a n
 Without extra tags, leave out the second sentence. `TOO LARGE` reviews keep no note, so they stay in the listings
 above for a single review later.
 
-- Start the subagents in waves: up to 8 in one message, then the next 8 once they have all replied. Hundreds of
+- Keep up to 8 subagents running at all times: start 8, then start the next one each time one replies. Hundreds of
   subagents in one batch are normal and expected: keep going until every id is done.
 - Do not read, check, summarize or redo a subagent's review. Its note is already in Cavil.
 - A subagent that errors or does not reply with the one line counts as `FAILED`. Do not retry it.

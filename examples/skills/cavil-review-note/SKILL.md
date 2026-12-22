@@ -284,7 +284,10 @@ work has one, §4(d)), GPL and LGPL ("a copy of this License along with the Prog
 Work"), OFL-1.1 ("each copy contains ... this license", font metadata counts). Read other licenses for the same kind of
 wording. Such a text must be in the binary package itself, which for an RPM means the spec ships it (`%license`, `%doc`
 or `%files`; `## Package Declarations` lists the spec's `%license` and `%doc` files, confirm in the spec since a macro
-can hide a path). A source RPM copy does not count, and never assume a build tool installs the text on its own. Where a
+can hide a path). A source RPM copy does not count, and never assume a build tool installs the text on its own. A
+subpackage also meets it when it has a hard `Requires:` (not `Recommends:` or `Suggests:`) on another subpackage of the
+same spec that ships the same text, since every install then carries it: quote the `Requires:` line and the
+`%license` line. A different text, such as GPL-2.0 for GPL-3.0 code, does not count. Where a
 component is dual-licensed (`MIT OR Apache-2.0`, common for Rust crates), the distributor may choose the option whose
 obligations are met.
 
