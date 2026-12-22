@@ -50,6 +50,8 @@ above for a single review later.
 
 - Keep up to 8 subagents running at all times: start 8, then start the next one each time one replies. Hundreds of
   subagents in one batch are normal and expected: keep going until every id is done.
+- Do not end your response until every subagent has replied: in a non-interactive run, ending your response ends the
+  batch and kills the running reviews.
 - Do not read, check, summarize or redo a subagent's review. Its note is already in Cavil.
 - A subagent that errors or does not reply with the one line counts as `FAILED`. Do not retry it.
 

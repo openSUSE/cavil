@@ -617,5 +617,7 @@ Issues for legal reviewer:
 ## IMPORTANT CONSTRAINTS
 - Never call `cavil_accept_review`, `cavil_reject_review`, `cavil_propose_ignore_snippet` or
   `cavil_propose_license_pattern`.
+- Call `cavil_create_note` exactly once, with the finished note: never a test, probe or placeholder note, since notes
+  cannot be deleted.
 - Never create lawyer-only notes; `cavil_create_note` creates public AI-assisted notes. Notes marked `[lawyer-only]`
   are private context: never quote, paraphrase or cite them in your note.
